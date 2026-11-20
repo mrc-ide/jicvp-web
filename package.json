@@ -1,23 +1,30 @@
 {
   "name": "jicvp-web",
-  "version": "2.0.0-alpha.1",
+  "version": "2.1.0-alpha.1",
   "description": "Jameel Institute Crisis Vaccination Planner: static site running the PREVAIL odin model in the browser via Skadi",
   "private": true,
   "type": "module",
   "scripts": {
     "skadi": "bash scripts/skadi_build.sh",
+    "wasm": "node scripts/wasm_build.mjs build/model.opt.json build/model.wasm",
+    "reconstruct": "node scripts/reconstruct.mjs",
     "precompute": "node scripts/precompute.mjs",
     "build": "node scripts/build.mjs",
-    "validate": "node tests/validate.mjs",
+    "validate": "node tests/validate.mjs && node tests/validate_wasm.mjs",
     "serve": "python3 -m http.server --bind 127.0.0.1 --directory dist 8000",
     "test": "node tests/check_page.mjs"
   },
   "devDependencies": {
+    "@coreui/coreui": "5.2.0",
+    "@coreui/icons": "3.0.1",
     "@reside-ic/dust2": "1.2.0",
     "@reside-ic/random": "1.0.0",
     "@reside-ic/skadi-chart": "1.1.17",
+    "acorn": "8.19.0",
+    "assemblyscript": "0.28.20",
     "d3-geo": "3.1.2",
     "esbuild": "0.25.0",
+    "sass": "1.82.0",
     "topojson-client": "3.1.0",
     "world-atlas": "2.0.2"
   }

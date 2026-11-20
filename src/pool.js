@@ -6,7 +6,7 @@
 // Run r of every scenario uses the same random stream (engine.runStreams), so scenario differences are paired.
 import { BASE } from "./common.js";
 
-const CHUNK = 2;
+const CHUNK = 2; // runs per message: small, so progress is smooth and superseded requests stop quickly
 
 export class ModelPool {
   constructor(n = Math.min(8, Math.max(1, (navigator.hardwareConcurrency || 4) - 1))) {
@@ -47,6 +47,7 @@ export class ModelPool {
         job.cancelled = true;
         job.reject(new Error(m.message));
       } else {
+        this.engine = m.engine;
         m.runs.forEach((r, i) => (job.runs[m.from + i] = r));
         job.done += m.runs.length;
         job.onProgress?.(job.done, job.n, job.runs);

@@ -45,17 +45,20 @@ jobs:
       - name: Skadi build (odin.api compiles the model, store validated)
         run: bash scripts/skadi_build.sh
 
+      - name: Install site dependencies
+        run: npm ci
+
+      - name: WebAssembly build of the Skadi-built model
+        run: npm run wasm
+
       # so the build can be reused on machines without docker: gh run download <id> -n skadi-build
       - uses: actions/upload-artifact@v4
         with:
           name: skadi-build
           path: build/
 
-      - name: Install site dependencies
-        run: npm ci
-
-      - name: Validate the browser model against PREVAIL in R (draw for draw)
-        run: node tests/validate.mjs
+      - name: Validate the browser model against PREVAIL in R, draw for draw (JavaScript and WebAssembly)
+        run: npm run validate
 
       - name: Build the site
         run: npm run build

@@ -1,12 +1,12 @@
-<div class="logo-strip">
-  <div class="wrap">
-    <img src="assets/logos/imperial-jameel-lockup.png" alt="Imperial College London, Jameel Institute" width="155" height="44">
-    <img src="assets/logos/community-jameel-logo.svg" alt="Community Jameel" width="127" height="44">
-    <p>Supported by Community Jameel through the Jameel Institute Realtime Intelligent Support for Emergencies (JI-RISE) initiative.</p>
+  </div><!-- /.body -->
+  <div class="logo-strip">
+    <div class="logo-strip-inner">
+      <img src="assets/logos/imperial-jameel-lockup.png" alt="Imperial College London, Jameel Institute" width="155" height="44">
+      <img src="assets/logos/community-jameel-logo.svg" alt="Community Jameel" width="127" height="44">
+      <p>Supported by Community Jameel through the Jameel Institute Realtime Intelligent Support for Emergencies (JI-RISE) initiative.</p>
+    </div>
   </div>
-</div>
-<footer class="site-footer">
-  <div class="wrap">
+  <footer class="footer site-footer">
     <img src="assets/logos/imperial-logo-white.svg" alt="Imperial College London" width="164" height="18">
     <span>© 2026 Jameel Institute, Imperial College London</span>
     <nav aria-label="Footer">
@@ -16,5 +16,9 @@
       <a href="https://github.com/jameel-institute/PREVAIL">PREVAIL on GitHub</a>
     </nav>
     <span class="version">v%%SITE_VERSION%% · %%SITE_SHA%% · PREVAIL %%PREVAIL_VERSION%% · built %%BUILD_DATE%%</span>
-  </div>
-</footer>
+  </footer>
+</div><!-- /.wrapper -->
+<!-- DAEDALUS's globe as a static backdrop (assets/story/globe.svg, from scripts/worldmap.mjs): at 20% behind the content;
+     at full strength, until the page scrolls, where <body data-globe="hero">; at 10% where <body data-globe="quiet">.
+     Large screens only, as in DAEDALUS: setupHeader() in src/common.js sets the <use> href there, so phones do not fetch it. -->
+<div class="globe-backdrop" aria-hidden="true"><svg viewBox="0 0 1000 1000" focusable="false"><use data-href="assets/story/globe.svg#globe"/></svg></div>

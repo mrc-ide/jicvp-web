@@ -1,222 +1,209 @@
-/* JICVP: shared layout and components. Tokens (colour, type, spacing, chart roles) are in ../tokens.css.
-   Design rules (notes from DAEDALUS): Imperial Blue is the only interface colour, colour is saved for data, hairlines
-   before shadows, no hover lifts, Imperial Sans throughout, big light headline numbers. */
+/* JICVP: what every page shares, on top of the theme (DAEDALUS Explore's stylesheet: CoreUI 5 with DAEDALUS's
+   variables, theme, customisations and fonts, compiled from src/scss/theme.scss). The theme already supplies the
+   header, icon rail, cards, buttons, button groups, selects, ranges, switches, tables, alerts, accordions, progress
+   bars, spinners, tooltips and the utility classes; markup uses those classes directly. This file only adds what
+   DAEDALUS has no class for, adapts a few of its pieces to static HTML, and gives its hard-coded light values a dark
+   equivalent. Component guide: README.md in this folder.
+   Design rules (from DAEDALUS): Imperial Blue is the only interface colour, colour is saved for data, hairlines
+   before shadows, translucent cards on a grey page with the globe behind, large light numerals for headline figures. */
 
-*, *::before, *::after { box-sizing: border-box; }
+/* ---------------------------------------------------------------- base */
 [hidden] { display: none !important; }
-html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 1rem); -webkit-text-size-adjust: 100%; }
+html { scroll-padding-top: calc(var(--header-h) + 1rem); -webkit-text-size-adjust: 100%; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
-body {
-  margin: 0;
-  background: var(--bg-page);
-  color: var(--text-primary);
-  font-family: var(--font-text);
-  font-size: 1rem;
-  line-height: var(--lh-body);
-  overflow-x: hidden;
-}
-img, svg { max-width: 100%; }
-a { color: var(--text-link); text-underline-offset: 0.15em; }
-a:hover { color: var(--color-primary-hover); }
-code, kbd, pre { font-family: var(--font-mono); font-size: 0.88em; }
-pre { overflow: auto; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); }
-h1, h2, h3, h4 { font-family: var(--font-display); font-weight: var(--fw-medium); color: var(--text-strong); letter-spacing: var(--tracking-tight); line-height: var(--lh-snug); margin: 0 0 var(--space-3); }
-h1 { font-size: var(--fs-2xl); }
-h2 { font-size: var(--fs-3xl); }
-h3 { font-size: var(--fs-xl); }
-h4 { font-size: var(--fs-lg); }
-p { margin: 0 0 var(--space-4); }
-strong { font-weight: var(--fw-semibold); color: var(--text-strong); }
+/* DAEDALUS's fonts.scss names the text face on p, label, span, div, input, button and textarea; everything in its
+   pages sits inside a div. Here <main>, <li>, <td>, <summary> ... can sit outside one, so name it on body too, and
+   let spans inside headings and code keep their parent's face (a span in an h2 would otherwise fall back to text). */
+body { font-family: var(--font-text); overflow-x: clip; }
+:is(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6, .display-font) :is(span, div, label),
+:is(code, pre, kbd, samp, .font-monospace) :is(span, div),
+svg :is(text, tspan) { font-family: inherit; }
+.display-font, .h1, .h2, .h3, .h4, .h5, .h6, .card-title, .modal-title { font-family: var(--font-display); }
+img { max-width: 100%; }
+a { text-underline-offset: 0.15em; }
+pre { background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); }
 :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.btn:focus-visible, .form-select:focus-visible, .form-control:focus-visible, .form-check-input:focus-visible, .form-range:focus-visible, .btn-check:focus-visible + .btn { outline: 0; }
 .num, .tabular { font-variant-numeric: tabular-nums; }
-.muted { color: var(--text-muted); }
-.secondary { color: var(--text-secondary); }
-.small { font-size: var(--fs-sm); }
-.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.skip-link { position: absolute; left: -999px; top: 0; z-index: 200; }
+.muted, .secondary { color: var(--text-secondary); }
+.skip-link { position: absolute; left: -999px; top: 0; z-index: 1100; }
 .skip-link:focus { left: var(--space-4); top: var(--space-2); background: var(--bg-surface); color: var(--text-primary); padding: var(--space-2) var(--space-4); border: 2px solid var(--color-primary); border-radius: var(--radius-sm); }
 
-.wrap { max-width: var(--content-max); margin: 0 auto; padding: 0 var(--gutter); }
+/* ---------------------------------------------------------------- page shell (partials/header.html, footer.html) */
+/* DAEDALUS puts 1.5rem under the header; here the notice band sits flush under it and carries that gap */
+.header { margin-bottom: 0; }
+#headerNavContainer { flex-wrap: nowrap; }
+.header-brand { min-width: 0; margin-right: 0; }
+.header-brand .nav-link { color: var(--color-primary); overflow: hidden; text-overflow: ellipsis; }
+.header-toggler { color: var(--text-secondary); line-height: 1; }
+.app-title-sub { margin-left: 0.15em; font-weight: var(--fw-light); }
+@media (max-width: 575.98px) { .app-title-sub { display: none; } }
+.lockup-link { display: block; }
+.lockup-dark, .sidebar-nav .theme-icon-light { display: none; }
+[data-coreui-theme="dark"] .lockup-light, [data-coreui-theme="dark"] .sidebar-nav .theme-icon-dark { display: none; }
+[data-coreui-theme="dark"] .lockup-dark { display: inline-block; }
+[data-coreui-theme="dark"] .sidebar-nav .theme-icon-light { display: flex; }
+
+/* the rail: <button> items look like links; the last item (theme) sits at the bottom, as CoreUI's sidebar footer does */
+.sidebar > nav { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.sidebar-nav { flex-wrap: nowrap; }
+.sidebar-nav button.nav-link { width: 100%; border: 0; text-align: left; font: inherit; }
+.sidebar-nav .nav-link:focus-visible { outline-offset: -2px; }
+.sidebar-backdrop { transition: opacity 0.15s linear; }
+
+.notice-band {
+  display: flex; align-items: flex-start; gap: 0.6rem; margin-bottom: 1.5rem; padding: 0.5rem 1.5rem;
+  color: var(--cui-warning-text-emphasis); background: var(--cui-warning-bg-subtle); border-bottom: 1px solid var(--cui-warning-border-subtle);
+  font-size: var(--fs-sm);
+}
+.notice-band .icon { margin-top: 0.2rem; }
+.notice-band p { margin: 0; }
+.notice-band a { color: inherit; font-weight: var(--fw-medium); }
+
+/* content width: DAEDALUS's pages run the full width of .container-xxl; .wrap caps long-form pages at CoreUI's
+   .container width, as DAEDALUS's About page does */
+.wrap { max-width: var(--content-max); margin-inline: auto; }
 .prose { max-width: var(--prose-max); }
 .section { padding-block: var(--space-section); }
-.section-tight { padding-block: var(--space-16); }
-.kicker { font-family: var(--font-text); font-size: var(--fs-sm); font-weight: var(--fw-semibold); text-transform: uppercase; letter-spacing: var(--tracking-caps); color: var(--text-secondary); margin: 0 0 var(--space-2); }
-.lede { font-size: var(--fs-lede); color: var(--text-secondary); line-height: 1.55; max-width: 44rem; }
+.page-title { font-size: calc(1.325rem + 0.9vw); margin-bottom: 0; }   /* DAEDALUS "Results": h1.fs-2 */
+@media (min-width: 1200px) { .page-title { font-size: 2rem; } }
+.kicker { font-family: var(--font-text); font-size: var(--fs-sm); font-weight: var(--fw-regular); text-transform: uppercase; letter-spacing: var(--tracking-caps); color: var(--text-secondary); margin: 0 0 var(--space-2); }
+.lede { font-size: var(--fs-lede); font-weight: var(--fw-light); color: var(--text-primary); max-width: 44rem; }   /* CoreUI .lead */
 
-/* ---------------------------------------------------------------- header */
-.site-header {
-  position: sticky; top: 0; z-index: 100;
-  height: var(--header-h);
-  background: var(--bg-surface);
-  border-bottom: 1px solid var(--border);
-  transition: box-shadow var(--dur) var(--ease-out);
+/* the globe (DAEDALUS components/Globe.vue): fills the content area behind everything, at 20% unless the page asks
+   for it at full strength (body[data-globe="hero"]) and has not been scrolled; large screens only, as in DAEDALUS */
+.globe-backdrop {
+  position: fixed; z-index: -1; top: var(--header-h); left: var(--rail-w); right: 0; bottom: 0; overflow: hidden;
+  pointer-events: none; opacity: 0; transition: opacity 1s ease;
 }
-.site-header.is-scrolled { box-shadow: var(--shadow-sm); }
-.header-row { height: 100%; display: flex; align-items: center; gap: var(--space-6); }
-.brand { display: flex; align-items: center; gap: var(--space-3); text-decoration: none; color: inherit; min-width: 0; }
-.brand-mark { width: 32px; height: 32px; border-radius: 8px; background: var(--color-primary-solid); color: #fff; display: grid; place-items: center; flex: none; }
-.brand-mark svg { width: 20px; height: 20px; }
-.brand-text { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
-.brand-name { font-family: var(--font-display); font-weight: var(--fw-medium); font-size: var(--fs-lg); color: var(--color-primary); letter-spacing: 0.01em; }
-.brand-sub { font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.site-nav { display: flex; align-items: stretch; gap: var(--space-1); height: 100%; margin-left: var(--space-4); }
-.site-nav a {
-  display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3);
-  color: var(--text-secondary); text-decoration: none; font-weight: var(--fw-medium); font-size: var(--fs-sm);
-  border-bottom: 2px solid transparent; margin-bottom: -1px;
-}
-.site-nav a svg { width: 18px; height: 18px; opacity: 0.85; }
-.site-nav a:hover { color: var(--color-primary); }
-.site-nav a[aria-current="page"] { color: var(--color-primary); border-bottom-color: var(--color-primary); }
-.header-tools { margin-left: auto; display: flex; align-items: center; gap: var(--space-4); }
-.theme-toggle {
-  display: inline-flex; align-items: center; gap: var(--space-2); height: 36px; padding: 0 var(--space-3);
-  font: inherit; font-size: var(--fs-sm); color: var(--text-secondary); background: transparent;
-  border: 1px solid var(--border); border-radius: var(--radius-pill); cursor: pointer;
-}
-.theme-toggle:hover { border-color: var(--border-control); color: var(--text-primary); }
-.theme-toggle svg { width: 16px; height: 16px; }
-.lockup { height: 40px; width: auto; display: block; }
-.lockup-dark { display: none; }
-:root[data-theme="dark"] .lockup-light { display: none; }
-:root[data-theme="dark"] .lockup-dark { display: block; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .lockup-light { display: none; }
-  :root:not([data-theme="light"]) .lockup-dark { display: block; }
-}
-.nav-toggle { display: none; }
-@media (max-width: 1100px) { .brand-sub { display: none; } }
-@media (max-width: 960px) {
-  .site-nav a span { display: none; }
-  .site-nav a { padding: 0 var(--space-3); }
-}
-@media (max-width: 700px) {
-  .lockup { display: none !important; }
-  .theme-toggle .label { display: none; }
-  .site-nav { margin-left: 0; gap: 0; }
-  .header-row { gap: var(--space-3); }
-}
-@media (max-width: 420px) { .brand-name { font-size: var(--fs-md); } }
+.globe-backdrop.is-on { opacity: var(--globe-opacity, 0.2); }
+.globe-backdrop svg { position: absolute; top: 3%; left: 60%; height: 96%; aspect-ratio: 1; transform: translateX(-50%); }
+body[data-globe="hero"]:not(.is-scrolled) { --globe-opacity: 1; }
+body[data-globe="quiet"] { --globe-opacity: 0.1; }   /* long prose straight on the page (DAEDALUS's About has no globe) */
+[data-coreui-theme="dark"] .globe-backdrop { --globe-land: #1b4a69; --globe-focus: #3aa3a3; --globe-border: rgba(18, 22, 28, 0.45); --globe-marker-ring: #1d222b; }
+@media (max-width: 991.98px) { .globe-backdrop { display: none; } }
 
-.notice { background: var(--notice-bg); border-bottom: 1px solid var(--border); font-size: var(--fs-sm); color: var(--text-primary); }
-.notice .wrap { padding-top: var(--space-2); padding-bottom: var(--space-2); }
-.notice strong { border-left: 4px solid var(--notice-border); padding-left: var(--space-2); margin-right: var(--space-1); }
-
-/* ---------------------------------------------------------------- footer */
-.logo-strip { background: #fff; border-top: 1px solid #dbdfe6; color: #5b6472; }
-.logo-strip .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6) var(--space-10); padding-top: var(--space-8); padding-bottom: var(--space-8); }
+.logo-strip { background: #fff; border-top: 1px solid var(--cui-border-color); color: rgba(37, 43, 54, 0.68); margin-top: var(--space-12); }
+.logo-strip-inner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6) var(--space-10); padding: var(--space-6) var(--gutter); }
 .logo-strip img { height: 44px; width: auto; }
-.logo-strip p { margin: 0; font-size: var(--fs-sm); max-width: 34rem; color: #5b6472; }
-.site-footer { background: var(--bg-inverse); color: var(--text-on-inverse-secondary); font-size: var(--fs-sm); }
-.site-footer .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-8); padding-top: var(--space-6); padding-bottom: var(--space-6); }
+.logo-strip p { margin: 0; font-size: var(--fs-sm); max-width: 34rem; }
+.site-footer {
+  --cui-footer-bg: var(--bg-inverse); --cui-footer-color: var(--text-on-inverse-secondary); --cui-footer-border-color: transparent;
+  --cui-footer-padding-x: var(--gutter); --cui-footer-padding-y: var(--space-4);
+  justify-content: flex-start; gap: var(--space-3) var(--space-8); font-size: var(--fs-sm);
+}
 .site-footer a { color: var(--text-on-inverse); text-decoration: none; }
-.site-footer a:hover { text-decoration: underline; color: var(--text-on-inverse); }
+.site-footer a:hover { text-decoration: underline; }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
 .site-footer .version { margin-left: auto; font-variant-numeric: tabular-nums; }
 .site-footer img { height: 18px; width: auto; }
+[data-coreui-theme="dark"] .site-footer { --cui-footer-bg: var(--bg-inverse); }
 
-/* ---------------------------------------------------------------- buttons and controls */
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
-  min-height: 44px; padding: 0 var(--space-5); font: inherit; font-weight: var(--fw-medium); font-size: var(--fs-base);
-  border-radius: var(--radius-lg); border: 1px solid var(--border-control); background: var(--bg-surface); color: var(--text-primary);
-  cursor: pointer; text-decoration: none; transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
-}
-.btn:hover { border-color: var(--color-primary); color: var(--color-primary); }
-.btn svg { width: 18px; height: 18px; }
-.btn-primary { background: var(--color-primary-solid); border-color: var(--color-primary-solid); color: var(--color-on-primary); }
-.btn-primary:hover { background: var(--color-primary-hover); border-color: var(--color-primary-hover); color: var(--color-on-primary); }
-.btn-lg { min-height: 52px; padding: 0 var(--space-6); font-size: var(--fs-md); border-radius: var(--radius-xl); }
-.btn-sm { min-height: 36px; padding: 0 var(--space-3); font-size: var(--fs-sm); border-radius: var(--radius-sm); }
-.btn-ghost { border-color: transparent; background: transparent; }
-.btn-icon { min-height: 40px; width: 40px; padding: 0; border-radius: var(--radius-sm); }
-.btn[disabled] { opacity: 0.5; cursor: not-allowed; }
-
-.field { display: flex; flex-direction: column; gap: var(--space-2); margin: 0 0 var(--space-5); border: 0; padding: 0; min-width: 0; }
-.field-head { display: flex; align-items: center; gap: var(--space-2); color: var(--text-secondary); font-size: var(--fs-base); }
-.field-head svg { width: 18px; height: 18px; flex: none; }
-.field-head label, .field-head legend, .field-head .label { padding: 0; font-weight: var(--fw-regular); }
-.field-head output { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--text-strong); font-weight: var(--fw-semibold); }
-.help-dot {
-  display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; flex: none;
-  border: 1px solid var(--border-control); color: var(--text-muted); font-size: 11px; font-weight: 700; cursor: help; background: none; padding: 0;
-}
-.help-text { font-size: var(--fs-sm); color: var(--text-muted); margin: 0; line-height: 1.45; }
-.select {
-  width: 100%; min-height: 48px; padding: 0 2.5rem 0 var(--space-4); font: inherit; font-size: var(--fs-md);
-  color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border-control); border-radius: var(--radius-xl);
-  appearance: none; cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%235b6472' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 1rem center; background-size: 14px;
-}
-.select:focus { outline: none; box-shadow: var(--focus-ring); border-color: var(--color-primary); }
-input[type="range"] { width: 100%; accent-color: var(--color-primary-solid); min-height: 32px; margin: 0; }
-input[type="number"] {
-  width: 6rem; min-height: 40px; padding: 0 var(--space-3); font: inherit; font-variant-numeric: tabular-nums;
-  border: 1px solid var(--border-control); border-radius: var(--radius-lg); background: var(--bg-surface); color: var(--text-primary);
-}
-.seg { display: flex; border: 1px solid var(--color-primary); border-radius: var(--radius-lg); overflow: hidden; }
-.seg label {
-  flex: 1 1 0; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--space-2);
-  color: var(--color-primary); cursor: pointer; font-size: var(--fs-sm); font-weight: var(--fw-medium); text-align: center; line-height: 1.2;
-  border-left: 1px solid var(--color-primary); position: relative;
-}
-.seg label:first-child { border-left: 0; }
-.seg input { position: absolute; opacity: 0; pointer-events: none; }
-.seg label:has(input:checked) { background: var(--color-primary-solid); color: var(--color-on-primary); }
-.seg label:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: -4px; }
+/* ---------------------------------------------------------------- buttons */
+.btn { --cui-btn-font-weight: 400; }
+.btn .icon { vertical-align: -0.16em; }
+.btn-lg .icon { width: 1.1rem !important; height: 1.1rem !important; }
+/* toggle buttons that carry their state in aria-pressed (chips): CoreUI's .active look */
+.btn[aria-pressed="true"] { color: var(--cui-btn-active-color); background-color: var(--cui-btn-active-bg); border-color: var(--cui-btn-active-border-color); }
+.btn-scenario-header { display: inline-flex; align-items: center; }
+.btn-scenario-header svg { margin-top: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.chip {
-  min-height: 34px; padding: 0 var(--space-3); font: inherit; font-size: var(--fs-sm); border-radius: var(--radius-pill);
-  border: 1px solid var(--border-control); background: var(--bg-surface); color: var(--text-secondary); cursor: pointer; font-variant-numeric: tabular-nums;
-}
-.chip:hover { border-color: var(--color-primary); color: var(--color-primary); }
-.chip[aria-pressed="true"] { background: var(--color-primary-soft); border-color: var(--color-primary); color: var(--color-primary); font-weight: var(--fw-semibold); }
-.chip .def { font-size: 0.75em; opacity: 0.8; margin-left: 0.15em; }
-.switch { display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; font-size: var(--fs-sm); color: var(--text-secondary); min-height: 32px; }
-.switch input { appearance: none; width: 32px; height: 18px; border-radius: 999px; background: var(--bg-inset); border: 1px solid var(--border-control); position: relative; cursor: pointer; margin: 0; flex: none; transition: background var(--dur-fast); }
-.switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--text-muted); transition: transform var(--dur-fast); }
-.switch input:checked { background: var(--color-primary-solid); border-color: var(--color-primary-solid); }
-.switch input:checked::after { transform: translateX(14px); background: #fff; }
+.chips .btn { border-radius: var(--radius-pill); background-color: var(--bg-surface); font-variant-numeric: tabular-nums; }
+.chips .btn[aria-pressed="true"] { background-color: var(--cui-btn-active-bg); }
+.chip-note { font-size: 0.75em; opacity: 0.85; margin-left: 0.15em; }
 
-/* ---------------------------------------------------------------- cards, tiles, callouts */
-.card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-sm); }
-.card-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); min-height: 48px; padding: var(--space-2) var(--space-4); background: var(--bg-subtle); border-bottom: 1px solid var(--border); border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
-.card-head h3, .card-head h4 { font-size: var(--fs-lg); margin: 0; }
-.card-head .icon { width: 22px; height: 22px; color: var(--text-muted); flex: none; }
-.card-head .legend { margin-left: auto; }
-.card-body { padding: var(--space-4); }
-.card-foot { padding: 0 var(--space-4) var(--space-4); font-size: var(--fs-sm); color: var(--text-secondary); }
+/* ---------------------------------------------------------------- form controls (DAEDALUS ParameterForm)
+   One control = .field-container: a .field-label row (icon, .form-label, optional value and help button), the
+   control, optional .form-text. In DAEDALUS the row is a CoreUI .row; this is the same picture without the grid. */
+.field-container { min-width: 0; margin: 0; padding: 0; border: 0; }
+.field-label { display: flex; align-items: center; min-height: 1.5rem; margin-bottom: 0.5rem; }
+.field-label .form-label { margin-bottom: 0; }
+.field-label .form-icon { display: inline-flex; }
+.field-label > .form-label:first-child { margin-left: 0.75rem; }
+.field-label .tooltip-help-trigger { margin-left: auto; margin-right: 0.75rem; color: inherit; }
+.field-label .tooltip-help-trigger + .field-value, .field-label .field-value + .tooltip-help-trigger { margin-left: 0.75rem; }
+.field-value { margin-left: auto; margin-right: 0.75rem; font-variant-numeric: tabular-nums; color: var(--text-primary); font-weight: var(--fw-medium); }
+.form-label { color: var(--text-label); }
+legend.form-label { float: none; width: auto; font-size: inherit; font-family: var(--font-text); }
+.form-text { margin: 0.35rem 0.75rem 0; line-height: 1.4; }
+.tooltip-help-trigger .help-icon { width: 0.9rem !important; height: 0.9rem !important; }
+.tooltip-help-trigger:hover .help-icon, .tooltip-help-trigger:focus-visible .help-icon { opacity: 1 !important; }
+.field-container > .btn-group, .btn-group.w-100 { display: flex; }
+.btn-group > .btn { flex: 1 1 0; padding-inline: 0.5rem; }                 /* options share the width equally ... */
+.btn-group-fit > .btn { flex: 1 1 auto; }                                  /* ... or take what their text needs */
+.btn-group-sm > .btn { flex: 0 1 auto; padding-inline: 0.65rem; }
+/* a heading between groups of controls in .inputs */
+.inputs-title { flex: 1 1 100%; margin: 0.75rem 0 -0.25rem; padding-top: 1rem; border-top: 1px solid var(--cui-border-color-translucent); font-family: var(--font-text); font-size: var(--fs-sm); font-weight: var(--fw-regular); text-transform: uppercase; letter-spacing: var(--tracking-caps); color: var(--text-secondary); }
+.inputs > .inputs-title:first-child { margin-top: 0.5rem; }
+.field-container .form-range { display: block; margin: 0 0.15rem; width: calc(100% - 0.3rem); }
+.field-container input[type="range"]::-moz-range-track { background: #fff; border: 1px solid var(--cui-border-color); }
+.form-switch { min-height: 1.5rem; margin-bottom: 0; }
+.form-switch .form-check-label { color: var(--text-secondary); }
+.form-switch-sm { font-size: var(--fs-sm); }
+.tooltip-fixed { position: fixed; margin: 0; pointer-events: none; }
+.tooltip-fixed .tooltip-inner { text-align: left; }
+.tooltip-fixed .tooltip-arrow { position: absolute; }
+.tooltip-fixed.bs-tooltip-bottom .tooltip-arrow { top: calc(-1 * var(--cui-tooltip-arrow-height)); }
+.tooltip-fixed.bs-tooltip-bottom .tooltip-arrow::before { bottom: -1px; border-width: 0 calc(var(--cui-tooltip-arrow-width) * 0.5) var(--cui-tooltip-arrow-height); border-bottom-color: var(--cui-tooltip-bg); }
+
+/* ---------------------------------------------------------------- cards, panel, stat tiles, callouts */
+.card { background: var(--bg-card); }
+.card-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; min-height: 46.375px; }   /* DAEDALUS results card headers */
+.card-header .card-title { margin: 0; font-size: 1.25rem; font-weight: var(--fw-medium); line-height: 1.2; }
+.card-header > .icon { color: var(--text-secondary); margin-bottom: 0.2rem; }
+.card-tools { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; }
 
 .tiles { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); margin: 0; }
-.tile { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-5) var(--space-5) var(--space-4); min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
-.tile dt, .tile-label { font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: var(--tracking-caps); color: var(--text-secondary); line-height: 1.35; }
+.tile { min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4); background: var(--bg-card); border: 1px solid var(--border-translucent); border-radius: var(--radius-sm); }
+/* label, figure and note in DAEDALUS's "TOTAL" idiom (CostsPanel): spaced capitals, then a large light numeral */
+.tile dt, .tile-label { font-size: var(--fs-sm); font-weight: var(--fw-regular); text-transform: uppercase; letter-spacing: var(--tracking-caps); color: var(--text-primary); line-height: 1.3; }
 .tile dd { margin: 0; }
-.tile-value { font-family: var(--font-display); font-weight: var(--fw-light); font-size: clamp(2.2rem, 1.6rem + 2vw, 3.25rem); line-height: 1; letter-spacing: -0.03em; color: var(--text-strong); font-variant-numeric: tabular-nums; margin-top: var(--space-2) !important; }
-.tile-value .unit { font-family: var(--font-text); font-weight: var(--fw-regular); font-size: 0.4em; letter-spacing: 0; color: var(--text-secondary); margin-left: 0.2em; }
+.tile-value { font-family: var(--font-text); font-weight: var(--fw-light); font-size: clamp(2.25rem, 1.6rem + 1.6vw, 3.5rem); line-height: 1; color: var(--text-strong); margin-top: var(--space-2) !important; white-space: nowrap; }
+.tile-value .unit { font-weight: var(--fw-regular); font-size: 0.875rem; color: var(--text-primary); margin-left: 0.35em; white-space: normal; }
+.kpi-hero .tile-value { font-size: var(--fs-kpi); font-weight: var(--fw-extralight); }
 .tile-ci, .tile-sub { font-size: var(--fs-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .tile-delta { font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
 .delta-worse { color: var(--delta-worse); }
 .delta-better { color: var(--delta-better); }
-.kpi-hero .tile-value { font-size: var(--fs-kpi); font-weight: var(--fw-extralight, 200); }
 
-.callout { border-left: 4px solid var(--color-primary); background: var(--color-primary-soft); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; padding: var(--space-3) var(--space-4); font-size: var(--fs-sm); color: var(--text-primary); }
-.callout p:last-child { margin-bottom: 0; }
-.callout-warn { border-left-color: var(--warning); background: var(--warning-soft); }
+.alert { --cui-alert-margin-bottom: 0; }
+.alert p:last-child { margin-bottom: 0; }
+.alert a { color: inherit; font-weight: var(--fw-medium); }
+.alert strong { font-weight: var(--fw-semibold); }
 .empty { border: 2px dashed var(--border); border-radius: var(--radius-xl); padding: var(--space-10); text-align: center; color: var(--text-muted); }
 
+/* <details> as a CoreUI accordion item: <details class="accordion-item"><summary class="accordion-button">…</summary>
+   <div class="accordion-body">…</div></details> inside .accordion; CoreUI's collapsed look follows [open] */
+details.accordion-item { overflow: hidden; }
+details.accordion-item > summary.accordion-button { list-style: none; cursor: pointer; }
+details.accordion-item > summary.accordion-button::-webkit-details-marker { display: none; }
+details.accordion-item:not([open]) > summary.accordion-button { color: var(--cui-accordion-btn-color); background-color: var(--cui-accordion-btn-bg); box-shadow: none; }
+details.accordion-item:not([open]) > summary.accordion-button::after { background-image: var(--cui-accordion-btn-icon); transform: none; }
+details.accordion-item[open] > summary.accordion-button { color: var(--cui-accordion-active-color); background-color: var(--cui-accordion-active-bg); box-shadow: inset 0 calc(-1 * var(--cui-accordion-border-width)) 0 var(--cui-accordion-border-color); }
+details.accordion-item[open] > summary.accordion-button::after { background-image: var(--cui-accordion-btn-active-icon); transform: var(--cui-accordion-btn-icon-transform); }
+.accordion { --cui-accordion-active-bg: var(--bg-subtle); --cui-accordion-active-color: var(--cui-body-color); --cui-accordion-btn-focus-box-shadow: var(--focus-ring); }
+
+/* dialog (the CoreUI modal look on a native <dialog>) */
+.dialog { width: min(720px, calc(100vw - 2rem)); padding: 0; color: var(--cui-body-color); background: var(--cui-body-bg); border: 1px solid var(--cui-border-color-translucent); border-radius: var(--cui-border-radius-lg); box-shadow: var(--cui-box-shadow-lg); }
+.dialog::backdrop { background: rgba(8, 10, 12, 0.5); }
+.dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem; border-bottom: 1px solid var(--cui-border-color); }
+.dialog-header .modal-title { margin: 0; line-height: 1.5; }
+.dialog-body { padding: 1rem; }
+.dialog-body pre { font-size: 0.8125rem; max-height: 50vh; margin: 0; }
+.dialog-footer { display: flex; justify-content: flex-end; gap: 0.5rem; padding: 0.75rem 1rem; border-top: 1px solid var(--cui-border-color); }
+
 /* ---------------------------------------------------------------- figures and charts */
-.figure { margin: 0; }
 .fig-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-2); }
-.fig-title { font-family: var(--font-display); font-weight: var(--fw-medium); font-size: var(--fs-lg); color: var(--text-strong); margin: 0; line-height: 1.3; }
+.fig-title { font-family: var(--font-display); font-weight: var(--fw-medium); font-size: var(--fs-lg); color: var(--text-strong); margin: 0; line-height: 1.2; }
 .fig-foot { font-size: var(--fs-sm); color: var(--text-secondary); margin-top: var(--space-2); }
 .fig-foot p { margin: 0 0 var(--space-1); }
-.how-to-read strong { color: var(--text-primary); }
+.how-to-read strong { color: var(--text-primary); font-weight: var(--fw-semibold); }
 .legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: var(--fs-xs); color: var(--text-secondary); list-style: none; margin: 0; padding: 0; }
 .legend li { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+.card-body > .legend { margin-bottom: var(--space-2); }
 .key { display: inline-block; width: 18px; height: 2.5px; border-radius: 2px; flex: none; }
 .key-dot { width: 9px; height: 9px; border-radius: 50%; }
 .key-dash { background: none !important; border-top: 2.5px dashed; height: 0; border-radius: 0; }
@@ -235,9 +222,9 @@ input[type="number"] {
 .chart .bar-label { fill: var(--chart-ink); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .chart-error { padding: var(--space-4); border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); color: var(--text-secondary); }
 .is-stale { opacity: 0.45; transition: opacity var(--dur); }
-/* skadi-chart's tooltip element (class is skadi-charts-tooltip, appended to <body>, position fixed) */
+/* chart tooltips (skadi-chart's element, appended to <body>, position fixed) and the story and brief charts' own */
 .skadi-charts-tooltip {
-  z-index: 300; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-strong);
+  z-index: 1080; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-translucent);
   border-radius: var(--radius-sm); box-shadow: var(--shadow-md); padding: 6px 10px; font-size: 13px; line-height: 1.45;
   pointer-events: none; max-width: 20rem; font-variant-numeric: tabular-nums; font-family: var(--font-text);
 }
@@ -245,38 +232,49 @@ input[type="number"] {
 .tip-head { font-size: 11px; color: var(--text-muted); }
 .tip-row { display: flex; align-items: center; gap: 6px; }
 .tip-row i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-.tip-row b { margin-left: auto; padding-left: 10px; color: var(--text-strong); }
+.tip-row b { margin-left: auto; padding-left: 10px; color: var(--text-strong); font-weight: var(--fw-semibold); }
 
+/* "Show the data as a table" and the data table src/charts.js writes (CoreUI's small table, by element) */
 .table-view { margin-top: var(--space-2); font-size: var(--fs-sm); }
-.table-view summary { cursor: pointer; color: var(--color-primary); min-height: 32px; display: inline-flex; align-items: center; }
+.table-view summary { cursor: pointer; color: var(--color-primary); min-height: 32px; display: inline-flex; align-items: center; text-decoration: underline; text-underline-offset: 0.15em; }
+.table-view summary::before { content: "+"; display: inline-block; width: 1em; text-decoration: none; }
+.table-view[open] summary::before { content: "−"; }
 .table-scroll { max-height: 20rem; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); margin-top: var(--space-2); }
 table.data { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: var(--fs-sm); }
-table.data caption { text-align: left; color: var(--text-secondary); padding: var(--space-2) var(--space-3); font-weight: var(--fw-semibold); }
-table.data th, table.data td { text-align: right; padding: 6px var(--space-3); border-bottom: 1px solid var(--border); white-space: nowrap; }
-table.data thead th { position: sticky; top: 0; background: var(--bg-subtle); border-bottom: 2px solid var(--border-strong); font-weight: var(--fw-semibold); color: var(--text-secondary); }
+table.data caption { caption-side: top; text-align: left; color: var(--text-secondary); padding: var(--space-2) var(--space-3); font-weight: var(--fw-semibold); }
+table.data th, table.data td { text-align: right; padding: 0.25rem var(--space-3); border-bottom: 1px solid var(--border); white-space: nowrap; }
+table.data thead th { position: sticky; top: 0; background: var(--cui-body-bg); border-bottom: 2px solid var(--border); font-weight: var(--fw-semibold); color: var(--text-secondary); }
 table.data th:first-child, table.data td:first-child { text-align: left; }
 table.data tbody th { font-weight: var(--fw-regular); }
 
 /* progress and loading */
-.progress { height: 4px; background: var(--bg-inset); border-radius: 999px; overflow: hidden; }
-.progress > i { display: block; height: 100%; width: 0; background: var(--color-primary-solid); transition: width 120ms linear; }
+.progress-thin { --cui-progress-height: 4px; }
+.progress-thin .progress-bar { transition: width 120ms linear; }
 .status-line { font-size: var(--fs-sm); color: var(--text-secondary); min-height: 1.5em; margin: 0; }
-.spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--color-primary-soft-strong); border-top-color: var(--color-primary); animation: spin 0.75s linear infinite; display: inline-block; vertical-align: -3px; }
-@keyframes spin { to { transform: rotate(360deg); } }
+.status-line .spinner-border { --cui-spinner-width: 0.9rem; --cui-spinner-height: 0.9rem; --cui-spinner-border-width: 2px; color: var(--color-primary); vertical-align: -2px; margin-right: 0.25rem; }
 .skeleton { background: linear-gradient(90deg, var(--bg-inset) 0%, var(--bg-subtle) 50%, var(--bg-inset) 100%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: var(--radius-sm); }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-
-/* risk / status badges */
-.badge { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: var(--fw-semibold); padding: 2px 8px; border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--bg-subtle); color: var(--text-secondary); white-space: nowrap; }
-.badge i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
 .disease-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
 
-/* print */
+/* ---------------------------------------------------------------- dark: DAEDALUS's hard-coded light values */
+/* .overlay's ::before lies over the panel's content and relies on color-burn of a near-white, which leaves dark text
+   alone; with a dark fill that blend would blacken light text, so in dark the layer goes behind the content instead */
+[data-coreui-theme="dark"] .overlay::before { background-color: rgba(33, 38, 49, 0.82); mix-blend-mode: normal; z-index: -1; }
+[data-coreui-theme="dark"] .btn-scenario-header.btn-light { --cui-btn-color: var(--cui-body-color); --cui-btn-hover-color: #fff; --cui-btn-hover-bg: rgba(255, 255, 255, 0.1); --cui-btn-active-color: #fff; --cui-btn-active-bg: rgba(255, 255, 255, 0.14); background: var(--bg-card); border-color: var(--cui-border-color-translucent); }
+[data-coreui-theme="dark"] .btn-outline-primary { --cui-btn-color: #a9b6ff; --cui-btn-border-color: #5b68e0; --cui-btn-hover-color: #fff; --cui-btn-hover-bg: #2e3be6; --cui-btn-hover-border-color: #2e3be6; --cui-btn-active-color: #fff; --cui-btn-active-bg: #2e3be6; --cui-btn-active-border-color: #2e3be6; }
+[data-coreui-theme="dark"] .btn-primary { --cui-btn-bg: #2e3be6; --cui-btn-border-color: #2e3be6; --cui-btn-hover-bg: #4350ee; --cui-btn-hover-border-color: #4350ee; --cui-btn-active-bg: #4350ee; --cui-btn-active-border-color: #4350ee; }
+[data-coreui-theme="dark"] .field-container input[type="range"]::-webkit-slider-runnable-track { background: var(--cui-secondary-bg); border-color: var(--cui-border-color); }
+[data-coreui-theme="dark"] .field-container input[type="range"]::-moz-range-track { background: var(--cui-secondary-bg); border-color: var(--cui-border-color); }
+[data-coreui-theme="dark"] .logo-strip { background: #fff; }
+
+/* ---------------------------------------------------------------- print, forced colours */
 @media print {
-  .site-header, .notice, .site-footer, .no-print, .skip-link { display: none !important; }
+  .header, .sidebar, .sidebar-backdrop, .notice-band, .site-footer, .globe-backdrop, .no-print, .skip-link, .tooltip { display: none !important; }
+  .wrapper { padding-left: 0 !important; min-height: 0; }
+  .wrapper .container-xxl { padding-left: 0 !important; padding-right: 0 !important; }
   body { background: #fff; }
   .card, .tile { break-inside: avoid; }
 }
 @media (forced-colors: active) {
-  .key, .key-box, .disease-dot, .badge i { forced-color-adjust: none; }
+  .key, .key-box, .disease-dot { forced-color-adjust: none; }
 }

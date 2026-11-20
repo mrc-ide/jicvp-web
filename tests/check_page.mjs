@@ -1,8 +1,9 @@
 // Smoke test of the built site in headless Chrome (CI runs it before deploying):
 //   * every page loads with no exceptions, console errors or warnings, failed or third-party requests
 //   * story: every step activates and draws a chart
-//   * explorer: the live model runs (desktop, and phone width with the CPU slowed 4x), a control change reruns it,
-//     headline tiles fill, URL state round-trips, no horizontal overflow
+//   * explorer: the default view appears from precomputed results; a custom population with a campaign runs the model
+//     live (desktop, and phone width with the CPU slowed 4x), a control change reruns it, URL state round-trips, the
+//     printable brief lays out, no horizontal overflow
 //   * country briefs and methods: render
 // Usage: node tests/check_page.mjs http://127.0.0.1:8765/ [screenshot-dir]
 import { launch, sleep } from "./lib/cdp.mjs";
@@ -36,27 +37,41 @@ async function check(label, { width, height, mobile, cpu }) {
   await shot("story-last-step");
   await overflow("story");
 
-  // ---- explorer
-  await p.goto(`${url}explore.html?n=16`);
-  const tFirst = await p.waitFor("window.__explore && window.__explore.done !== undefined", 180000);
-  if (tFirst < 0) problems.push(`${label} explorer: the model never finished`);
-  results[`${label}_explorer_first_run_s`] = await p.evaluate("window.__explore?.seconds");
+  // ---- explorer: the default view comes from precomputed results, at once
+  await p.goto(`${url}explore.html`);
+  const ready = "window.__explore && window.__explore.done !== undefined";
+  if ((await p.waitFor(ready, 60000)) < 0) problems.push(`${label} explorer: never ready`);
+  if ((await p.evaluate("window.__explore?.source")) !== "precomputed") problems.push(`${label} explorer: default view is not the precomputed one`);
   const tiles = await p.evaluate("[...document.querySelectorAll('#ex-tiles .tile-value')].map(e => e.textContent)");
   if (tiles.length < 3 || !tiles.every((t) => /\d/.test(t))) problems.push(`${label} explorer: tiles not filled (${tiles.join(" | ")})`);
+  for (const id of ["fig-out", "fig-inc", "fig-reff", "fig-imm", "fig-age", "fig-year"]) {
+    const marks = await p.evaluate(`document.querySelectorAll('#${id} .chart path, #${id} .chart rect').length`);
+    if (marks < 3) problems.push(`${label} explorer: ${id} not drawn`);
+  }
   await shot("explore-default");
+  // a custom population with a campaign runs the model live (WebAssembly where the browser has it)
+  await p.goto(`${url}explore.html?c=SDN&pop=100000&gap=20&y=3&camp=6:80:u15&n=16`);
+  if ((await p.waitFor(ready, 180000)) < 0) problems.push(`${label} explorer: the live model never finished`);
+  const live = await p.evaluate("({ source: window.__explore?.source, seconds: window.__explore?.seconds, status: document.querySelector('#ex-status').textContent })");
+  if (live.source !== "live") problems.push(`${label} explorer: custom scenario did not run live`);
+  results[`${label}_explorer_live_16x2_runs_3y_s`] = live.seconds;
+  results[`${label}_explorer_engine`] = /WebAssembly/.test(live.status) ? "wasm" : "js";
+  const restored = await p.evaluate("[document.querySelector('#ex-country').value, document.querySelector('#ex-camp-on').checked, document.querySelectorAll('#ex-cov-years input').length, document.querySelector('#ex-pop').value]");
+  if (restored.join() !== "SDN,true,3,100000") problems.push(`${label} explorer: URL state not restored (${restored})`);
+  await shot("explore-custom");
+  // changing a control reruns it and writes the URL
   await p.evaluate("window.__explore.done = undefined; document.querySelector('[data-preset=\"halved\"]').click()");
-  if ((await p.waitFor("window.__explore && window.__explore.done !== undefined", 180000)) < 0) problems.push(`${label} explorer: rerun after preset never finished`);
+  if ((await p.waitFor(ready, 180000)) < 0) problems.push(`${label} explorer: rerun after a preset never finished`);
   results[`${label}_explorer_rerun_s`] = await p.evaluate("window.__explore?.seconds");
-  const q = await p.evaluate("location.search");
-  if (!/cov=50/.test(q) || !/n=16/.test(q)) problems.push(`${label} explorer: URL state not written (${q})`);
+  if (!/cov=50/.test(await p.evaluate("location.search"))) problems.push(`${label} explorer: URL state not written`);
   await overflow("explorer");
-  await shot("explore-halved");
-  // URL state restores
-  await p.goto(`${url}explore.html?c=SDN&d=diphtheria&y=3&cov=0,50,100&intro=20&camp=6:70:u5&n=16`);
-  if ((await p.waitFor("window.__explore && window.__explore.done !== undefined", 180000)) < 0) problems.push(`${label} explorer: URL scenario never finished`);
-  const restored = await p.evaluate("[document.querySelector('#ex-country').value, document.querySelector('#ex-camp-on').checked, document.querySelectorAll('#ex-cov-years input').length]");
-  if (restored.join() !== "SDN,true,3") problems.push(`${label} explorer: URL state not restored (${restored})`);
-  await shot("explore-url");
+  // the brief layout
+  await p.evaluate("window.__printView(true)");
+  await sleep(600);
+  if ((await p.evaluate("getComputedStyle(document.querySelector('#ex-panel')).display")) !== "none") problems.push(`${label} explorer: controls shown in the brief`);
+  if (!(await p.evaluate("document.querySelector('#ex-brief-head').textContent.length > 40"))) problems.push(`${label} explorer: brief header empty`);
+  await shot("explore-brief");
+  await p.evaluate("window.__printView(false)");
 
   // ---- briefs and methods
   await p.goto(`${url}briefs.html?c=SDN`);
@@ -89,4 +104,4 @@ if (problems.length) {
   console.error(`FAIL\n  ${problems.join("\n  ")}`);
   process.exit(1);
 }
-console.log("PASS: all pages load cleanly; story steps draw; explorer runs live, reruns, restores URL state");
+console.log("PASS: all pages load cleanly; story steps draw; explorer shows precomputed results, runs live, reruns, restores URL state, lays out a brief");

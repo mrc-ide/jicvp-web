@@ -1,26 +1,20 @@
-/* JICVP static site: design tokens (v1, 2026-11-20)
-   Source of truth for colours, type, spacing, radius, shadow and chart roles.
-   Derived from DAEDALUS Explore (jameel-institute/daedalus-web-app: assets/scss/_variables.scss,
-   _theme.scss, _custom.scss, components/utils/charts.ts) and the Imperial / Jameel Institute brand.
-   Chart palettes validated with the dataviz six-check validator (see notes/design_system.md §3).
-   Dark mode: OS preference unless the page sets <html data-theme="light|dark">. */
+/* JICVP design tokens.
 
-/* ---------- fonts (self-hosted Imperial Sans; see licence note in design_system.md) ---------- */
-@font-face { font-family: "Imperial Sans Text"; src: url("assets/fonts/ImperialSansText-Light.woff2") format("woff2"); font-weight: 300; font-style: normal; font-display: swap; }
-@font-face { font-family: "Imperial Sans Text"; src: url("assets/fonts/ImperialSansText-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Imperial Sans Text"; src: url("assets/fonts/ImperialSansText-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
-@font-face { font-family: "Imperial Sans Text"; src: url("assets/fonts/ImperialSansText-Semibold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "Imperial Sans Text"; src: url("assets/fonts/ImperialSansText-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "Imperial Sans Display"; src: url("assets/fonts/ImperialSansDisplay-Extralight.woff2") format("woff2"); font-weight: 200; font-style: normal; font-display: swap; }
-@font-face { font-family: "Imperial Sans Display"; src: url("assets/fonts/ImperialSansDisplay-Light.woff2") format("woff2"); font-weight: 300; font-style: normal; font-display: swap; }
-@font-face { font-family: "Imperial Sans Display"; src: url("assets/fonts/ImperialSansDisplay-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Imperial Sans Display"; src: url("assets/fonts/ImperialSansDisplay-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
-@font-face { font-family: "Imperial Sans Display"; src: url("assets/fonts/ImperialSansDisplay-Semibold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "Imperial Sans Display"; src: url("assets/fonts/ImperialSansDisplay-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+   Two kinds of token live here.
+
+   1. UI tokens (--bg-*, --text-*, --border*, --color-primary*, --radius-*, --shadow-*, --fs-*, ...) are aliases of
+      the theme: DAEDALUS Explore's stylesheet, i.e. CoreUI 5 with DAEDALUS's variables (src/scss/theme.scss). They
+      resolve to CoreUI's custom properties (--cui-*) or to values measured in DAEDALUS, so page CSS written with
+      them follows the theme, light and dark. New CSS can use the --cui-* properties directly.
+   2. Chart and data tokens (--chart-*, --sc-*, --cat-*, --imm-*, --seq-*, --div-*, --delta-*, --risk-*) are
+      JICVP's own. The charts read them from here (src/charts.js css()), and their meaning is fixed: do not point
+      them at theme colours. Palettes validated with the dataviz six-check validator (notes/design_system.md §3).
+
+   Fonts: the @font-face rules come from DAEDALUS's fonts.scss in the theme ('ImperialSansText', 'ImperialSansDisplay').
+   Dark mode: <html data-coreui-theme="dark"> (CoreUI's switch). Pages set data-theme="light|dark" (src/common.js
+   setupTheme, and the briefs' print code); setupTheme keeps data-coreui-theme in step with it. */
 
 :root {
-  color-scheme: light;
-
   /* ---- brand constants (never change between modes) ---- */
   --imperial-blue: #0000cd;      /* Imperial primary; DAEDALUS $primary */
   --imperial-navy: #000080;
@@ -37,39 +31,40 @@
   --imperial-lemon: #ffd801;
   --community-jameel: #be0336;   /* funder logo colour; logo use only */
 
-  /* ---- typography ---- */
-  --font-display: "Imperial Sans Display", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-text: "Imperial Sans Text", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  /* ---- typography (families are DAEDALUS's; sizes are CoreUI's scale) ---- */
+  --font-display: "ImperialSansDisplay", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-text: "ImperialSansText", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--cui-font-monospace);
   --fs-2xs: 0.6875rem;  /* 11px chart annotations */
   --fs-xs: 0.75rem;     /* 12px axis ticks, legends */
-  --fs-sm: 0.875rem;    /* 14px captions, help, table */
+  --fs-sm: 0.875rem;    /* 14px captions, help, tables (CoreUI small, DAEDALUS .text-xs) */
   --fs-base: 1rem;      /* 16px body, labels */
-  --fs-md: 1.125rem;    /* 18px lede (mobile), large control text */
-  --fs-lg: 1.25rem;     /* 20px card titles, DAEDALUS h2.fs-5, big selects */
-  --fs-xl: 1.5rem;      /* 24px section h3 */
-  --fs-2xl: 2rem;       /* 32px page h1 (DAEDALUS "Results") */
-  --fs-3xl: clamp(2rem, 1.4rem + 2.2vw, 2.75rem);   /* landing section h2 */
-  --fs-hero: clamp(2.5rem, 1.4rem + 4.2vw, 4.5rem); /* landing h1 */
-  --fs-kpi: clamp(2.75rem, 1.8rem + 3.4vw, 5rem);   /* headline numbers (DAEDALUS 5rem/200) */
-  --fs-lede: clamp(1.125rem, 1rem + 0.45vw, 1.375rem);
-  --lh-tight: 1.08;
-  --lh-snug: 1.25;
-  --lh-body: 1.6;
+  --fs-md: 1.125rem;    /* 18px */
+  --fs-lg: 1.25rem;     /* 20px card titles (DAEDALUS h2.fs-5), .lead, large controls */
+  --fs-xl: 1.5rem;      /* 24px (CoreUI h4) */
+  --fs-2xl: 2rem;       /* 32px (CoreUI h2; DAEDALUS "Results" is h1.fs-2) */
+  --fs-3xl: calc(1.375rem + 1.5vw);                    /* CoreUI h1: 2.5rem from 1200px */
+  --fs-hero: clamp(2.25rem, 1.3rem + 2.6vw, 3.5rem);   /* landing h1 */
+  --fs-kpi: clamp(3rem, 2rem + 3.4vw, 5rem);           /* headline numbers (DAEDALUS 5rem/200) */
+  --fs-lede: 1.25rem;                                  /* CoreUI .lead */
+  --lh-tight: 1.1;
+  --lh-snug: 1.2;       /* CoreUI headings */
+  --lh-body: 1.5;       /* CoreUI body */
+  --fw-extralight: 200;
   --fw-light: 300;
   --fw-regular: 400;
-  --fw-medium: 500;
-  --fw-semibold: 600;
+  --fw-medium: 500;     /* headings */
+  --fw-semibold: 600;   /* DAEDALUS .boldish */
   --fw-bold: 700;
-  --tracking-tight: -0.02em;   /* display headings */
-  --tracking-caps: 0.08em;     /* uppercase kicker / KPI label (DAEDALUS #totalHeading) */
+  --tracking-tight: 0;
+  --tracking-caps: 0.08rem;    /* uppercase labels (DAEDALUS #totalHeading) */
 
-  /* ---- spacing (4px grid) ---- */
+  /* ---- spacing (CoreUI's spacer is 1rem; utilities .m-1 ... .m-5 are .25, .5, 1, 1.5, 3rem) ---- */
   --space-0: 0;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
-  --space-4: 1rem;     /* DAEDALUS form row/column gap */
+  --space-4: 1rem;     /* DAEDALUS form row/column gap, card gap */
   --space-5: 1.25rem;
   --space-6: 1.5rem;   /* DAEDALUS container padding + header margin */
   --space-8: 2rem;
@@ -77,31 +72,30 @@
   --space-12: 3rem;
   --space-16: 4rem;
   --space-24: 6rem;
-  --space-section: clamp(4rem, 3rem + 5vw, 8rem);
+  --space-section: clamp(3rem, 2rem + 4vw, 6rem);
 
   /* ---- radius ---- */
-  --radius-xs: 4px;     /* bar data-ends, chips inner, kbd */
-  --radius-sm: 6px;     /* cards, card headers, tooltips (DAEDALUS .375rem) */
-  --radius-md: 8px;     /* overlays, panels, modals (DAEDALUS .5rem) */
-  --radius-lg: 12px;    /* buttons, selects, segmented groups (DAEDALUS .75rem) */
-  --radius-xl: 16px;    /* large controls and selects (DAEDALUS 1rem) */
-  --radius-pill: 999px; /* chips, toggles */
+  --radius-xs: var(--cui-border-radius-sm);  /* .25rem */
+  --radius-sm: var(--cui-border-radius);     /* .375rem: cards, card headers, tooltips */
+  --radius-md: var(--cui-border-radius-lg);  /* .5rem: the form panel, dialogs */
+  --radius-lg: 0.75rem;                      /* DAEDALUS buttons, selects, segmented groups */
+  --radius-xl: 1rem;                         /* DAEDALUS large controls */
+  --radius-pill: var(--cui-border-radius-pill);
 
   /* ---- elevation (DAEDALUS is almost flat: hairlines first, shadow second) ---- */
-  --shadow-xs: 0 1px 2px rgba(8, 10, 12, 0.06);
-  --shadow-sm: 0 0.125rem 0.25rem rgba(8, 10, 12, 0.075);   /* header when scrolled */
-  --shadow-md: 0 0.5rem 1rem rgba(8, 10, 12, 0.15);         /* form overlay, dropdowns */
-  --shadow-lg: 0 1rem 2.5rem rgba(8, 10, 12, 0.18);         /* modals */
+  --shadow-xs: none;
+  --shadow-sm: var(--cui-box-shadow-sm);   /* header when scrolled */
+  --shadow-md: var(--cui-box-shadow);      /* form panel, tooltips */
+  --shadow-lg: var(--cui-box-shadow-lg);   /* dialogs */
   --blur-glass: saturate(140%) blur(8px);
 
   /* ---- layout ---- */
   --header-h: 70px;          /* DAEDALUS $app-header-height */
-  --rail-w: 4rem;            /* collapsed icon rail (DAEDALUS sidebar-narrow) */
-  --rail-w-open: 16rem;
-  --content-max: 82.5rem;    /* 1320px */
+  --rail-w: 4rem;            /* DAEDALUS $sidebar-narrow-width */
+  --content-max: 82.5rem;    /* 1320px: CoreUI .container at xxl, as DAEDALUS's About page */
   --prose-max: 46rem;
-  --panel-w: 22rem;          /* explorer control panel */
-  --gutter: clamp(1rem, 0.6rem + 1.6vw, 1.5rem);
+  --panel-w: 26rem;          /* explorer control panel (DAEDALUS's form panel is 30rem) */
+  --gutter: 1.5rem;          /* DAEDALUS $container-padding */
 
   /* ---- motion ---- */
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -110,43 +104,45 @@
   --dur: 250ms;
   --dur-slow: 600ms;
 
-  /* ---- UI colour roles: light ---- */
-  --color-primary: var(--imperial-blue);       /* links, active, focus, primary button */
-  --color-primary-hover: #0000a6;
+  /* ---- UI colour roles: aliases of the theme ---- */
+  --color-primary: var(--cui-link-color);       /* text, links, outlines in Imperial blue */
+  --color-primary-hover: var(--cui-link-hover-color);
   --color-primary-active: var(--imperial-navy);
-  --color-primary-solid: var(--imperial-blue);  /* button fill */
+  --color-primary-solid: var(--cui-primary);    /* fills */
   --color-on-primary: #ffffff;
-  --color-primary-soft: #ebebfb;                /* selected rows, chips, active tab wash */
-  --color-primary-soft-strong: #e0e0f9;
-  --focus-ring: 0 0 0 0.25rem rgba(0, 0, 205, 0.25);
+  --color-primary-soft: rgba(var(--cui-primary-rgb), 0.07);   /* selected rows, icon tiles */
+  --color-primary-soft-strong: rgba(var(--cui-primary-rgb), 0.14);
+  --focus-ring: 0 0 0 0.25rem rgba(var(--cui-primary-rgb), 0.25);   /* CoreUI focus ring */
 
-  --bg-page: #f3f4f7;            /* DAEDALUS body (--cui-tertiary-bg) */
-  --bg-surface: #ffffff;         /* cards, chart surface */
-  --bg-glass: rgba(255, 255, 255, 0.72);  /* frosted cards over map/hero art (DAEDALUS uses .5) */
-  --bg-subtle: #f7f8fa;          /* card headers, table heads, accordion headers */
-  --bg-inset: #ebedf1;           /* slider track, toggle off, skeleton */
-  --bg-inverse: var(--imperial-black);    /* footer bar, dark bands */
+  --bg-page: var(--cui-tertiary-bg);     /* DAEDALUS body */
+  --bg-surface: var(--cui-body-bg);      /* header, rail, inputs, tooltips */
+  --bg-card: rgba(255, 255, 255, 0.5);   /* DAEDALUS $light-background: .card */
+  --bg-glass: rgba(255, 255, 255, 0.75); /* DAEDALUS $lighter-background */
+  --bg-subtle: rgba(var(--cui-body-color-rgb), 0.03);   /* CoreUI card header (--cui-card-cap-bg) */
+  --bg-inset: var(--cui-secondary-bg);   /* tracks, skeletons */
+  --bg-inverse: var(--imperial-black);   /* footer bar */
   --bg-inverse-2: #22262b;
   --bg-hero-art: var(--globe-navy);
 
-  --border: #dbdfe6;             /* decorative hairlines (DAEDALUS $input-border-color) */
-  --border-translucent: rgba(8, 10, 12, 0.175);  /* card outline over art */
-  --border-strong: #c4cad3;
-  --border-control: #8a929f;     /* form control outlines, >= 3:1 on white */
+  --border: var(--cui-border-color);                        /* hairlines (#dbdfe6, DAEDALUS $input-border-color) */
+  --border-translucent: var(--cui-border-color-translucent); /* card outline */
+  --border-strong: var(--cui-gray-400);
+  --border-control: var(--cui-border-color);
 
-  --text-strong: var(--imperial-black);  /* headings, KPI numbers */
-  --text-primary: #252b36;       /* body (DAEDALUS rgba(37,43,54,.95)) */
-  --text-secondary: #5b6472;     /* labels, captions: 5.4:1 on page */
-  --text-muted: #636b78;         /* help text, meta: 4.9:1 on page */
+  --text-strong: var(--cui-body-color);       /* DAEDALUS headings are the body colour */
+  --text-primary: var(--cui-body-color);
+  --text-secondary: var(--cui-secondary-color);
+  --text-muted: var(--cui-secondary-color);
+  --text-label: rgba(37, 43, 54, 0.65);       /* DAEDALUS .form-label */
   --text-on-inverse: #ffffff;
   --text-on-inverse-secondary: #c3c9d1;
-  --text-link: var(--color-primary);
+  --text-link: var(--cui-link-color);
 
-  --info: var(--imperial-pool);   --info-soft: #e7f6fa;    --info-ink: #075e78;
-  --warning: var(--imperial-tangerine); --warning-soft: #fff4e5; --warning-ink: #9a4a00;
-  --danger: #c7171e;              --danger-soft: #fdecec;  --danger-ink: #a3141a;
-  --success: #12805c;             --success-soft: #e8f5ef; --success-ink: #12704f;
-  --notice-bg: #fff4e5;           --notice-border: #b45309;  /* "preliminary results" banner */
+  --info: var(--cui-info);       --info-soft: var(--cui-info-bg-subtle);       --info-ink: var(--cui-info-text-emphasis);
+  --warning: var(--cui-warning); --warning-soft: var(--cui-warning-bg-subtle); --warning-ink: var(--cui-warning-text-emphasis);
+  --danger: var(--cui-danger);   --danger-soft: var(--cui-danger-bg-subtle);   --danger-ink: var(--cui-danger-text-emphasis);
+  --success: var(--cui-success); --success-soft: var(--cui-success-bg-subtle); --success-ink: var(--cui-success-text-emphasis);
+  --notice-bg: var(--cui-warning-bg-subtle);  --notice-border: var(--cui-warning);
 
   /* ---- chart chrome: light ---- */
   --chart-surface: #ffffff;
@@ -202,101 +198,49 @@
   --risk-low: #ff887c; --risk-moderate: #de3c37; --risk-high: #be2323; --risk-critical: #740d0f;
 }
 
-/* ---------- dark mode: same roles, re-stepped and validated against the dark surface ---------- */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --color-primary: #8d9fff;
-    --color-primary-hover: #a9b6ff;
-    --color-primary-active: #c3ccff;
-    --color-primary-solid: #2e3be6;   /* white text 7.3:1 */
-    --color-on-primary: #ffffff;
-    --color-primary-soft: #2f334f;
-    --color-primary-soft-strong: #383d63;
-    --focus-ring: 0 0 0 0.25rem rgba(141, 159, 255, 0.35);
-    --bg-page: #161a1d;
-    --bg-surface: #1e2328;
-    --bg-glass: rgba(30, 35, 40, 0.78);
-    --bg-subtle: #22272d;
-    --bg-inset: #2c333a;
-    --bg-inverse: #0e1113;
-    --bg-inverse-2: #1a1e22;
-    --bg-hero-art: #0d2a40;
-    --border: #343b43;
-    --border-translucent: rgba(255, 255, 255, 0.12);
-    --border-strong: #4a525c;
-    --border-control: #6b7380;
-    --text-strong: #f4f5f7;
-    --text-primary: #e6e9ed;
-    --text-secondary: #b8c0ca;
-    --text-muted: #8d96a2;
-    --text-on-inverse: #f4f5f7;
-    --text-on-inverse-secondary: #aeb5bf;
-    --info-soft: #12313b;   --info-ink: #7fd3ec;
-    --warning-soft: #33240f; --warning-ink: #ffb871;
-    --danger-soft: #3a1618;  --danger-ink: #ffb4a9;
-    --success-soft: #13302a; --success-ink: #8fe0c0;
-    --notice-bg: #2a2313;    --notice-border: #c98500;
-    --chart-surface: #1e2328;
-    --chart-grid: #2c333a;
-    --chart-axis: #4a525c;
-    --chart-tick-label: #b8c0ca;
-    --chart-ink: #e6e9ed;
-    --chart-crosshair: #6b7380;
-    --chart-threshold: #e6e9ed;
-    --chart-band-neutral: rgba(255, 255, 255, 0.06);
-    --chart-band-campaign: rgba(31, 153, 149, 0.2);
-    --ribbon-alpha: 0.26;
-    --sc-baseline: #b9c0c7;
-    --sc-disruption: #d22729;
-    --sc-campaign: #1f9995;
-    --sc-custom: #8957c0;
-    --sc-baseline-ribbon: rgba(185, 192, 199, 0.18);
-    --sc-disruption-ribbon: rgba(210, 39, 41, 0.26);
-    --sc-campaign-ribbon: rgba(31, 153, 149, 0.28);
-    --sc-custom-ribbon: rgba(137, 87, 192, 0.26);
-    --cat-1: #0091c8; --cat-2: #dd7022; --cat-3: #d32d71; --cat-4: #b38d15; --cat-5: #8658c1;
-    --imm-infection: #3d94d7; --imm-both: #8957c0; --imm-vaccine: #1f9995;
-    --div-mid: #3a4047;
-    --delta-better: #5ac3be;
-    --delta-worse: #ff887c;
-    --risk-low: #be2323; --risk-moderate: #de3c37; --risk-high: #f56156; --risk-critical: #ffb0a6;
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --color-primary: #8d9fff;
-  --color-primary-hover: #a9b6ff;
+/* ---------- dark mode ----------
+   CoreUI's dark palette, with the repairs DAEDALUS never needed (it has no dark mode): Imperial blue is too dark to
+   read as text on a dark surface, and DAEDALUS's hard-coded light values (card and form-panel backgrounds, label
+   colour) get dark equivalents in base.css. Chart and data tokens are re-stepped for the dark surface. */
+[data-coreui-theme="dark"] {
+  --cui-link-color: #8d9fff;
+  --cui-link-color-rgb: 141, 159, 255;
+  --cui-link-hover-color: #a9b6ff;
+  --cui-link-hover-color-rgb: 169, 182, 255;
+  --cui-primary: #2e3be6;          /* fills: white text 7.3:1 */
+  --cui-primary-rgb: 46, 59, 230;
+  --cui-primary-text-emphasis: #c3ccff;
+  --cui-primary-bg-subtle: #23284a;
+  --cui-primary-border-subtle: #3b4380;
+  --cui-warning-text-emphasis: #ffb871;
+  --cui-warning-bg-subtle: #33240f;
+  --cui-warning-border-subtle: #6b4416;
+  --cui-info-text-emphasis: #7fd3ec;
+  --cui-info-bg-subtle: #12313b;
+  --cui-info-border-subtle: #1d5568;
+  --cui-danger-text-emphasis: #ffb4a9;
+  --cui-danger-bg-subtle: #3a1618;
+  --cui-danger-border-subtle: #6e2a2d;
+  --cui-success-text-emphasis: #8fe0c0;
+  --cui-success-bg-subtle: #13302a;
+  --cui-success-border-subtle: #1f5446;
+
   --color-primary-active: #c3ccff;
-  --color-primary-solid: #2e3be6;
-  --color-on-primary: #ffffff;
-  --color-primary-soft: #2f334f;
-  --color-primary-soft-strong: #383d63;
+  --color-primary-soft: rgba(141, 159, 255, 0.14);
+  --color-primary-soft-strong: rgba(141, 159, 255, 0.24);
   --focus-ring: 0 0 0 0.25rem rgba(141, 159, 255, 0.35);
-  --bg-page: #161a1d;
-  --bg-surface: #1e2328;
-  --bg-glass: rgba(30, 35, 40, 0.78);
-  --bg-subtle: #22272d;
-  --bg-inset: #2c333a;
+  --bg-page: var(--cui-dark-bg-subtle);
+  --bg-card: rgba(255, 255, 255, 0.035);
+  --bg-glass: rgba(33, 38, 49, 0.8);
+  --bg-subtle: rgba(255, 255, 255, 0.03);
   --bg-inverse: #0e1113;
   --bg-inverse-2: #1a1e22;
-  --bg-hero-art: #0d2a40;
-  --border: #343b43;
-  --border-translucent: rgba(255, 255, 255, 0.12);
-  --border-strong: #4a525c;
-  --border-control: #6b7380;
-  --text-strong: #f4f5f7;
-  --text-primary: #e6e9ed;
-  --text-secondary: #b8c0ca;
-  --text-muted: #8d96a2;
-  --text-on-inverse: #f4f5f7;
+  --bg-hero-art: #2f6f93;
+  --border-strong: var(--cui-gray-700);
+  --text-label: var(--cui-secondary-color);
   --text-on-inverse-secondary: #aeb5bf;
-  --info-soft: #12313b;   --info-ink: #7fd3ec;
-  --warning-soft: #33240f; --warning-ink: #ffb871;
-  --danger-soft: #3a1618;  --danger-ink: #ffb4a9;
-  --success-soft: #13302a; --success-ink: #8fe0c0;
-  --notice-bg: #2a2313;    --notice-border: #c98500;
-  --chart-surface: #1e2328;
+
+  --chart-surface: #252a34;
   --chart-grid: #2c333a;
   --chart-axis: #4a525c;
   --chart-tick-label: #b8c0ca;

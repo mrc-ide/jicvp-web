@@ -71,37 +71,140 @@ export const redrawers = [];
 export function onRedraw(fn) { redrawers.push(fn); }
 function redrawAll() { redrawers.forEach((f) => { try { f(); } catch (e) { console.error(e); } }); }
 
+/** Theme. Pages, the briefs' print code and the tests set <html data-theme="light|dark"> (absent means light: the site
+ *  looks like DAEDALUS unless the reader asks for dark). CoreUI's own switch is data-coreui-theme, which the theme's
+ *  CSS and the dark tokens key on; this keeps it in step with data-theme, whoever changes it, and redraws the charts. */
 export function setupTheme() {
+  const root = document.documentElement;
   const btn = $("#theme-toggle");
-  const sys = matchMedia("(prefers-color-scheme: dark)");
-  const stored = (() => { try { return localStorage.getItem("jicvp-theme"); } catch { return null; } })();
-  const apply = (t) => {
-    if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
-    const dark = (t ?? (sys.matches ? "dark" : "light")) === "dark";
+  const sync = () => {
+    const dark = root.dataset.theme === "dark";
+    root.setAttribute("data-coreui-theme", dark ? "dark" : "light");
     if (btn) {
       btn.setAttribute("aria-pressed", String(dark));
-      btn.querySelector(".label").textContent = dark ? "Light" : "Dark";
-      btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+      btn.querySelector(".label").textContent = dark ? "Light theme" : "Dark theme";
     }
   };
-  apply(stored);
+  sync();
   btn?.addEventListener("click", () => {
-    const dark = btn.getAttribute("aria-pressed") === "true";
-    const t = dark ? "light" : "dark";
+    const t = root.dataset.theme === "dark" ? "light" : "dark";
     try { localStorage.setItem("jicvp-theme", t); } catch { /* private mode */ }
-    apply(t);
+    root.dataset.theme = t;
+    sync();
   });
-  sys.addEventListener("change", () => { if (!document.documentElement.dataset.theme) { apply(null); redrawAll(); } });
   // redraw charts whenever the theme attribute changes, whoever changes it (toggle, print, tests)
-  new MutationObserver(() => requestAnimationFrame(redrawAll)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  new MutationObserver(() => { sync(); requestAnimationFrame(redrawAll); }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  // printing switches data-theme synchronously (src/pages/briefs.js); the observer above would run too late for the page image
+  addEventListener("beforeprint", sync);
+  addEventListener("afterprint", sync);
 }
 
+/** Header and icon rail, behaving as DAEDALUS's AppHeader and SideBar do with CoreUI's Vue components: the header
+ *  gains a shadow once the page is scrolled; below CoreUI's lg breakpoint (992px) the rail is off-canvas and the
+ *  header's menu button opens it over a backdrop. Also marks the current page in the rail and starts the tooltips. */
 export function setupHeader(page) {
-  $$(`.site-nav a`).forEach((a) => { if (a.dataset.nav === page) a.setAttribute("aria-current", "page"); });
+  $$(".sidebar-nav .nav-link[data-nav]").forEach((a) => {
+    if (a.dataset.nav !== page) return;
+    a.classList.add("active");
+    a.setAttribute("aria-current", "page");
+  });
   const h = $("#site-header");
-  const on = () => h?.classList.toggle("is-scrolled", scrollY > 4);
-  addEventListener("scroll", on, { passive: true });
-  on();
+  const onScroll = () => {
+    h?.classList.toggle("shadow-sm", scrollY > 0);
+    document.body.classList.toggle("is-scrolled", scrollY > 60); // fades the globe on pages that show it at full strength
+  };
+  addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  // the globe is for large screens (as in DAEDALUS, which loads it from 992px): fetch it only there, then fade it in
+  const globe = $(".globe-backdrop");
+  if (globe) {
+    const wide = matchMedia("(min-width: 992px)");
+    const show = () => {
+      const use = $("use[data-href]", globe);
+      if (!wide.matches || !use || use.hasAttribute("href")) return;
+      use.setAttribute("href", use.dataset.href);
+      requestAnimationFrame(() => globe.classList.add("is-on"));
+    };
+    show();
+    wide.addEventListener("change", show);
+  }
+
+  const rail = $("#sidebar"), toggle = $("#sidebar-toggle");
+  if (rail && toggle) {
+    const mobile = matchMedia("(max-width: 991.98px)");
+    let backdrop = null;
+    const settle = () => { rail.inert = mobile.matches && !rail.classList.contains("show"); };
+    const close = () => {
+      rail.classList.remove("show");
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.setAttribute("aria-label", "Open the menu");
+      backdrop?.remove();
+      backdrop = null;
+      settle();
+    };
+    const open = () => {
+      rail.classList.add("show");
+      toggle.setAttribute("aria-expanded", "true");
+      toggle.setAttribute("aria-label", "Close the menu");
+      backdrop = document.createElement("div");
+      backdrop.className = "sidebar-backdrop fade show";
+      backdrop.addEventListener("click", close);
+      document.body.appendChild(backdrop);
+      settle();
+      rail.querySelector(".nav-link")?.focus({ preventScroll: true });
+    };
+    toggle.addEventListener("click", () => (rail.classList.contains("show") ? close() : open()));
+    addEventListener("keydown", (e) => { if (e.key === "Escape" && rail.classList.contains("show")) { close(); toggle.focus(); } });
+    mobile.addEventListener("change", close);
+    settle();
+  }
+  setupTooltips();
+}
+
+/** Help tooltips, CoreUI's markup and classes (DAEDALUS TooltipHelp): any element with data-tip="text" shows it on
+ *  hover, focus or tap, above the element (below if there is no room). One tooltip element, positioned in the
+ *  viewport, so panels that scroll or clip do not cut it off. */
+function setupTooltips() {
+  let tip = null, owner = null;
+  const hide = () => {
+    if (!owner) return;
+    owner.removeAttribute("aria-describedby");
+    owner = null;
+    tip.classList.remove("show");
+    tip.hidden = true;
+  };
+  const show = (el) => {
+    if (owner === el) return;
+    hide();
+    if (!tip) {
+      tip = document.createElement("div");
+      tip.id = "jicvp-tooltip";
+      tip.setAttribute("role", "tooltip");
+      tip.innerHTML = '<div class="tooltip-arrow"></div><div class="tooltip-inner"></div>';
+      document.body.appendChild(tip);
+    }
+    tip.lastElementChild.textContent = el.dataset.tip;
+    tip.hidden = false;
+    const r = el.getBoundingClientRect();
+    const gap = 7; // room for CoreUI's tooltip arrow
+    const above = r.top > tip.offsetHeight + gap + 4;
+    tip.className = `tooltip tooltip-fixed bs-tooltip-${above ? "top" : "bottom"} show`;
+    const w = tip.offsetWidth, vw = document.documentElement.clientWidth;
+    const left = Math.min(vw - w - 4, Math.max(4, r.left + r.width / 2 - w / 2));
+    tip.style.left = `${left}px`;
+    tip.style.top = `${above ? r.top - tip.offsetHeight - gap : r.bottom + gap}px`;
+    tip.firstElementChild.style.left = `${Math.min(w - 20, Math.max(8, r.left + r.width / 2 - left - 6.4))}px`;
+    owner = el;
+    el.setAttribute("aria-describedby", tip.id);
+  };
+  const target = (e) => (e.target instanceof Element ? e.target.closest("[data-tip]") : null);
+  document.addEventListener("pointerover", (e) => { const el = target(e); if (el) show(el); else if (owner && e.pointerType !== "touch") hide(); });
+  document.addEventListener("focusin", (e) => { const el = target(e); if (el) show(el); else hide(); });
+  document.addEventListener("focusout", hide);
+  document.addEventListener("click", (e) => { const el = target(e); if (el) show(el); else hide(); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
+  addEventListener("scroll", hide, { passive: true, capture: true });
 }
 
 export function initPage(page) {

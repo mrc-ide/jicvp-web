@@ -10,16 +10,20 @@
 #   stores/prevail/formAssets/<ISO>__<disease>.json   Skadi form assets: every model parameter that does not depend on
 #                                                     the user's scenario, in its "future" form (final birth/death
 #                                                     rates, migration off, real CFRs). Validated by Skadi's builder.
+#                                                     scripts/reconstruct.mjs then replaces the vaccine protection and
+#                                                     waning arrays in them (see scripts/history.mjs).
 #   stores/prevail/forms.json                         the Skadi form: country x disease
-#   site/inputs/<ISO>_<disease>.json                  what varies with R0 or the scenario: S0/Rpop0 per R0, the
-#                                                     pre-crisis daily vaccination probabilities, seed-age weights
 #   site/context/<ISO>.json                           display data: UN WPP population by age, WHO/UNICEF (WUENIC)
 #                                                     coverage, WHO reported cases
 #   site/meta.json                                    countries, diseases, R0 grids, parameter tables, provenance
 #
-# Usage (from the repo root):
-#   JICVP_DIR=/path/to/jicvp Rscript data-raw/export_inputs.R
-# Numbers are written with 17 significant digits so the browser model reproduces R draw for draw.
+# Starting immunity (site/inputs) is no longer taken from the Shiny JICVP's files: it comes from the site's own
+# reconstruction. The whole pipeline, from the repo root:
+#   JICVP_DIR=/path/to/jicvp Rscript data-raw/export_inputs.R        # this script
+#   JICVP_DIR=/path/to/jicvp Rscript data-raw/export_history.R       # PREVAIL's historical parameter sets
+#   Rscript data-raw/export_vaccination.R                            # raw coverage, SIA, schedule and case data
+#   node scripts/reconstruct.mjs                                     # worlds -> site/inputs, corrected form assets
+#   node scripts/precompute.mjs                                      # national results -> site/precomputed
 suppressPackageStartupMessages({
   library(PREVAIL)
   library(dplyr)
@@ -94,16 +98,6 @@ for (cd in split(combos, paste(combos$iso, combos$disease))) {
   }
   r0_grid[[dis]] <- sort(cd$R0)
   write_json(base, file.path(root, "stores/prevail/formAssets", sprintf("%s__%s.json", tolower(iso), dis)))
-  write_json(list(
-    iso = iso, disease = dis,
-    year_start = as.integer(p$input_data$year_end),
-    dims = list(n_age = base$n_age, n_vacc = base$n_vacc, n_risk = base$n_risk),
-    age_breaks = p$input_data$age_breaks,
-    R0 = I(sort(cd$R0)),
-    vacc_daily_precrisis = I(vacc),
-    seed_age_weights = I(w),
-    by_R0 = by_R0
-  ), file.path(root, "site/inputs", sprintf("%s_%s.json", iso, dis)))
 }
 
 # Skadi form: one field per dimension that indexes a parameter set; option ids are lower case

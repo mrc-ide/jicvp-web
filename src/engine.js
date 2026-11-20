@@ -1,28 +1,44 @@
-// The JICVP model engine: builds PREVAIL's parameters for a scenario and runs particles of the Skadi-built model
-// (PREVAIL's odin2 model compiled to JavaScript) with dust2-js. Pure functions, no DOM: used by the Web Workers in the
-// page, by scripts/precompute.mjs and by tests/validate.mjs in node.
+// The JICVP model engine: builds PREVAIL's parameters for a scenario and runs the Skadi-built model (PREVAIL's odin2
+// model compiled to JavaScript, and from that mechanically to WebAssembly). Pure functions, no DOM: used by the Web
+// Workers in the page, by scripts/precompute.mjs and scripts/reconstruct.mjs, and by the tests in node.
 //
 // Inputs per country x disease:
 //   base    the Skadi form asset (stores/prevail/formAssets/<iso>__<disease>.json): every parameter that does not
 //           depend on the scenario
-//   inputs  site/inputs/<ISO>_<disease>.json: S0/Rpop0 for each R0, the pre-crisis daily vaccination probabilities,
-//           where introduced infections are placed by age, the model dimensions
+//   inputs  site/inputs/<ISO>_<disease>.json (scripts/reconstruct.mjs): the latest routine coverage, and an ensemble
+//           of "worlds", each a plausible present: { R0, accuracy, S0, Rpop0, I0, population, reff, susc, w }
+//
+// Every run draws one world, so results carry the uncertainty in R0, in how well coverage data reflect who is
+// vaccinated, and in where the setting is in its epidemic cycle, as well as chance. Run r of every scenario uses the
+// same world and the same random stream, so scenarios are compared like with like.
 //
 // A scenario:
-//   { R0, days,
-//     coverage: [c_0, c_1, ...]   routine vaccination in year y relative to pre-crisis (1 = maintained, 0 = stopped,
-//                                 1.5 = 50% above); applied as min(pre-crisis daily probability * c, 1)
-//     seeds: [{ day, n }]         infections introduced on a day (placed in unvaccinated susceptibles by age, in
-//                                 proportion to the population, as PREVAIL does)
-//     campaign: null | { day, duration, coverage, ages: [age group indices, 0-based] }
-//                                 a reactive campaign giving one more dose to a share `coverage` of the targeted ages
-//                                 over `duration` days, on top of routine vaccination }
-import { System } from "@reside-ic/dust2";
+//   { days,
+//     coverage: [c_0, c_1, ...]   routine vaccination in year y relative to the latest reported coverage
+//                                 (1 = maintained, 0 = stopped, 1.5 = half as much again, capped at 99% coverage)
+//     seeds: [{ day, n }]         infections introduced on a day (into unvaccinated susceptibles, by age in proportion
+//                                 to the population, as PREVAIL does)
+//     campaign: null | { day, duration, coverage, ages: [age group indices] }
+//                                 a reactive campaign: one more dose to a share `coverage` of the targeted ages
+//     R0: null | number           fix R0 (otherwise sampled across worlds)
+//     accuracy: null | number     fix how reported coverage relates to true coverage (otherwise sampled)
+//     population: null | number   model a population of this size with the national age and immunity profile
+//     gap: 0..1                   local immunity gap: this share of vaccinated children under 15 who are protected
+//                                 only by vaccination are instead unvaccinated and susceptible
+//     ongoing: true | false       start with the infections the reconstruction has circulating today (default true) }
+//
+// A model is { generator, wasm }: the evaluated JavaScript generator (rng.js loadGenerator) and, when available, the
+// compiled WebAssembly module (fastsim.js). Both give identical results; WebAssembly is about four times faster.
 import { MontyRandom, DeterministicRandom, Xoshiro256Plus, loadGenerator, prepareParams } from "./rng.js";
+import { Sim } from "./sim.js";
 import { YEAR } from "./summary.js";
+import { reproduction } from "./reff.js";
 
 export { loadGenerator, MontyRandom, DeterministicRandom, Xoshiro256Plus };
 export * from "./summary.js";
+
+export const MAX_COVERAGE = 0.99;
+const odds = (c) => { const x = Math.min(Math.max(c, 0), MAX_COVERAGE); return x / (1 - x); };
 
 // Place n introduced infections into age groups with probabilities w (as R's sample(prob = w, replace = TRUE))
 function sampleAges(n, w, uniform) {
@@ -35,15 +51,75 @@ function sampleAges(n, w, uniform) {
   return c;
 }
 
-// Model parameters for one scenario. `uniform` places the introduced infections (pass the run's own stream so every
-// scenario of a run gets the same ages). Mirrors PREVAIL::prepare_future_data(), without its multi-year seeding bug.
-export function buildParams(base, inputs, sc, uniform = Math.random) {
+/** The worlds a scenario can draw from, and the world of each run. Run r always maps to the same world whatever the
+ *  number of runs (a golden-ratio sequence along the cumulative weights), so more runs refine fewer. */
+export function candidateWorlds(inputs, sc = {}) {
+  let idx = inputs.worlds.map((_, i) => i);
+  if (sc.R0 != null) idx = idx.filter((i) => inputs.worlds[i].R0 === sc.R0);
+  if (sc.accuracy != null) idx = idx.filter((i) => inputs.worlds[i].accuracy === sc.accuracy);
+  if (!idx.length) throw new Error(`no reconstructed world for R0 = ${sc.R0}, accuracy = ${sc.accuracy}`);
+  return idx;
+}
+export function worldOfRun(inputs, sc, r) {
+  const idx = candidateWorlds(inputs, sc);
+  const tot = idx.reduce((a, i) => a + inputs.worlds[i].w, 0);
+  const u = (0.5 + r * 0.6180339887498949) % 1;
+  let acc = 0;
+  for (const i of idx) { acc += inputs.worlds[i].w / tot; if (u < acc) return i; }
+  return idx[idx.length - 1];
+}
+
+/** Starting state for one run: the world's reconstructed state, optionally rescaled to a population and with a
+ *  local immunity gap. Returns integer arrays [age + nAge * stratum]. */
+export function startState(inputs, world, sc, uniform = () => 0.5) {
+  const { n_age: nAge, n_vacc: nVacc } = inputs.dims;
+  const n3 = nAge * nVacc;
+  const f = sc.population ? sc.population / world.population : 1;
+  const S = Float64Array.from(world.S0, (v) => v * f);
+  const R = Float64Array.from(world.Rpop0, (v) => v * f);
+  const I = Float64Array.from(world.I0 ?? new Array(n3).fill(0), (v) => v * f);
+  if (sc.ongoing === false) for (let e = 0; e < n3; e++) { R[e] += I[e]; I[e] = 0; }
+  if (sc.gap > 0) {
+    for (let i = 0; i < Math.min(3, nAge); i++) for (let v = 1; v < nVacc; v++) {
+      const move = Math.min(1, sc.gap) * S[i + nAge * v];
+      S[i + nAge * v] -= move;
+      S[i] += move;
+    }
+  }
+  if (world.exact) return { S0: Array.from(S), Rpop0: Array.from(R), I0: Array.from(I), population: world.population };
+  // whole people: round, but keep the expected number of current infections when scaling to a small population
+  const sround = (x) => Math.floor(x) + (uniform() < x - Math.floor(x) ? 1 : 0);
+  const S0 = Array.from(S, Math.round), Rpop0 = Array.from(R, Math.round), I0 = Array.from(I, f === 1 ? Math.round : sround);
+  let population = 0;
+  for (let e = 0; e < n3; e++) population += S0[e] + Rpop0[e] + I0[e];
+  return { S0, Rpop0, I0, population };
+}
+
+/** daily vaccination probabilities [age + nAge * stratum] for a year at relative coverage `rel` */
+export function routine(base, inputs, world, rel) {
+  const { n_age: nAge, n_vacc: nVacc } = inputs.dims;
+  const n3 = nAge * nVacc;
+  const h = new Array(n3).fill(0);
+  if (inputs.vacc_daily_precrisis) { // inputs in the Shiny JICVP's format (used to validate against R)
+    for (let e = 0; e < n3; e++) h[e] = Math.min(inputs.vacc_daily_precrisis[e] * rel, 1);
+    return h;
+  }
+  if (!(rel > 0)) return h;
+  const r = inputs.routine, acc = world.accuracy ?? 1;
+  h[r.dose1_age] = Math.min(1, acc * base.aging_rate[r.dose1_age] * odds(rel * r.coverage[0]));
+  for (let e = 0; e < n3; e++) if (r.later[e] > 0) h[e] = Math.min(1, acc * rel * r.later[e]);
+  return h;
+}
+
+// Model parameters for one run of a scenario. `uniform` places the introduced infections (pass the run's own stream
+// so every scenario of a run gets the same ages). Mirrors PREVAIL::prepare_future_data(), without its multi-year
+// seeding bug.
+export function buildParams(base, inputs, world, sc, uniform = Math.random) {
   const { n_age, n_vacc, n_risk } = inputs.dims;
   const n3 = n_age * n_vacc * n_risk;
-  const init = inputs.by_R0[String(sc.R0)];
-  if (!init) throw new Error(`no starting immunity for R0 = ${sc.R0}`);
   const years = Math.max(1, Math.ceil(sc.days / YEAR));
   const cov = (y) => sc.coverage[Math.min(y, sc.coverage.length - 1)] ?? 1;
+  const start = startState(inputs, world, sc, uniform);
 
   // vaccination change points: the start of each year, and the start and end of a campaign
   const camp = sc.campaign && sc.campaign.coverage > 0 && sc.campaign.duration > 0 ? sc.campaign : null;
@@ -53,18 +129,19 @@ export function buildParams(base, inputs, sc, uniform = Math.random) {
   const pc = camp ? 1 - Math.pow(1 - Math.min(camp.coverage, 0.999), 1 / camp.duration) : 0;
   const campAges = new Set(camp ? camp.ages : []);
   const vacc = new Array(n3 * tt.length);
+  const byYear = new Map();
   tt.forEach((t, s) => {
-    const c = cov(Math.floor(t / YEAR));
+    const y = Math.floor(t / YEAR);
+    if (!byYear.has(y)) byYear.set(y, routine(base, inputs, world, cov(y)));
+    const h = byYear.get(y);
     const inCamp = camp && t >= camp.day && t < camp.day + camp.duration;
-    for (let k = 0; k < n_risk; k++) {
-      for (let j = 0; j < n_vacc; j++) {
-        for (let i = 0; i < n_age; i++) {
-          const e = i + n_age * (j + n_vacc * k);
-          let p = Math.min(inputs.vacc_daily_precrisis[e] * c, 1);
-          // the model never vaccinates the top two strata (j >= n_vacc - 1, 1-based), so neither does a campaign
-          if (inCamp && campAges.has(i) && j < n_vacc - 2) p = 1 - (1 - p) * (1 - pc);
-          vacc[s * n3 + e] = p;
-        }
+    for (let j = 0; j < n_vacc; j++) {
+      for (let i = 0; i < n_age; i++) {
+        const e = i + n_age * j;
+        let p = h[e];
+        // the model never vaccinates the top two strata (j >= n_vacc - 1, 1-based), so neither does a campaign
+        if (inCamp && campAges.has(i) && j < n_vacc - 2) p = 1 - (1 - p) * (1 - pc);
+        vacc[s * n3 + e] = p;
       }
     }
   });
@@ -73,12 +150,12 @@ export function buildParams(base, inputs, sc, uniform = Math.random) {
   p.vaccination_coverage = vacc;
   p.tt_vaccination_coverage = tt;
   p.no_vacc_changes = tt.length;
-  p.R0 = [sc.R0];
+  p.R0 = [world.R0];
   p.tt_R0 = [0];
   p.no_R0_changes = 1;
-  p.S0 = init.S0.slice();
-  p.Rpop0 = init.Rpop0.slice();
-  p.I0 = new Array(n3).fill(0);
+  p.S0 = start.S0;
+  p.Rpop0 = start.Rpop0;
+  p.I0 = start.I0;
 
   // introductions: a one-day pulse on each seeding day (constant interpolation between change points)
   const seeds = (sc.seeds ?? []).filter((s) => s.n > 0 && s.day >= 0 && s.day < sc.days).sort((a, b) => a.day - b.day);
@@ -95,100 +172,109 @@ export function buildParams(base, inputs, sc, uniform = Math.random) {
   return prepareParams(p);
 }
 
-// State layout of a built system: start/length of each variable
-function layout(sys) {
-  const idx = sys._statePacker._idx;
-  const get = (k) => ({ start: idx[k].start, length: idx[k].length ?? 1 });
-  return {
-    Reff: get("Reff"), S: get("S"), E: get("E"), I: get("I"), R: get("R"), Is: get("Is"), Rc: get("Rc"),
-    new_case: get("new_case"),
-  };
+/** A stepper over either implementation of the model: { step(n), state (Float64Array), idx, done() }.
+ *  rng: a Xoshiro256Plus (stochastic; its current state carries on inside WebAssembly) or "deterministic". */
+export function makeStepper(model, params, rng) {
+  if (model.wasm) {
+    const sim = model.wasm.create(params, { rng: rng === "deterministic" ? "deterministic" : new Uint8Array(rng.s.buffer.slice(0)) });
+    return { step: (n) => sim.step(n, { reff: false }), get state() { return sim.state; }, idx: sim.layout, done: () => sim.dispose() };
+  }
+  const sim = new Sim(model.generator, params, rng === "deterministic" ? new DeterministicRandom() : new MontyRandom(rng));
+  return { step: (n) => sim.step(n), get state() { return sim.state; }, idx: sim.idx, done: () => {} };
 }
 
 /**
  * Run one particle of a scenario. Returns weekly summaries (week w = days 7w+1 .. 7w+7; the last may be short):
- *   inc[w]     new infections in week w (all ages)
- *   byAge[a]   infections over the whole run by age group
- *   byYear[y]  infections in year y (days 365y+1 .. 365y+365)
- *   reff[w+1]  effective reproduction number at day 0 and at the end of each week
- *   susc[w+1]  effective susceptibility: sum of S weighted by (1 - vaccine protection) / population
- *   vacc[w+1]  share of the population in a vaccinated stratum
- *   first      { 100: day, 1000: day } first day cumulative infections reach the threshold (null if never)
- *   total      infections over the run
- * `random`: a MontyRandom (stochastic) or a DeterministicRandom.
+ *   inc[w]     new infections in week w (all ages);  incU5[w] among under-fives
+ *   byAge[a]   infections over the whole run by age group;  byYear[y] infections in year y
+ *   reff[k], susc[k], vacc[k]   at day 0 and at the end of every 4th week: effective reproduction number
+ *              (src/reff.js), effective susceptibility (susceptibles weighted by 1 - vaccine protection, as a share
+ *              of the population) and the share of people in a vaccinated stratum
+ *   first      first day cumulative infections since the start reach 100, 0.1% and 1% of the population
+ *   total, population (at the start), R0
  */
-export function runParticle(generator, params, days, random) {
-  const sys = System.createDiscrete(generator, params, 0, 1, 1, undefined, random);
-  sys.setStateInitial();
-  const L = layout(sys);
-  const nAge = params.n_age, nVacc = params.n_vacc, nRisk = params.n_risk;
-  const n3 = nAge * nVacc * nRisk;
-  const prot = params.age_vaccination_beta_modifier.map((m) => Math.min(Math.max(m, 0), 1));
-  const W = Math.ceil(days / 7);
-  const inc = new Float64Array(W), byAge = new Float64Array(nAge), byYear = new Float64Array(Math.ceil(days / YEAR));
-  const reff = new Float64Array(W + 1), susc = new Float64Array(W + 1), vacc = new Float64Array(W + 1);
-  const first = { 100: null, 1000: null };
+export function runParticle(model, params, days, rng) {
+  const sim = makeStepper(model, params, rng);
+  const L = sim.idx;
+  const nAge = params.n_age, nVacc = params.n_vacc, n3 = nAge * nVacc * params.n_risk;
+  const prot = params.age_vaccination_beta_modifier, contact = params.contact_matrix, R0 = params.R0[0];
+  const W = Math.ceil(days / 7), K = Math.floor(W / 4) + 1;
+  const inc = new Float64Array(W), incU5 = new Float64Array(W), byAge = new Float64Array(nAge), byYear = new Float64Array(Math.ceil(days / YEAR));
+  const reff = new Float64Array(K), susc = new Float64Array(K), vacc = new Float64Array(K);
+  const first = { n100: null, p1k: null, p100: null };
+  const N = new Float64Array(nAge), S = new Float64Array(n3);
   let cum = 0;
 
-  const snapshot = (st, w) => {
-    reff[w] = st.get(L.Reff.start);
+  const snapshot = (k) => {
+    const st = sim.state;
+    N.fill(0);
     let pop = 0, sEff = 0, vac = 0;
     for (const c of [L.S, L.E, L.I, L.R, L.Is, L.Rc]) {
       for (let e = 0; e < n3; e++) {
-        const v = st.get(c.start + e);
+        const v = st[c.start + e];
+        N[e % nAge] += v;
         pop += v;
-        const j = Math.floor(e / nAge) % nVacc;
-        if (j > 0) vac += v;
-        if (c === L.S) sEff += v * (1 - prot[e]);
+        if (e >= nAge) vac += v;
+        if (c === L.S) { S[e] = v; sEff += v * (1 - prot[e]); }
       }
     }
-    susc[w] = pop > 0 ? sEff / pop : 0;
-    vacc[w] = pop > 0 ? vac / pop : 0;
+    reff[k] = reproduction({ S, N, prot, contact, nAge, nVacc, R0 });
+    susc[k] = pop > 0 ? sEff / pop : 0;
+    vacc[k] = pop > 0 ? vac / pop : 0;
+    return pop;
   };
 
-  snapshot(sys.state.getParticle(0), 0);
+  const population = snapshot(0);
+  const nc = L.new_case.start;
   for (let d = 1; d <= days; d++) {
-    sys.runToTime(d);
-    const st = sys.state.getParticle(0);
+    sim.step(1);
+    const st = sim.state;
     let today = 0;
     for (let e = 0; e < n3; e++) {
-      const v = st.get(L.new_case.start + e);
+      const v = st[nc + e];
       today += v;
       byAge[e % nAge] += v;
     }
+    let u5 = 0;
+    for (let j = 0; j < nVacc; j++) u5 += st[nc + nAge * j];
     const w = Math.floor((d - 1) / 7);
     inc[w] += today;
+    incU5[w] += u5;
     byYear[Math.floor((d - 1) / YEAR)] += today;
     cum += today;
-    if (first[100] === null && cum >= 100) first[100] = d;
-    if (first[1000] === null && cum >= 1000) first[1000] = d;
-    if (d % 7 === 0 || d === days) snapshot(st, w + 1);
-    // the model's Reff is only computed from the first step on (its initial value is R0 itself)
-    if (d === 1) reff[0] = st.get(L.Reff.start);
+    if (first.n100 === null && cum >= 100) first.n100 = d;
+    if (first.p1k === null && cum >= 0.001 * population) first.p1k = d;
+    if (first.p100 === null && cum >= 0.01 * population) first.p100 = d;
+    if (d % 28 === 0) snapshot(d / 28);
   }
-  return { inc, byAge, byYear, reff, susc, vacc, first, total: cum };
+  sim.done();
+  return { inc, incU5, byAge, byYear, reff, susc, vacc, first, total: cum, population, R0 };
 }
 
 // Seeded per-run streams: run r of any scenario uses the same seed, so scenarios are compared on common random numbers
-// (same introduced ages, same early draws) and their differences are less noisy.
-export function runStreams(seed, r) {
-  const rng = Xoshiro256Plus.fromSeed(seed * 100003 + r);
-  return { uniform: () => rng.random(), random: new MontyRandom(rng) };
+// (same world, same introduced ages, same early draws) and their differences are less noisy.
+export function runStream(seed, r) {
+  return Xoshiro256Plus.fromSeed(seed * 100003 + r);
 }
 
-export function runScenario(generator, base, inputs, sc, { seed = 1, from = 0, to = 1, deterministic = false, onRun } = {}) {
+/** model: { generator, wasm? } (a bare generator also works) */
+export function runScenario(model, base, inputs, sc, { seed = 1, from = 0, to = 1, deterministic = false, onRun } = {}) {
+  const m = model.generator || model.wasm ? model : { generator: model };
   const out = [];
   for (let r = from; r < to; r++) {
+    const wi = worldOfRun(inputs, sc, r);
+    const world = inputs.worlds[wi];
+    let res;
     if (deterministic) {
-      const params = buildParams(base, inputs, sc, () => 0.5);
-      out.push(runParticle(generator, params, sc.days, new DeterministicRandom()));
+      res = runParticle(m, buildParams(base, inputs, world, sc, () => 0.5), sc.days, "deterministic");
     } else {
-      const { uniform, random } = runStreams(seed, r);
-      const params = buildParams(base, inputs, sc, uniform);
-      out.push(runParticle(generator, params, sc.days, random));
+      const rng = runStream(seed, r);
+      res = runParticle(m, buildParams(base, inputs, world, sc, () => rng.random()), sc.days, rng);
     }
+    res.world = wi;
+    res.accuracy = world.accuracy;
+    out.push(res);
     onRun?.(r);
   }
   return out;
 }
-

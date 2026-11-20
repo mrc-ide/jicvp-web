@@ -30,8 +30,8 @@ for (const [mname, mpath] of Object.entries(models)) {
   const gen = loadGenerator(read(mpath));
   for (const ref of refs) {
     const [iso, disease, R0] = ref.split("_");
-    const base = read(`stores/prevail/formAssets/${iso.toLowerCase()}__${disease}.json`);
-    const inputs = read(`site/inputs/${iso}_${disease}.json`);
+    const base = read(`tests/reference/${ref}/shiny_base.json`);   // the Shiny JICVP's inputs for this setting
+    const inputs = read(`tests/reference/${ref}/shiny_inputs.json`);
     for (const sc of ["no_change", "change"]) {
       const rp = read(`tests/reference/${ref}/params_${sc}.json`);
       const ex = read(`tests/reference/${ref}/r_exact_${sc}.json`);
@@ -40,8 +40,8 @@ for (const [mname, mpath] of Object.entries(models)) {
       const ages = rp.seeded.slice(0, rp.n_age);
       const years = rp.tt_vaccination_coverage.length;
       const coverage = sc === "change" ? 0 : 1;
-      const site = buildParams(base, inputs, {
-        R0: +R0, days: 365 * years, coverage: Array(years).fill(coverage),
+      const site = buildParams(base, inputs, { R0: +R0, accuracy: 1, exact: true, population: 0, S0: inputs.by_R0[R0].S0, Rpop0: inputs.by_R0[R0].Rpop0 }, {
+        days: 365 * years, coverage: Array(years).fill(coverage),
         seeds: [{ day: 0, n: ages.reduce((a, b) => a + b, 0), ages }],
       });
       for (const [pname, params] of [["R parameters", prepareParams(rp)], ["site scenario builder", site]]) {

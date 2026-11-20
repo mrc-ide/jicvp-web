@@ -251,7 +251,7 @@ export function drawBars(el, spec) {
       ? svgEl("text", { x: -8, y: o + inner / 2 + 4, "text-anchor": "end" }, g)
       : svgEl("text", { x: o + inner / 2, y: ph + 16, "text-anchor": "middle" }, g);
     t.textContent = c;
-    if (!horiz && n > 10 && W < 640 && i % 2 === 1) t.textContent = "";
+    if (!horiz && n > 10 && W < 640 && i % (W < 440 ? 4 : 2) !== 0 && i !== n - 1) t.textContent = "";
     if (tip) {
       const hit = horiz ? svgEl("rect", { x: 0, y: i * band, width: pw, height: band, fill: "transparent" }, g) : svgEl("rect", { x: i * band, y: 0, width: band, height: ph, fill: "transparent" }, g);
       hit.addEventListener("mousemove", (ev) => showTip(tip, spec.tooltip(c, i), ev));

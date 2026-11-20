@@ -1,4 +1,9 @@
-/* JICVP stylesheet bundle (esbuild): tokens, shared components, then one file per page. */
+/* JICVP stylesheet bundle (esbuild).
+   1. the theme: DAEDALUS Explore's own SCSS compiled with CoreUI (src/scss/theme.scss, by scripts/theme.mjs)
+   2. tokens: chart and data colours, and aliases of the theme's variables
+   3. JICVP components shared by every page, then one file of layout per page
+   See src/css/README.md for the component classes. */
+@import "jicvp:theme";
 @import "./tokens.css";
 @import "./css/base.css";
 @import "./css/story.css";

@@ -1,0 +1,267 @@
+// DAEDALUS styles that are not in its assets/scss but in the <style> blocks of its Vue components
+// (daedalus-web-app@266e1be). Copied rule for rule, with the component named above each block; scoped styles are
+// written as plain selectors, and classes its JavaScript toggles are noted. Uses DAEDALUS's own variables
+// (daedalus/_variables.scss), so this has to stay SCSS. JICVP's own additions are in src/css/*.css, not here.
+@use "sass:map";
+@use "sass:color";
+
+// ---- layouts/default.vue
+.wrapper {
+  min-height: $min-wrapper-height;
+
+  .container-xxl {
+    padding-left: $container-padding !important;
+    padding-right: $container-padding !important;
+    max-width: unset;
+  }
+}
+
+.sidebar {
+  @media (min-width: map.get($grid-breakpoints, "lg")) {
+    margin-top: $app-header-height;
+
+    &:not(:hover) .sidebar-header {
+      display: none !important;
+    }
+  }
+
+  &.sidebar-overlaid.show {
+    box-shadow: none;
+  }
+}
+
+// ---- components/AppHeader.vue
+.header-brand {
+  color: $primary;
+
+  .icon {
+    position: relative;
+    top: 0.1rem;
+  }
+}
+
+.header {
+  margin-bottom: $app-header-margin-bottom;
+}
+
+.header-toggler {
+  margin-inline-start: -14px;
+}
+
+// Align sidebar toggler with sidebar icons
+#headerNavContainer {
+  padding-left: 1.5rem;
+  @media (min-width: map.get($grid-breakpoints, "lg")) {
+    padding-left: 0.9rem;
+  }
+  @media (max-width: map.get($grid-breakpoints, "lg")) {
+    border-bottom-color: rgb(235, 238, 245) !important;
+  }
+}
+
+#appTitle {
+  margin-left: 0.75rem;
+}
+
+// ---- pages/scenarios/new.vue: the form panel over the globe ("Simulate a new scenario").
+// DAEDALUS adds .large-screen from JavaScript at CoreUI's lg breakpoint; here that is a media query.
+.overlay {
+  z-index: 1;
+  position: relative;
+  padding: 1rem;
+  max-width: 30rem;
+}
+
+.overlay::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 0.5rem;
+  background-color: rgba(
+    color.channel($cui-tertiary-bg, "red", $space: rgb),
+    color.channel($cui-tertiary-bg, "green", $space: rgb),
+    color.channel($cui-tertiary-bg, "blue", $space: rgb),
+    0.8);
+  mix-blend-mode: color-burn;
+  pointer-events: none;
+}
+
+@media (min-width: map.get($grid-breakpoints, "lg")) {
+  .overlay::before {
+    box-shadow: var(--cui-box-shadow);
+  }
+}
+
+// ---- components/ParameterForm/ParameterForm.vue
+.inputs {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 1rem;
+  column-gap: 1rem;
+  position: relative;
+}
+
+.field-container {
+  flex-grow: 1;
+
+  input[type=range]::-webkit-slider-runnable-track {
+    background: #fff;
+    border: $input-border-width solid $input-border-color;
+  }
+}
+
+#run-button {
+  min-width: 6rem;
+  margin-top: 2rem;
+}
+
+// ---- components/ParameterIcon.vue
+.field-container {
+  .parameter-icon {
+    margin-left: 0.75rem;
+    margin-right: 0.5rem;
+    padding: 0;
+  }
+}
+
+// ---- components/TooltipHelp.vue
+.tooltip-help-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  line-height: 0;
+  vertical-align: middle;
+  appearance: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  width: fit-content;
+}
+
+.tooltip-help-trigger::before {
+  content: "";
+  position: absolute;
+  inset: -0.5rem;
+}
+
+// ---- pages/scenarios/[runId].vue: the parameter summary bar in the heading row
+.results-cards-container {
+  row-gap: 1rem;
+}
+
+.heading-row .card {
+  display: flex;
+  flex-direction: row;
+  height: fit-content; // components/ParameterInfoCard.vue
+
+  .card-header {
+    padding: 0;
+    border-width: 0;
+    border-bottom-width: 0;
+    border-radius: var(--cui-card-inner-border-radius);
+    border-right: 0;
+  }
+}
+
+// ---- components/EditParameters.vue: the "Change parameters" button at the left of the summary bar
+.parameters-button {
+  border-radius: 5px;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-width: 0;
+  height: 100%;
+}
+
+// ---- components/CostsPanel.vue: results card header, the "TOTAL" label and the large light figures
+// (ids in DAEDALUS: #totalHeading, #gdpTotalCostPercent, #usdTotalCost, #gdpTotalCostPercentReferent; classes here)
+.costs-card {
+  color: var(--cui-dark-text-emphasis);
+}
+
+.results-card-header {
+  height: 46.375px;
+  border-bottom: var(--cui-border-width) solid var(--cui-border-color);
+}
+
+.total-heading {
+  height: fit-content;
+  letter-spacing: 0.08rem;
+  font-weight: normal;
+  text-transform: uppercase;
+  text-decoration: underline dotted gray from-font;
+  text-underline-offset: 0.1em;
+}
+
+.total-figure {
+  line-height: 1;
+  font-weight: 200;
+  font-size: 5rem;
+}
+
+.total-figure-2 {
+  line-height: 1;
+  font-weight: 300;
+  font-size: 3.5rem;
+}
+
+.total-referent {
+  font-weight: normal;
+  font-size: smaller;
+}
+
+// ---- components/Charts/TimeSeriesTile.client.vue: accordion rows inside a results card
+.accordion.time-series {
+  .form-switch label {
+    margin-bottom: 0;
+    font-size: smaller;
+  }
+  .accordion-button {
+    padding-top: 0.3rem;
+    padding-bottom: 0.3rem;
+    color: var(--cui-black) !important;
+    background-color: var(--cui-light) !important;
+  }
+  .accordion-item {
+    background: $light-background;
+  }
+}
+
+// ---- pages/about.vue
+.about {
+  .toc ul {
+    list-style-type: none;
+    font-size: large;
+  }
+
+  h2, h3 {
+    scroll-margin-top: 4.5rem;
+  }
+
+  thead {
+    border-bottom-width: 2px;
+  }
+
+  tbody tr {
+    border-bottom-width: 1px;
+  }
+
+  th, td {
+    padding-right: 2rem;
+  }
+
+  caption {
+    font-weight: bold;
+    padding-bottom: 2rem;
+  }
+
+  span.table-ref {
+    font-weight: bold;
+    color: var(--cui-secondary-color);
+  }
+}

@@ -1,0 +1,85 @@
+// JICVP theme: DAEDALUS Explore's own stylesheet, compiled for this site by scripts/theme.mjs.
+//
+// This file mirrors daedalus-web-app's assets/scss/main.scss
+//     @import "variables"; @import "@coreui/coreui/scss/coreui"; @import "theme"; @import "custom";
+// with two differences: CoreUI is imported partial by partial (same order as @coreui/coreui/scss/coreui.scss) so the
+// components this static site never uses can be left out, and DAEDALUS's fonts.scss and the styles that live in its
+// Vue single-file components are added at the end. The files in daedalus/ are unmodified copies (see its README).
+// JICVP's own components and page layouts are plain CSS in ../css, on top of this.
+
+// ---- 1. DAEDALUS variable overrides for CoreUI (Imperial blue primary, tangerine warning, pool-blue info, ...)
+@import "daedalus/variables";
+
+// ---- 2. CoreUI: configuration
+@import "@coreui/coreui/scss/functions";
+@import "@coreui/coreui/scss/variables";
+@import "@coreui/coreui/scss/variables-dark";
+@import "@coreui/coreui/scss/maps";
+@import "@coreui/coreui/scss/mixins";
+@import "@coreui/coreui/scss/utilities";
+@import "jicvp/coreui-trim"; // fewer button colours and utility variants; changes no values
+
+// ---- 3. CoreUI: layout and components (commented lines are in coreui.scss but not used by this site)
+@import "@coreui/coreui/scss/root";
+@import "@coreui/coreui/scss/reboot";
+@import "@coreui/coreui/scss/type";
+@import "@coreui/coreui/scss/images";
+@import "@coreui/coreui/scss/containers";
+// @import "@coreui/coreui/scss/grid";      // layouts here are CSS grid and flex utilities
+// @import "@coreui/coreui/scss/tables";    // .table: the tables here are plain <table>, as on DAEDALUS's About page
+// forms, without floating labels, input groups and validation states
+@import "@coreui/coreui/scss/forms/labels";
+@import "@coreui/coreui/scss/forms/form-text";
+@import "@coreui/coreui/scss/forms/form-control";
+@import "@coreui/coreui/scss/forms/form-select";
+@import "@coreui/coreui/scss/forms/form-check";
+@import "@coreui/coreui/scss/forms/form-range";
+@import "@coreui/coreui/scss/buttons";
+@import "@coreui/coreui/scss/transitions";
+// @import "@coreui/coreui/scss/dropdown";
+@import "@coreui/coreui/scss/button-group";
+@import "@coreui/coreui/scss/nav";
+// @import "@coreui/coreui/scss/navbar";
+@import "@coreui/coreui/scss/card";
+@import "@coreui/coreui/scss/accordion";
+// @import "@coreui/coreui/scss/breadcrumb";
+// @import "@coreui/coreui/scss/pagination";
+@import "@coreui/coreui/scss/badge";
+@import "@coreui/coreui/scss/alert";
+@import "@coreui/coreui/scss/progress";
+// @import "@coreui/coreui/scss/list-group";
+@import "@coreui/coreui/scss/close";
+// @import "@coreui/coreui/scss/toasts";
+// @import "@coreui/coreui/scss/modal";     // the one dialog is a native <dialog> (.dialog in src/css/base.css)
+@import "@coreui/coreui/scss/tooltip";
+// @import "@coreui/coreui/scss/popover";
+// @import "@coreui/coreui/scss/carousel";
+@import "@coreui/coreui/scss/spinners";
+// @import "@coreui/coreui/scss/offcanvas";
+// @import "@coreui/coreui/scss/placeholders";
+// @import "@coreui/coreui/scss/avatar";
+@import "@coreui/coreui/scss/callout";
+@import "@coreui/coreui/scss/footer";
+@import "@coreui/coreui/scss/header";
+@import "@coreui/coreui/scss/icon";
+@import "@coreui/coreui/scss/sidebar";
+// helpers, without coloured links, focus-ring, icon-link and ratio
+@import "@coreui/coreui/scss/helpers/clearfix";
+@import "@coreui/coreui/scss/helpers/color-bg";
+@import "@coreui/coreui/scss/helpers/position";
+@import "@coreui/coreui/scss/helpers/stacks";
+@import "@coreui/coreui/scss/helpers/visually-hidden";
+@import "@coreui/coreui/scss/helpers/stretched-link";
+@import "@coreui/coreui/scss/helpers/text-truncation";
+@import "@coreui/coreui/scss/helpers/vr";
+@import "@coreui/coreui/scss/utilities/api";
+
+// ---- 4. DAEDALUS theme and customisations (unmodified)
+@import "daedalus/theme";
+@import "daedalus/custom";
+
+// ---- 5. DAEDALUS fonts (unmodified; scripts/theme.mjs repoints the font URLs at this site's assets/fonts)
+@import "daedalus/fonts";
+
+// ---- 6. DAEDALUS styles that live in its Vue components (layout, header, sidebar, parameter form, results cards)
+@import "jicvp/daedalus-components";

@@ -1,0 +1,27 @@
+// Build tuning only: leave out CoreUI output this site does not use. No value is changed, so every class that
+// remains compiles exactly as it does in DAEDALUS. To get something back, delete it from the lists below.
+
+// Buttons: DAEDALUS uses primary (Run, Compare), secondary (Change parameters), light (.btn-scenario-header),
+// outline-primary (segmented groups) and ghost-secondary (reset); JICVP uses the same.
+$jicvp-btn: ("primary", "secondary", "light");
+$jicvp-btn-outline: ("primary", "secondary");
+@each $k, $v in $button-variants { @if not index($jicvp-btn, $k) { $button-variants: map-remove($button-variants, $k); } }
+@each $k, $v in $button-variants-dark { @if not index($jicvp-btn, $k) { $button-variants-dark: map-remove($button-variants-dark, $k); } }
+@each $k, $v in $button-outline-ghost-variants { @if not index($jicvp-btn-outline, $k) { $button-outline-ghost-variants: map-remove($button-outline-ghost-variants, $k); } }
+@each $k, $v in $button-outline-ghost-variants-dark { @if not index($jicvp-btn-outline, $k) { $button-outline-ghost-variants-dark: map-remove($button-outline-ghost-variants-dark, $k); } }
+
+// Utilities: responsive variants (.d-lg-none, .flex-md-row, ...) only for the families below; the rest keep their
+// base classes (.mt-3, .gap-2, .text-center, ...). A few families nothing here uses are dropped.
+$jicvp-responsive: ("display", "flex-direction", "flex-wrap", "justify-content", "align-items", "gap", "text-align");
+$jicvp-drop: ("float", "object-fit", "order", "align-content", "link-opacity", "link-offset", "link-underline",
+  "link-underline-opacity", "focus-ring", "gradient", "user-select", "translate-middle",
+  "rounded-top", "rounded-end", "rounded-bottom", "rounded-start", "bg-opacity", "border-opacity", "text-opacity",
+  "viewport-width", "min-viewport-width", "viewport-height", "min-viewport-height", "font-family", "subtle-border-color",
+  "border-top-color", "border-end-color", "border-bottom-color", "border-start-color");
+@each $k, $u in $utilities {
+  @if index($jicvp-drop, $k) {
+    $utilities: map-remove($utilities, $k);
+  } @else if type-of($u) == "map" and map-get($u, responsive) and not index($jicvp-responsive, $k) {
+    $utilities: map-merge($utilities, ($k: map-merge($u, (responsive: false))));
+  }
+}

@@ -1,34 +1,40 @@
-// Summaries of model runs, and quantities derived from the inputs without running the model. No dust2 import, so the
-// pages can use these without bundling the model runtime (the runs themselves happen in the Web Workers).
+// Summaries of model runs. No model import, so the pages can use these without bundling the model runtime (the runs
+// themselves happen in the Web Workers).
+// Never subtract medians: contrasts are taken within each run (same world, same random stream), then summarised.
 export const YEAR = 365;
 export const MONTH = 365 / 12;
 
 // R's quantile(type = 7)
 export function quantile(sorted, q) {
   const n = sorted.length;
+  if (!n) return NaN;
   const h = (n - 1) * q, lo = Math.floor(h), hi = Math.ceil(h);
   return sorted[lo] + (h - lo) * (sorted[hi] - sorted[lo]);
 }
 
-// Never subtract medians: contrasts are taken within each run, then summarised.
-// summarised.
-const Q = [0.025, 0.25, 0.5, 0.75, 0.975];
+/** 2.5%, 25%, 50%, 75% and 97.5% points, and the mean */
 export function quantiles(values) {
   const s = Float64Array.from(values).sort();
-  return { lo: quantile(s, 0.025), q1: quantile(s, 0.25), med: quantile(s, 0.5), q3: quantile(s, 0.75), hi: quantile(s, 0.975) };
+  let m = 0;
+  for (const v of s) m += v;
+  return { lo: quantile(s, 0.025), q1: quantile(s, 0.25), med: quantile(s, 0.5), q3: quantile(s, 0.75), hi: quantile(s, 0.975), mean: s.length ? m / s.length : NaN };
 }
 
-function seriesQ(runs, key) {
-  const n = runs[0][key].length;
+function seriesQ(runs, get) {
+  const n = get(runs[0]).length;
   const out = { lo: [], q1: [], med: [], q3: [], hi: [] };
   for (let t = 0; t < n; t++) {
-    const q = quantiles(runs.map((r) => r[key][t]));
+    const q = quantiles(runs.map((r) => get(r)[t]));
     for (const k of Object.keys(out)) out[k].push(q[k]);
   }
   return out;
 }
 
-export function summariseRuns(runs, population) {
+/**
+ * Summary of the runs of one scenario. Time series are quantiles across runs: weekly for infections (inc, incU5,
+ * cum), every four weeks for reff, susc and vacc. Probabilities are shares of runs.
+ */
+export function summariseRuns(runs) {
   const W = runs[0].inc.length;
   const cumRuns = runs.map((r) => {
     const c = new Float64Array(W);
@@ -36,67 +42,86 @@ export function summariseRuns(runs, population) {
     for (let w = 0; w < W; w++) { s += r.inc[w]; c[w] = s; }
     return c;
   });
-  const pOver = (thr) => Array.from({ length: W }, (_, w) => cumRuns.filter((c) => c[w] >= thr).length / runs.length);
-  const firstQ = (thr) => {
-    const d = runs.map((r) => r.first[thr]).filter((v) => v !== null);
-    return { share: d.length / runs.length, ...(d.length ? quantiles(d) : {}) };
+  const n = runs.length;
+  // share of runs in which cumulative infections have passed a share of the population by each week
+  const pOver = (share) => Array.from({ length: W }, (_, w) => cumRuns.filter((c, i) => c[w] >= share * runs[i].population).length / n);
+  const firstQ = (key) => {
+    const d = runs.map((r) => r.first[key]).filter((v) => v !== null);
+    return { share: d.length / n, ...(d.length ? quantiles(d) : {}) };
   };
-  const nAge = runs[0].byAge.length;
+  const nAge = runs[0].byAge.length, nYear = runs[0].byYear.length;
+  const population = quantiles(runs.map((r) => r.population)).med;
   return {
-    n: runs.length,
-    weeks: W,
-    inc: seriesQ(runs, "inc"),
-    cum: seriesQ(cumRuns.map((c) => ({ c })), "c"),
-    reff: seriesQ(runs, "reff"),
-    susc: seriesQ(runs, "susc"),
-    vacc: seriesQ(runs, "vacc"),
-    p100: pOver(100),
-    p1000: pOver(1000),
-    first100: firstQ(100),
-    first1000: firstQ(1000),
+    n, weeks: W, population,
+    inc: seriesQ(runs, (r) => r.inc),
+    incU5: seriesQ(runs, (r) => r.incU5),
+    cum: seriesQ(cumRuns, (c) => c),
+    reff: seriesQ(runs, (r) => r.reff),
+    susc: seriesQ(runs, (r) => r.susc),
+    vacc: seriesQ(runs, (r) => r.vacc),
+    p1k: pOver(0.001),
+    p100: pOver(0.01),
+    first: { n100: firstQ("n100"), p1k: firstQ("p1k"), p100: firstQ("p100") },
+    reffStart: quantiles(runs.map((r) => r.reff[0])),
+    pReffAbove1: runs.filter((r) => r.reff[0] > 1).length / n,
     total: quantiles(runs.map((r) => r.total)),
-    totalPer100k: population ? quantiles(runs.map((r) => (1e5 * r.total) / population)) : null,
+    per100k: quantiles(runs.map((r) => (1e5 * r.total) / r.population)),
+    under5: quantiles(runs.map((r) => r.byAge[0])),
     peak: quantiles(runs.map((r) => Math.max(...r.inc))),
     byAge: Array.from({ length: nAge }, (_, a) => quantiles(runs.map((r) => r.byAge[a]))),
-    totals: runs.map((r) => r.total),
+    byYear: Array.from({ length: nYear }, (_, y) => quantiles(runs.map((r) => r.byYear[y]))),
   };
 }
 
-// paired contrast: per run, a - b (runs share their random streams), summarised
-export function contrast(runsA, runsB) {
+/** paired contrast of a per-run quantity: f(a_i) - f(b_i), summarised; pAbove = share of runs where it is positive */
+export function contrast(runsA, runsB, f = (r) => r.total) {
   const n = Math.min(runsA.length, runsB.length);
-  const d = Array.from({ length: n }, (_, i) => runsA[i].total - runsB[i].total);
-  return { ...quantiles(d), pAbove: d.filter((v) => v > 0).length / n };
+  const d = Array.from({ length: n }, (_, i) => f(runsA[i]) - f(runsB[i]));
+  return { ...quantiles(d), pAbove: d.filter((v) => v > 0).length / n, pBelow: d.filter((v) => v < 0).length / n };
 }
 
-// population (model) at the start, from the starting state
-export function startPopulation(inputs, R0) {
-  const init = inputs.by_R0[String(R0)];
-  let s = 0;
-  for (let e = 0; e < init.S0.length; e++) s += Math.trunc(init.S0[e]) + Math.trunc(init.Rpop0[e]);
-  return s;
+/** weighted quantiles of a world-level quantity across an inputs file's worlds */
+export function worldQuantiles(worlds, f) {
+  const s = worlds.map((w) => [f(w), w.w]).sort((a, b) => a[0] - b[0]);
+  const tot = s.reduce((a, b) => a + b[1], 0);
+  const at = (q) => { let acc = 0; for (const [v, w] of s) { acc += w; if (acc >= q * tot) return v; } return s.at(-1)[0]; };
+  return { lo: at(0.025), q1: at(0.25), med: at(0.5), q3: at(0.75), hi: at(0.975), mean: s.reduce((a, b) => a + b[0] * b[1], 0) / tot };
 }
 
-// immunity profile by age group at the start: counts of [susceptible (unvaccinated), vaccinated but susceptible,
-// recovered/immune unvaccinated, recovered/immune vaccinated], and effective susceptibility by age
-export function immunityProfile(base, inputs, R0) {
-  const { n_age, n_vacc } = inputs.dims;
-  const init = inputs.by_R0[String(R0)];
-  const prot = base.age_vaccination_beta_modifier.map((m) => Math.min(Math.max(m, 0), 1));
-  const rows = [];
-  let pop = 0, eff = 0;
-  for (let i = 0; i < n_age; i++) {
-    const r = { age: i, s_unvacc: 0, s_vacc: 0, s_vacc_eff: 0, r_unvacc: 0, r_vacc: 0 };
-    for (let j = 0; j < n_vacc; j++) {
-      const e = i + n_age * j;
-      const S = Math.trunc(init.S0[e]), R = Math.trunc(init.Rpop0[e]);
-      if (j === 0) { r.s_unvacc += S; r.r_unvacc += R; } else { r.s_vacc += S; r.r_vacc += R; r.s_vacc_eff += S * (1 - prot[e]); }
+/**
+ * Immunity today across the worlds of an inputs file (optionally those with one R0 or accuracy): the weighted mean
+ * age profile (shares of each age group who are unvaccinated and susceptible, vaccinated but still susceptible,
+ * protected by vaccination only, or immune after infection), and the spread of the effective reproduction number and
+ * effective susceptibility.
+ */
+export function immunityProfile(base, inputs, filter = {}) {
+  const { n_age: nAge, n_vacc: nVacc } = inputs.dims;
+  const prot = base.age_vaccination_beta_modifier;
+  const worlds = inputs.worlds.filter((w) => (filter.R0 == null || w.R0 === filter.R0) && (filter.accuracy == null || w.accuracy === filter.accuracy));
+  const tot = worlds.reduce((a, w) => a + w.w, 0);
+  const rows = Array.from({ length: nAge }, (_, age) => ({ age, unvaccinated: 0, breakthrough: 0, vaccine: 0, infection: 0, infected: 0, eff_susc: 0, population: 0 }));
+  for (const w of worlds) {
+    const f = w.w / tot;
+    for (let i = 0; i < nAge; i++) {
+      let n = 0, a = 0, b = 0, c = 0, d = 0, e = 0;
+      for (let v = 0; v < nVacc; v++) {
+        const k = i + nAge * v, S = w.S0[k];
+        n += S + w.Rpop0[k] + (w.I0?.[k] ?? 0);
+        if (v === 0) a += S; else { b += S * (1 - prot[k]); c += S * prot[k]; }
+        d += w.Rpop0[k];
+        e += w.I0?.[k] ?? 0;
+      }
+      const r = rows[i];
+      r.population += f * n;
+      if (n > 0) { r.unvaccinated += (f * a) / n; r.breakthrough += (f * b) / n; r.vaccine += (f * c) / n; r.infection += (f * d) / n; r.infected += (f * e) / n; r.eff_susc += (f * (a + b)) / n; }
     }
-    r.total = r.s_unvacc + r.s_vacc + r.r_unvacc + r.r_vacc;
-    r.eff_susc = r.total > 0 ? (r.s_unvacc + r.s_vacc_eff) / r.total : 0;
-    pop += r.total;
-    eff += r.s_unvacc + r.s_vacc_eff;
-    rows.push(r);
   }
-  return { rows, population: pop, effSusc: eff / pop, threshold: 1 / R0 };
+  return {
+    rows, n_worlds: worlds.length,
+    population: worldQuantiles(worlds, (w) => w.population).med,
+    reff: worldQuantiles(worlds, (w) => w.reff),
+    pReffAbove1: worlds.filter((w) => w.reff > 1).reduce((a, w) => a + w.w, 0) / tot,
+    susc: worldQuantiles(worlds, (w) => w.susc),
+    infected: worldQuantiles(worlds, (w) => w.infected),
+  };
 }
