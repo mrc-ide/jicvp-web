@@ -1,0 +1,81 @@
+name: skadi build and pages
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: [HANDOVER.md, README.md, NOTES_FOR_SKADI.md, model/PROVENANCE.md]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      SKADI_REF: 21358ec064f3f74ac69e3881e6af2d9f3c4cf38f
+    steps:
+      - uses: actions/checkout@v4
+
+      # The Skadi build: the steps of mrc-ide/skadi-action (check out Skadi, start odin.api with Skadi's
+      # run-deps-prod.sh, npm ci, run Skadi's builder on this repo) up to and including the builder, which compiles
+      # stores/prevail/model.R (PREVAIL's model, unchanged) to JavaScript and validates the store against it.
+      # skadi-action would then build Skadi's own front end; this site has its own, so we stop there.
+      - name: Check out Skadi
+        uses: actions/checkout@v4
+        with:
+          repository: mrc-ide/skadi
+          ref: ${{ env.SKADI_REF }}
+          path: .skadi
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Store model is PREVAIL's model, unchanged
+        run: cmp model/transmission_model.R stores/prevail/model.R
+
+      - name: Skadi build (odin.api compiles the model, store validated)
+        run: bash scripts/skadi_build.sh
+
+      # so the build can be reused on machines without docker: gh run download <id> -n skadi-build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skadi-build
+          path: build/
+
+      - name: Install site dependencies
+        run: npm ci
+
+      - name: Validate the browser model against PREVAIL in R (draw for draw)
+        run: node tests/validate.mjs
+
+      - name: Build the site
+        run: npm run build
+
+      - name: Smoke test in headless Chrome
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory dist &
+          sleep 1
+          CHROME=google-chrome node tests/check_page.mjs http://127.0.0.1:8765/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

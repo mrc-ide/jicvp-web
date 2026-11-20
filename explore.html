@@ -3,15 +3,196 @@
 <head>
 <!--#head-->
 <title>Scenario explorer · JICVP</title>
-<meta name="description" content="Run the PREVAIL transmission model live in your browser for 13 crisis-affected settings and three vaccine-preventable diseases.">
+<meta name="description" content="Run the PREVAIL transmission model live in your browser for 13 crisis-affected settings and three vaccine-preventable diseases: routine immunisation disruption, recovery, introductions and catch-up campaigns.">
 <script type="module" src="js/explore.js"></script>
 </head>
 <body data-page="explore">
 <!--#header-->
-<main id="main">
-  <div class="wrap section"><h1>Scenario explorer · JICVP</h1><p class="lede">Page under construction.</p></div>
+<main id="main" class="explore-page">
+  <div class="wrap">
+    <div class="ex-title">
+      <div>
+        <p class="kicker">Scenario explorer · live model</p>
+        <h1>What happens if routine immunisation is disrupted?</h1>
+        <p class="ex-intro">Choose a setting and a disease, say how routine vaccination changes year by year, when infections are introduced and whether a catch-up campaign is run. PREVAIL runs live in your browser, many times over, and is compared with a reference scenario on the same random draws.</p>
+      </div>
+      <div class="ex-actions no-print">
+        <button class="btn btn-sm" type="button" id="ex-copy" title="Copy a link to this scenario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Copy link</button>
+        <button class="btn btn-sm" type="button" id="ex-csv" title="Download the results as CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download CSV</button>
+        <button class="btn btn-sm" type="button" id="ex-code" title="Show the equivalent PREVAIL call in R"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>R code</button>
+      </div>
+    </div>
+
+    <div class="ex-grid">
+      <!-- ============================================================ controls -->
+      <aside class="ex-panel" id="ex-panel" aria-labelledby="ex-panel-title">
+        <h2 id="ex-panel-title" class="ex-panel-title">Build a scenario</h2>
+        <p class="help-text">Results update as you change anything.</p>
+
+        <div class="ex-group">
+          <h3 class="ex-group-title">Setting</h3>
+          <div class="field">
+            <div class="field-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg><label for="ex-country">Country</label></div>
+            <select class="select" id="ex-country"></select>
+          </div>
+          <fieldset class="field">
+            <div class="field-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.5 2.5M16.5 16.5 19 19M5 19l2.5-2.5M16.5 7.5 19 5"/></svg><legend class="label">Disease</legend></div>
+            <div class="seg" id="ex-disease"></div>
+          </fieldset>
+          <fieldset class="field">
+            <div class="field-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 18c3-8 5-12 8-12s5 4 8 12"/></svg><legend class="label">Basic reproduction number R<sub>0</sub></legend><button type="button" class="help-dot" aria-label="About R0" title="R0 is the average number of people one infectious person infects in a fully susceptible population. Each R0 has its own reconstruction of today's immunity, so it changes the starting point as well as transmission. The default for each disease is marked.">?</button></div>
+            <div class="chips" id="ex-r0" role="group" aria-label="R0"></div>
+          </fieldset>
+          <fieldset class="field">
+            <div class="field-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><legend class="label">Years to project</legend></div>
+            <div class="seg" id="ex-years"></div>
+          </fieldset>
+        </div>
+
+        <div class="ex-group">
+          <h3 class="ex-group-title">Routine immunisation</h3>
+          <p class="help-text">Each year's routine vaccination as a share of its pre-crisis level: 0% stopped, 100% maintained, above 100% catching up.</p>
+          <div class="chips" id="ex-cov-presets" role="group" aria-label="Routine immunisation presets"></div>
+          <div id="ex-cov-years" class="ex-years"></div>
+        </div>
+
+        <div class="ex-group">
+          <h3 class="ex-group-title">Introduced infections</h3>
+          <div class="field">
+            <div class="field-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M17 8v6M14 11h6"/></svg><label for="ex-intro">Infections introduced</label><output for="ex-intro" id="ex-intro-out"></output></div>
+            <input type="range" id="ex-intro" min="0" max="100" step="1">
+            <p class="help-text">For example through displacement or travel. Placed in unvaccinated people, by age in proportion to the population.</p>
+          </div>
+          <fieldset class="field">
+            <div class="field-head"><legend class="label">When</legend></div>
+            <div class="seg" id="ex-at"></div>
+          </fieldset>
+        </div>
+
+        <div class="ex-group">
+          <h3 class="ex-group-title">Reactive campaign</h3>
+          <label class="switch"><input type="checkbox" id="ex-camp-on"> Run a catch-up vaccination campaign</label>
+          <div id="ex-camp" class="ex-camp" hidden>
+            <div class="field">
+              <div class="field-head"><label for="ex-camp-month">Starts in month</label><output for="ex-camp-month" id="ex-camp-month-out"></output></div>
+              <input type="range" id="ex-camp-month" min="0" max="48" step="1">
+            </div>
+            <fieldset class="field">
+              <div class="field-head"><legend class="label">Ages targeted</legend></div>
+              <div class="seg" id="ex-camp-ages"></div>
+            </fieldset>
+            <div class="field">
+              <div class="field-head"><label for="ex-camp-cov">Reached with one more dose</label><output for="ex-camp-cov" id="ex-camp-cov-out"></output></div>
+              <input type="range" id="ex-camp-cov" min="10" max="95" step="5">
+              <p class="help-text">Delivered over 30 days on top of routine vaccination, whatever people's previous doses.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="ex-group">
+          <h3 class="ex-group-title">Compare with</h3>
+          <div class="seg" id="ex-cmp"></div>
+          <details class="ex-adv">
+            <summary>Model runs</summary>
+            <fieldset class="field">
+              <div class="field-head"><legend class="label">Runs per scenario</legend><button type="button" class="help-dot" aria-label="About runs" title="PREVAIL is stochastic: each run is one possible outcome. Intervals are the 2.5% and 97.5% points across runs; more runs give smoother intervals but take longer.">?</button></div>
+              <div class="seg" id="ex-n"></div>
+            </fieldset>
+          </details>
+        </div>
+        <button class="btn btn-sm ex-reset" type="button" id="ex-reset">Reset to defaults</button>
+      </aside>
+
+      <!-- ============================================================ results -->
+      <section class="ex-results" aria-labelledby="ex-results-title">
+        <h2 id="ex-results-title" class="visually-hidden">Results</h2>
+        <div class="ex-summary" id="ex-summary" aria-label="Scenario summary"></div>
+        <div class="ex-status">
+          <p class="status-line" id="ex-status" role="status" aria-live="polite">Starting the model…</p>
+          <div class="progress" id="ex-progress" hidden><i></i></div>
+        </div>
+
+        <div class="card ex-headline-card">
+          <p class="ex-headline" id="ex-headline" aria-live="polite"></p>
+          <dl class="tiles ex-tiles" id="ex-tiles"></dl>
+        </div>
+
+        <article class="card figure" id="fig-inc">
+          <div class="card-head"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg><h3 class="fig-title" id="fig-inc-title">New infections per week</h3>
+            <div class="ex-fig-tools no-print">
+              <label class="switch"><input type="checkbox" id="ex-cum"> Cumulative</label>
+              <label class="switch"><input type="checkbox" id="ex-log"> Log scale</label>
+            </div>
+          </div>
+          <div class="card-body">
+            <ul class="legend" id="fig-inc-legend"></ul>
+            <div class="chart chart-lg" id="fig-inc-chart" role="img" aria-labelledby="fig-inc-title fig-inc-caption"></div>
+            <div class="fig-foot">
+              <p class="fig-caption" id="fig-inc-caption"></p>
+              <p class="how-to-read"><strong>How to read this chart:</strong> lines are the median across runs; shaded bands hold 95% of runs. Months are counted from the start of the scenario.</p>
+              <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot"></div></details>
+            </div>
+          </div>
+        </article>
+
+        <div class="ex-two">
+          <article class="card figure" id="fig-reff">
+            <div class="card-head"><h3 class="fig-title" id="fig-reff-title">Effective reproduction number</h3></div>
+            <div class="card-body">
+              <ul class="legend"></ul>
+              <div class="chart chart-sm" role="img" aria-labelledby="fig-reff-title fig-reff-caption"></div>
+              <div class="fig-foot"><p class="fig-caption" id="fig-reff-caption"></p>
+                <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot"></div></details></div>
+            </div>
+          </article>
+          <article class="card figure" id="fig-imm">
+            <div class="card-head"><h3 class="fig-title" id="fig-imm-title">Population immunity</h3>
+              <div class="seg seg-sm no-print" id="ex-imm-view"></div></div>
+            <div class="card-body">
+              <ul class="legend"></ul>
+              <div class="chart chart-sm" role="img" aria-labelledby="fig-imm-title fig-imm-caption"></div>
+              <div class="fig-foot"><p class="fig-caption" id="fig-imm-caption"></p>
+                <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot"></div></details></div>
+            </div>
+          </article>
+        </div>
+
+        <div class="ex-two">
+          <article class="card figure" id="fig-age">
+            <div class="card-head"><h3 class="fig-title" id="fig-age-title">Infections by age group</h3></div>
+            <div class="card-body">
+              <ul class="legend"></ul>
+              <div class="chart chart-sm" role="img" aria-labelledby="fig-age-title fig-age-caption"></div>
+              <div class="fig-foot"><p class="fig-caption" id="fig-age-caption"></p>
+                <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot"></div></details></div>
+            </div>
+          </article>
+          <article class="card figure" id="fig-year">
+            <div class="card-head"><h3 class="fig-title" id="fig-year-title">Difference by year</h3></div>
+            <div class="card-body">
+              <ul class="legend"></ul>
+              <div class="chart chart-sm" role="img" aria-labelledby="fig-year-title fig-year-caption"></div>
+              <div class="fig-foot"><p class="fig-caption" id="fig-year-caption"></p>
+                <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot"></div></details></div>
+            </div>
+          </article>
+        </div>
+
+        <aside class="callout callout-warn ex-caveat">
+          <p><strong>Read with care.</strong> These are model infections, including reinfections, not reported cases, and deaths are not modelled. Starting immunity is reconstructed from reported cases and vaccine coverage and probably overstates how many people are susceptible, so absolute numbers are likely too high; the comparison between scenarios is the more robust output. See <a href="methods.html#limitations">limitations</a>.</p>
+        </aside>
+      </section>
+    </div>
+  </div>
+
+  <dialog class="ex-dialog" id="ex-code-dialog" aria-labelledby="ex-code-title">
+    <div class="ex-dialog-head"><h2 id="ex-code-title">Reproduce in R with PREVAIL</h2><button class="btn btn-icon btn-ghost" type="button" id="ex-code-close" aria-label="Close">✕</button></div>
+    <p class="help-text" id="ex-code-note"></p>
+    <pre><code id="ex-code-text"></code></pre>
+    <div class="ex-dialog-foot"><button class="btn btn-sm" type="button" id="ex-code-copy">Copy code</button></div>
+  </dialog>
 </main>
 <!--#footer-->
-<noscript><p class="wrap">This page needs JavaScript for its charts and the live model.</p></noscript>
+<noscript><p class="wrap">The scenario explorer runs the model in your browser and needs JavaScript.</p></noscript>
 </body>
 </html>
