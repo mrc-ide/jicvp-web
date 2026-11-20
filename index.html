@@ -3,15 +3,236 @@
 <head>
 <!--#head-->
 <title>JICVP: Jameel Institute Crisis Vaccination Planner</title>
-<meta name="description" content="How quickly do outbreaks of measles, diphtheria and pertussis follow when routine immunisation is disrupted by crisis, and what is restoring vaccination worth?">
+<meta name="description" content="How soon do outbreaks of measles, diphtheria and pertussis follow when routine immunisation is disrupted by crisis, and what is keeping or restoring vaccination worth? A planning tool from the Jameel Institute.">
 <script type="module" src="js/story.js"></script>
 </head>
 <body data-page="story">
 <!--#header-->
-<main id="main">
-  <div class="wrap section"><h1>JICVP: Jameel Institute Crisis Vaccination Planner</h1><p class="lede">Page under construction.</p></div>
+<main id="main" class="story-page">
+
+  <!-- ============================================================ hero -->
+  <section class="st-hero" aria-labelledby="hero-title">
+    <div class="wrap st-hero-grid">
+      <div class="st-hero-text">
+        <p class="kicker">Measles · Diphtheria · Pertussis</p>
+        <h1 id="hero-title">When routine immunisation stops, how soon do outbreaks follow?</h1>
+        <p class="lede">JICVP projects how measles, diphtheria and pertussis could spread when crisis disrupts routine vaccination, and what keeping or restoring it is worth. It is for planning, not prediction.</p>
+        <div class="st-cta">
+          <a class="btn btn-primary btn-lg" href="#story-intro">Start the story <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
+          <a class="btn btn-lg st-btn-outline" href="explore.html" data-explore="">Open the scenario explorer</a>
+        </div>
+        <p class="st-hero-more">Or go straight to the <a href="briefs.html">country briefs</a>: one-page summaries for each setting.</p>
+      </div>
+      <figure class="st-map" aria-labelledby="st-map-cap">
+        <div class="st-map-svg"><img src="assets/story/worldmap.svg" alt="" width="1000" height="481"></div>
+        <div class="st-map-label" hidden></div>
+        <figcaption id="st-map-cap" class="st-map-cap">
+          <span class="st-map-key"><i aria-hidden="true"></i><span>The <span data-fact="n-settings">13</span> settings in JICVP</span></span>
+          <ul class="st-map-list" id="st-map-list" aria-label="Country briefs">
+            <li><a href="briefs.html?c=AFG">Afghanistan</a></li><li><a href="briefs.html?c=BFA">Burkina Faso</a></li><li><a href="briefs.html?c=TCD">Chad</a></li><li><a href="briefs.html?c=COD">Democratic Republic of the Congo</a></li><li><a href="briefs.html?c=GTM">Guatemala</a></li><li><a href="briefs.html?c=HTI">Haiti</a></li><li><a href="briefs.html?c=MMR">Myanmar</a></li><li><a href="briefs.html?c=PSE">Palestine</a></li><li><a href="briefs.html?c=PNG">Papua New Guinea</a></li><li><a href="briefs.html?c=SOM">Somalia</a></li><li><a href="briefs.html?c=SDN">Sudan</a></li><li><a href="briefs.html?c=GBR">United Kingdom</a></li><li><a href="briefs.html?c=VEN">Venezuela</a></li>
+          </ul>
+          <span class="st-map-note">Natural Earth boundaries. Boundaries and names shown do not imply endorsement or acceptance.</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============================================================ at a glance -->
+  <section class="wrap st-glance" aria-labelledby="glance-title">
+    <h2 class="kicker" id="glance-title">At a glance</h2>
+    <dl class="tiles st-tiles">
+      <div class="tile"><dt>Settings</dt><dd class="tile-value" data-fact="n-settings">13</dd><dd class="tile-sub">Crisis-affected countries from Afghanistan to Venezuela, and the United Kingdom for comparison</dd></div>
+      <div class="tile"><dt>Diseases</dt><dd class="tile-value" data-fact="n-diseases">3</dd><dd class="tile-sub">Measles, diphtheria and pertussis, each with its own vaccines, history and transmissibility</dd></div>
+      <div class="tile"><dt>Model runs</dt><dd class="tile-value"><span data-fact="n-runs">100</span><span class="unit">per scenario</span></dd><dd class="tile-sub">Precomputed for this story and the briefs. The explorer runs the model live, in your browser</dd></div>
+    </dl>
+  </section>
+
+  <!-- ============================================================ story intro -->
+  <section class="wrap st-intro" id="story-intro" aria-labelledby="intro-title">
+    <p class="kicker">The story</p>
+    <h2 id="intro-title">One setting, one disease, three futures</h2>
+    <div class="st-intro-grid">
+      <div class="st-intro-text">
+        <p class="lede">To show what the planner does, we follow measles in Palestine, JICVP's default setting. The model starts from a reconstruction of today's immunity, introduces <span data-fact="n-intro">10</span> infections and runs <span data-fact="n-years">5</span> years ahead, <span data-fact="n-runs">100</span> times for each of three futures for routine immunisation.</p>
+      </div>
+      <ul class="st-futures" aria-label="The three futures">
+        <li class="st-future" style="--c: var(--sc-baseline)"><i class="key" aria-hidden="true"></i><span><strong>Maintained.</strong> Routine vaccination continues at its pre-crisis level.</span></li>
+        <li class="st-future" style="--c: var(--sc-custom)"><i class="key key-dash" aria-hidden="true"></i><span><strong>Halved.</strong> Routine vaccination runs at half its pre-crisis level.</span></li>
+        <li class="st-future" style="--c: var(--sc-disruption)"><i class="key" aria-hidden="true"></i><span><strong>Stopped.</strong> Routine immunisation stops completely.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============================================================ scrollytelling -->
+  <section class="st-scrolly" id="story" aria-label="Story: measles in Palestine over five years">
+    <figure class="st-figure" id="story-figure">
+      <div class="st-fig-head">
+        <h2 class="fig-title" id="story-fig-title">Measles vaccine coverage and reported cases, Palestine</h2>
+        <ul class="legend" id="story-legend" aria-label="Legend"></ul>
+      </div>
+      <div class="chart st-chart" id="story-chart" role="img" aria-labelledby="story-fig-title story-fig-caption"></div>
+      <figcaption class="st-fig-foot">
+        <p class="fig-caption" id="story-fig-caption" aria-live="polite"></p>
+        <p class="how-to-read"><strong>How to read this chart:</strong> <span id="story-fig-read">Each step's chart has its data as a table in the step.</span></p>
+      </figcaption>
+      <ol class="st-pips" id="story-pips" aria-label="Story steps"></ol>
+    </figure>
+
+    <div class="st-steps">
+      <article class="st-step" data-step="history" id="step-history" aria-labelledby="sh-history">
+        <p class="st-step-num">1 of 10</p>
+        <div class="st-step-body">
+          <h3 id="sh-history">Before the crisis</h3>
+          <p>WHO and UNICEF estimate that <strong data-fact="cov-decade">99%</strong> of children in Palestine received a first dose of measles vaccine, on average, from <span data-fact="cov-decade-from">2013</span> to <span data-fact="cov-decade-to">2022</span>. In <span data-fact="cov-last-year">2023</span> that fell to <strong data-fact="cov-last">89%</strong>.</p>
+          <p>Reported measles was rare. The largest outbreak in the record, in <span data-fact="cases-max-year">2020</span>, reached <strong data-fact="cases-max">1,001</strong> reported cases.</p>
+        </div>
+      </article>
+
+      <article class="st-step" data-step="immunity" id="step-immunity" aria-labelledby="sh-immunity">
+        <p class="st-step-num">2 of 10</p>
+        <div class="st-step-body">
+          <h3 id="sh-immunity">Immunity today still has gaps</h3>
+          <p>High coverage does not mean everyone is immune. Vaccines protect most people but not all, protection wanes, and with little measles circulating few young adults have immunity from infection.</p>
+          <p>JICVP reconstructs immunity by age from population, vaccine coverage and reported case data. Counting vaccinated people as partly protected, <strong data-fact="eff-susc">22.5%</strong> of the population is effectively susceptible to measles, and <strong data-fact="eff-susc-u5">26%</strong> of under-5s.</p>
+        </div>
+      </article>
+
+      <article class="st-step" data-step="threshold" id="step-threshold" aria-labelledby="sh-threshold">
+        <p class="st-step-num">3 of 10</p>
+        <div class="st-step-body">
+          <h3 id="sh-threshold">Above the threshold for all three diseases</h3>
+          <p>Roughly, an outbreak can grow once more than 1/R<sub>0</sub> of people are susceptible: <strong data-fact="threshold">6.7%</strong> for measles (R<sub>0</sub> <span data-fact="r0">15</span>), <span data-fact="dip-thr">25%</span> for diphtheria and <span data-fact="per-thr">8.3%</span> for pertussis.</p>
+          <p>In this reconstruction all three diseases are already above their thresholds in Palestine, so any introduction can spread. For measles, each infection would at first cause about <strong data-fact="reff0">2.5</strong> more.</p>
+        </div>
+      </article>
+
+      <article class="st-step" data-step="drift" id="step-drift" aria-labelledby="sh-drift">
+        <p class="st-step-num">4 of 10</p>
+        <div class="st-step-body">
+          <h3 id="sh-drift">When vaccination stops, the gap widens</h3>
+          <p>Every child born after vaccination stops adds to the susceptible population, outbreak or not. With routine immunisation stopped, effective susceptibility to measles climbs to <strong data-fact="drift-stop">32%</strong> within five years; halved, to <strong data-fact="drift-half">28%</strong>.</p>
+          <p>Even with vaccination maintained at pre-crisis levels it creeps up slightly, to <span data-fact="drift-keep">26%</span>.</p>
+        </div>
+      </article>
+
+      <article class="st-step" data-step="spark" id="step-spark" aria-labelledby="sh-spark">
+        <p class="st-step-num">5 of 10</p>
+        <div class="st-step-body">
+          <h3 id="sh-spark">Ten infections are enough</h3>
+          <p>The model introduces <span data-fact="n-intro">10</span> infections on day 0. In the median run there are 100 infections within <strong data-fact="first100">33 days</strong>, and the epidemic peaks about <span data-fact="peak-when">7 months</span> in, at <span data-fact="peak-lo">120,000</span> to <span data-fact="peak-hi">130,000</span> new infections a week.</p>
+          <p>For the first two years, it hardly matters whether vaccination continues: <strong data-fact="y1-keep">1.5 million</strong> infections in year 1 either way, about <span data-fact="y1-diff-pct">4%</span> more if it stops. This wave is driven by the immunity gap that already exists.</p>
+        </div>
+      </article>
+
+      <article class="st-step" data-step="resurgence" id="step-resurgence" aria-labelledby="sh-resurgence">
+        <p class="st-step-num">6 of 10</p>
+        <div class="st-step-body">
+          <h3 id="sh-resurgence">The cost of stopping arrives later</h3>
+          <p>The first wave burns through the susceptible population. Then births refill it. With routine immunisation stopped they refill it faster, and a second wave arrives in year 4, peaking around <span data-fact="peak2-when">3.5 years</span> in at about <strong data-fact="peak2-stop">23,000</strong> infections a week.</p>
+          <p>That year brings <strong data-fact="y4-stop">550,000</strong> infections, against <span data-fact="y4-keep">5,400</span> with vaccination maintained, where a smaller resurgence only begins towards the end of year 5.</p>
+        </div>
+      </article>
+
+      <article class="st-step" data-step="ages" id="step-ages" aria-labelledby="sh-ages">
+        <p class="st-step-num">7 of 10</p>
+        <div class="st-step-body">
+          <h3 id="sh-ages">And it falls on the youngest</h3>
+          <p>Children born after vaccination stops have no vaccine protection at all. Over five years, infections in under-5s rise from <strong data-fact="u5-keep">280,000</strong> with vaccination maintained to <strong data-fact="u5-stop">570,000</strong> with it stopped, about <span data-fact="u5-ratio">2.0</span> times as many.</p>
+          <p>That is <span data-fact="u5-extra">290,000</span> extra infections in young children (<span data-fact="u5-ci">95% interval 272,000 to 323,000</span>).</p>
+        </div>
+      </article>
+
+      <article class="st-step" data-step="value" id="step-value" aria-labelledby="sh-value">
+        <p class="st-step-num">8 of 10</p>
+        <div class="st-step-body">
+          <h3 id="sh-value">What keeping vaccination going is worth</h3>
+          <p>Over five years, stopping routine immunisation adds about <strong data-fact="extra-total">530,000</strong> measles infections in this setting (<span data-fact="extra-ci">95% interval 487,000 to 603,000</span>); year 4 alone adds <span data-fact="extra-y4">550,000</span>. Halving it adds about <strong data-fact="extra-half">390,000</strong>.</p>
+          <p>In year 5 the difference turns negative (<span data-fact="extra-y5">−88,000</span>): with vaccination maintained, a delayed resurgence begins, one the stopped scenario has already been through. So the totals depend on the five-year horizon; the timing, and who is infected, are the robust messages.</p>
+        </div>
+      </article>
+
+      <article class="st-step" data-step="settings" id="step-settings" aria-labelledby="sh-settings">
+        <p class="st-step-num">9 of 10</p>
+        <div class="st-step-body">
+          <h3 id="sh-settings">Across all <span data-fact="n-settings">13</span> settings</h3>
+          <p>The same comparison, for every setting and disease, shows where disruption matters most. Extra infections per 100,000 people over five years, if routine immunisation stops, range from about <span data-fact="low-per100k">140</span> (<span data-fact="low-what">measles in United Kingdom</span>) to <strong data-fact="top-per100k">16,000</strong> (<span data-fact="top-what">diphtheria in Chad</span>).</p>
+          <p>The differences reflect each setting's starting immunity, birth rate and pre-crisis coverage. Each setting has a <a href="briefs.html">country brief</a>.</p>
+        </div>
+      </article>
+
+      <article class="st-step" data-step="explore" id="step-explore" aria-labelledby="sh-explore">
+        <p class="st-step-num">10 of 10</p>
+        <div class="st-step-body">
+          <h3 id="sh-explore">Planning, not prediction</h3>
+          <p>These are scenarios, not forecasts. Starting immunity is reconstructed from reported data and probably overstates susceptibility, so absolute numbers are likely too high; the comparison between futures is the more robust result. The model counts infections, not reported cases, and does not model deaths.</p>
+          <p>In the scenario explorer you can change the setting, disease and R<sub>0</sub>, set vaccination year by year, add introductions and a catch-up campaign. The model reruns in your browser.</p>
+          <p class="st-step-cta"><a class="btn btn-primary" href="explore.html" data-explore="">Open the scenario explorer <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============================================================ what JICVP gives you -->
+  <section class="wrap section st-offer" aria-labelledby="offer-title">
+    <p class="kicker">Using JICVP</p>
+    <h2 id="offer-title">What JICVP gives you</h2>
+    <p class="lede">Three ways in, from the same model and data.</p>
+    <div class="st-cards">
+      <article class="card st-card">
+        <div class="st-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2Z"/><path d="M8 7h6M8 11h6"/></svg></div>
+        <h3>The story</h3>
+        <p>This page. A guided walk through one setting: why today's immunity gaps matter, when the cost of disruption arrives and who bears it.</p>
+        <ul class="st-ticks"><li>Ten short steps</li><li>Every chart's data as a table</li><li>All 13 settings compared at the end</li></ul>
+        <p class="st-card-link"><a href="#story-intro">Start the story</a></p>
+      </article>
+      <article class="card st-card st-card-main">
+        <div class="st-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M6 16l4-5 3 3 5-7"/><circle cx="18" cy="7" r="1"/></svg></div>
+        <h3>Scenario explorer</h3>
+        <p>The live model. Choose a setting, disease and R<sub>0</sub>; set routine vaccination year by year; add introduced infections and a reactive catch-up campaign; compare with pre-crisis vaccination.</p>
+        <ul class="st-ticks"><li>Runs in your browser, no server</li><li>Shareable links</li><li>CSV downloads and the matching R code</li></ul>
+        <p class="st-card-link"><a class="btn btn-primary" href="explore.html" data-explore="">Open the explorer</a></p>
+      </article>
+      <article class="card st-card">
+        <div class="st-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></div>
+        <h3>Country briefs</h3>
+        <p>Situation-report style one-pagers for each of the <span data-fact="n-settings">13</span> settings: immunity today, outbreak risk by disease and the value of keeping vaccination going.</p>
+        <ul class="st-ticks"><li>One page per setting</li><li>Measles, diphtheria and pertussis together</li><li>Designed to print or save as PDF</li></ul>
+        <p class="st-card-link"><a href="briefs.html">Read the briefs</a></p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============================================================ how it works -->
+  <section class="st-how" aria-labelledby="how-title">
+    <div class="wrap">
+      <div class="st-how-head">
+        <div>
+          <p class="kicker">How it works</p>
+          <h2 id="how-title">One model, public data, your browser</h2>
+        </div>
+        <a class="btn" href="methods.html">Read the methods</a>
+      </div>
+      <ol class="st-how-grid">
+        <li>
+          <h3>The PREVAIL model</h3>
+          <p>An age-structured, stochastic transmission model from the Jameel Institute, tracking infection, recovery and vaccination status across 17 age groups. Written in odin2.</p>
+        </li>
+        <li>
+          <h3>The data</h3>
+          <p>UN World Population Prospects 2024, WHO/UNICEF vaccine coverage estimates, cases reported to WHO, and social contact patterns from Prem and colleagues (2017).</p>
+        </li>
+        <li>
+          <h3>In your browser</h3>
+          <p>The model is compiled to JavaScript with odin and Skadi and runs on your device. The site is static, with no server doing the computing.</p>
+        </li>
+      </ol>
+      <aside class="callout callout-warn st-caveat" aria-label="Caveats">
+        <p><strong>Read with care.</strong> JICVP is a prototype decision-support tool, not a forecast. Starting immunity is reconstructed from reported cases and vaccine coverage, and is uncertain. The model counts infections, including reinfections, not reported cases; deaths are not modelled. Each scenario introduces 10 infections at the start and assumes nothing else changes: no displacement, no change in mixing and no outbreak response beyond what you specify. See the <a href="methods.html#limitations">limitations</a>.</p>
+      </aside>
+    </div>
+  </section>
 </main>
 <!--#footer-->
-<noscript><p class="wrap">This page needs JavaScript for its charts and the live model.</p></noscript>
+<noscript><p class="wrap">The story's charts and the scenario explorer need JavaScript.</p></noscript>
 </body>
 </html>

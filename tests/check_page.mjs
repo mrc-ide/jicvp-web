@@ -37,7 +37,7 @@ async function check(label, { width, height, mobile, cpu }) {
   await overflow("story");
 
   // ---- explorer
-  await p.goto(`${url}explore.html`);
+  await p.goto(`${url}explore.html?n=16`);
   const tFirst = await p.waitFor("window.__explore && window.__explore.done !== undefined", 180000);
   if (tFirst < 0) problems.push(`${label} explorer: the model never finished`);
   results[`${label}_explorer_first_run_s`] = await p.evaluate("window.__explore?.seconds");
@@ -48,7 +48,7 @@ async function check(label, { width, height, mobile, cpu }) {
   if ((await p.waitFor("window.__explore && window.__explore.done !== undefined", 180000)) < 0) problems.push(`${label} explorer: rerun after preset never finished`);
   results[`${label}_explorer_rerun_s`] = await p.evaluate("window.__explore?.seconds");
   const q = await p.evaluate("location.search");
-  if (!/cov=50/.test(q)) problems.push(`${label} explorer: URL state not written (${q})`);
+  if (!/cov=50/.test(q) || !/n=16/.test(q)) problems.push(`${label} explorer: URL state not written (${q})`);
   await overflow("explorer");
   await shot("explore-halved");
   // URL state restores
@@ -68,11 +68,12 @@ async function check(label, { width, height, mobile, cpu }) {
   await overflow("methods");
   await shot("methods");
 
-  // dark mode renders
-  await p.goto(`${url}explore.html`);
+  // dark mode renders (charts redraw on the theme attribute)
+  await p.goto(`${url}briefs.html?c=PSE`);
+  await p.waitFor("window.__briefReady === true", 60000);
   await p.theme("dark");
-  await p.waitFor("window.__explore && window.__explore.done !== undefined", 180000);
-  await shot("explore-dark");
+  await sleep(800);
+  await shot("briefs-dark");
 
   problems.push(...p.problems.map((x) => `${label}: ${x}`));
 }

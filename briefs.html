@@ -3,15 +3,169 @@
 <head>
 <!--#head-->
 <title>Country briefs · JICVP</title>
-<meta name="description" content="Situation-report style briefs on outbreak risk from measles, diphtheria and pertussis when routine immunisation is disrupted.">
+<meta name="description" content="Situation-report style briefs on measles, diphtheria and pertussis when routine immunisation is disrupted: extra infections, who they fall on, when they arrive and what keeping half of routine immunisation saves.">
 <script type="module" src="js/briefs.js"></script>
 </head>
 <body data-page="briefs">
 <!--#header-->
-<main id="main">
-  <div class="wrap section"><h1>Country briefs · JICVP</h1><p class="lede">Page under construction.</p></div>
+<main id="main" class="brief-page">
+  <div class="wrap">
+    <div class="brief-intro no-print">
+      <div class="brief-intro-text">
+        <p class="kicker">Country briefs</p>
+        <p class="brief-lede">A printable brief for each of the 13 settings: what the model suggests happens to measles, diphtheria and pertussis over the next five years if routine immunisation stops, is halved or is maintained.</p>
+      </div>
+      <form class="brief-toolbar" id="brief-toolbar">
+        <div class="field brief-country-field">
+          <div class="field-head"><label for="brief-country-select">Country</label></div>
+          <select class="select" id="brief-country-select" name="c"><option>Loading…</option></select>
+        </div>
+        <div class="brief-actions">
+          <button class="btn btn-primary" type="button" id="brief-print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>Print / save as PDF</button>
+          <button class="btn" type="button" id="brief-csv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v3h16v-3"/></svg>Download brief data (CSV)</button>
+        </div>
+      </form>
+      <p class="status-line" id="brief-status" aria-live="polite"></p>
+    </div>
+
+    <article class="brief-doc" id="brief" aria-labelledby="brief-country" aria-busy="true">
+      <header class="brief-head">
+        <div class="brief-head-main">
+          <p class="brief-kicker">JICVP country brief</p>
+          <h1 id="brief-country"><span class="skeleton sk-title"></span></h1>
+          <p class="brief-sub">Measles, diphtheria and pertussis over the next five years if routine immunisation is disrupted</p>
+        </div>
+        <div class="brief-head-side">
+          <img class="brief-logo brief-logo-light" src="assets/logos/imperial-jameel-lockup.png" alt="Imperial College London, Jameel Institute" width="141" height="40">
+          <img class="brief-logo brief-logo-dark" src="assets/logos/imperial-jameel-lockup-white.png" alt="" width="141" height="40">
+          <p class="brief-proto"><strong>Prototype</strong> · planning scenarios, not forecasts</p>
+        </div>
+        <dl class="brief-facts" id="brief-facts"></dl>
+      </header>
+
+      <section class="brief-sec" aria-labelledby="sec-messages">
+        <h2 class="brief-h2" id="sec-messages"><span class="sec-n" aria-hidden="true">1</span>Key messages</h2>
+        <ol class="key-messages" id="brief-messages"><li class="skeleton sk-line"></li><li class="skeleton sk-line"></li><li class="skeleton sk-line"></li></ol>
+        <p class="brief-caveat">These are <strong>model infections</strong>, including reinfections, not reported cases, and deaths are not modelled. Starting immunity is reconstructed from reported cases and vaccination coverage and probably overstates how many people are susceptible, so treat absolute numbers with caution and focus on the differences between scenarios.</p>
+      </section>
+
+      <section class="brief-sec" aria-labelledby="sec-summary">
+        <h2 class="brief-h2" id="sec-summary"><span class="sec-n" aria-hidden="true">2</span>Disease summary</h2>
+        <p class="brief-intro-p">Three scenarios for routine immunisation over five years, each with 10 infections introduced at the start: <span class="sc-key"><i class="key" style="background:var(--sc-baseline)"></i>maintained at pre-crisis levels</span>, <span class="sc-key"><i class="key key-dash" style="border-top-color:var(--sc-custom)"></i>halved</span> and <span class="sc-key"><i class="key" style="background:var(--sc-disruption)"></i>stopped</span>.</p>
+        <div class="dz-grid" id="brief-cards"><div class="skeleton sk-card"></div><div class="skeleton sk-card"></div><div class="skeleton sk-card"></div></div>
+      </section>
+
+      <section class="brief-sec fig-row" id="fig-rank" aria-labelledby="fig-rank-title">
+        <h2 class="brief-h2" id="sec-rank"><span class="sec-n" aria-hidden="true">3</span>Where stopping routine immunisation costs most</h2>
+        <div class="fig-head">
+          <h3 class="fig-title" id="fig-rank-title">Extra infections per 100,000 people over five years if routine immunisation stops, all 13 settings</h3>
+          <ul class="legend" id="fig-rank-legend"></ul>
+        </div>
+        <div class="chart chart-strip" id="fig-rank-chart" role="img" aria-labelledby="fig-rank-title" aria-describedby="fig-rank-read"></div>
+        <div class="fig-foot">
+          <p class="how-to-read" id="fig-rank-read"><strong>How to read:</strong> each dot is one setting; further right means stopping routine immunisation adds more infections per head compared with maintaining it. The large dot is <span data-brief="country">this country</span>, with its 95% interval.</p>
+          <p class="method-aside">This ranking replaces the earlier planner's 0–100 “risk score”, which added up susceptibility, R0 and outbreak speed with fixed weights. Here the ranking rests on one modelled quantity that can be checked: extra infections per 100,000 people, stopped minus maintained, paired run by run. It ranks the modelled consequence of stopping routine immunisation, not the chance of an outbreak, and it does not weigh severity.</p>
+          <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-rank-table"></div></details>
+        </div>
+      </section>
+
+      <section class="brief-sec" aria-labelledby="sec-dynamics">
+        <h2 class="brief-h2" id="sec-dynamics"><span class="sec-n" aria-hidden="true">4</span>How the next five years could unfold</h2>
+
+        <div class="fig-row" id="fig-weekly">
+          <div class="fig-head">
+            <h3 class="fig-title" id="fig-weekly-title">New infections per week</h3>
+            <ul class="legend" id="fig-weekly-legend"></ul>
+            <label class="switch no-print"><input type="checkbox" id="fig-weekly-linear"> Linear scale</label>
+          </div>
+          <div class="sm-grid" id="fig-weekly-panels"></div>
+          <div class="fig-foot">
+            <p class="how-to-read" id="fig-weekly-read"><strong>How to read:</strong> lines are medians and bands are 95% intervals across 100 runs; the x-axis is years from the start. <span id="fig-weekly-scale">The y-axis is logarithmic (each gridline is ten times the one below) and shared across diseases, so both the first wave and later resurgences are visible.</span></p>
+            <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-weekly-table"></div></details>
+          </div>
+        </div>
+
+        <div class="fig-row" id="fig-yearly">
+          <div class="fig-head">
+            <h3 class="fig-title" id="fig-yearly-title">Extra infections each year, compared with maintaining routine immunisation</h3>
+            <ul class="legend" id="fig-yearly-legend"></ul>
+          </div>
+          <div class="sm-grid" id="fig-yearly-panels"></div>
+          <div class="fig-foot">
+            <p class="how-to-read" id="fig-yearly-read"><strong>How to read:</strong> bars are the median difference in infections in each year, taken run by run, with 95% intervals; each disease has its own scale. Bars below zero are years with fewer infections than if routine immunisation were maintained, usually because a bigger wave the year before left fewer people susceptible.</p>
+            <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-yearly-table"></div></details>
+          </div>
+        </div>
+      </section>
+
+      <section class="brief-sec" aria-labelledby="sec-immunity">
+        <h2 class="brief-h2" id="sec-immunity"><span class="sec-n" aria-hidden="true">5</span>Immunity now and how it drifts</h2>
+
+        <div class="fig-row" id="fig-profile">
+          <div class="fig-head">
+            <h3 class="fig-title" id="fig-profile-title">Immunity by age at the start</h3>
+            <ul class="legend" id="fig-profile-legend"></ul>
+          </div>
+          <div class="sm-grid" id="fig-profile-panels"></div>
+          <div class="fig-foot">
+            <p class="how-to-read" id="fig-profile-read"><strong>How to read:</strong> each bar is one age group, split by immune status (model reconstruction). “Susceptible” includes vaccinated people the vaccine does not protect. The dashed line marks 1/R0, the share susceptible above which an introduction can spread in a well-mixed population; it is a reference for the whole population, not a threshold for each age group.</p>
+            <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-profile-table"></div></details>
+          </div>
+        </div>
+
+        <div class="fig-row" id="fig-drift">
+          <div class="fig-head">
+            <h3 class="fig-title" id="fig-drift-title"><span id="fig-drift-measure">Effective susceptibility</span> if there is no outbreak</h3>
+            <ul class="legend" id="fig-drift-legend"></ul>
+            <div class="seg seg-sm no-print" role="radiogroup" aria-label="Measure">
+              <label><input type="radio" name="drift" value="susc" checked>Susceptible</label>
+              <label><input type="radio" name="drift" value="vacc">Vaccinated</label>
+            </div>
+          </div>
+          <div class="sm-grid" id="fig-drift-panels"></div>
+          <div class="fig-foot">
+            <p class="how-to-read" id="fig-drift-read"></p>
+            <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-drift-table"></div></details>
+          </div>
+        </div>
+      </section>
+
+      <section class="brief-sec" aria-labelledby="sec-context">
+        <h2 class="brief-h2" id="sec-context"><span class="sec-n" aria-hidden="true">6</span>Before the crisis: coverage and reported cases</h2>
+        <div class="context-grid">
+          <div class="fig-row" id="fig-coverage">
+            <div class="fig-head">
+              <h3 class="fig-title" id="fig-coverage-title">Routine vaccination coverage (WUENIC)</h3>
+              <ul class="legend" id="fig-coverage-legend"></ul>
+            </div>
+            <div class="chart chart-cov" id="fig-coverage-chart" role="img" aria-labelledby="fig-coverage-title" aria-describedby="fig-coverage-read"></div>
+            <div class="fig-foot">
+              <p class="how-to-read" id="fig-coverage-read"><strong>How to read:</strong> WHO/UNICEF estimates of national immunisation coverage, % of the target age group. MCV: measles-containing vaccine; DTP: diphtheria, tetanus and pertussis-containing vaccine.</p>
+              <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-coverage-table"></div></details>
+            </div>
+          </div>
+          <div class="fig-row" id="fig-cases">
+            <div class="fig-head">
+              <h3 class="fig-title" id="fig-cases-title">Reported cases per year (WHO)</h3>
+            </div>
+            <div class="cases-stack" id="fig-cases-panels"></div>
+            <div class="fig-foot">
+              <p class="how-to-read" id="fig-cases-read"><strong>How to read:</strong> cases reported to WHO; each disease has its own scale. Years without a bar had no cases or no report (see the table). Reported cases are far fewer than infections.</p>
+              <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-cases-table"></div></details>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="brief-sec brief-methods" aria-labelledby="sec-methods">
+        <h2 class="brief-h2" id="sec-methods"><span class="sec-n" aria-hidden="true">7</span>Methods and assumptions</h2>
+        <ul class="methods-list" id="brief-methods"></ul>
+        <p class="brief-cite" id="brief-cite"></p>
+      </section>
+    </article>
+  </div>
 </main>
 <!--#footer-->
-<noscript><p class="wrap">This page needs JavaScript for its charts and the live model.</p></noscript>
+<noscript><p class="wrap">This page needs JavaScript for its charts.</p></noscript>
 </body>
 </html>

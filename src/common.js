@@ -90,9 +90,10 @@ export function setupTheme() {
     const t = dark ? "light" : "dark";
     try { localStorage.setItem("jicvp-theme", t); } catch { /* private mode */ }
     apply(t);
-    redrawAll();
   });
   sys.addEventListener("change", () => { if (!document.documentElement.dataset.theme) { apply(null); redrawAll(); } });
+  // redraw charts whenever the theme attribute changes, whoever changes it (toggle, print, tests)
+  new MutationObserver(() => requestAnimationFrame(redrawAll)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 }
 
 export function setupHeader(page) {

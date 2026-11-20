@@ -96,7 +96,8 @@ function observe(el, redraw) {
   if (observers.has(el)) return;
   let w = el.clientWidth, t = null;
   const ro = new ResizeObserver(() => {
-    if (Math.abs(el.clientWidth - w) < 2) return;
+    if (!el.isConnected) { ro.disconnect(); observers.delete(el); return; }
+    if (el.clientWidth < 2 || Math.abs(el.clientWidth - w) < 2) return;
     w = el.clientWidth;
     clearTimeout(t);
     t = setTimeout(() => redraw(el), 120);
