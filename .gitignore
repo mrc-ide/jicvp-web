@@ -1,0 +1,6 @@
+node_modules/
+build/
+dist/
+.skadi/
+*.log
+.DS_Store

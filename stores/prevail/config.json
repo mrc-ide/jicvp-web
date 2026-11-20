@@ -1,0 +1,12 @@
+{
+  "startTime": 0,
+  "endTime": 1095,
+  "particles": 1,
+  "dt": 1,
+  "styles": {
+    "new_case": {
+      "color": "#C7171E",
+      "width": 2
+    }
+  }
+}

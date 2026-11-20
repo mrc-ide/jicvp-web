@@ -1,0 +1,612 @@
+{
+  "countries": [
+    {
+      "iso": "AFG",
+      "name": "Afghanistan"
+    },
+    {
+      "iso": "BFA",
+      "name": "Burkina Faso"
+    },
+    {
+      "iso": "COD",
+      "name": "Democratic Republic of the Congo"
+    },
+    {
+      "iso": "GBR",
+      "name": "United Kingdom"
+    },
+    {
+      "iso": "GTM",
+      "name": "Guatemala"
+    },
+    {
+      "iso": "HTI",
+      "name": "Haiti"
+    },
+    {
+      "iso": "MMR",
+      "name": "Myanmar"
+    },
+    {
+      "iso": "PNG",
+      "name": "Papua New Guinea"
+    },
+    {
+      "iso": "PSE",
+      "name": "Palestine"
+    },
+    {
+      "iso": "SDN",
+      "name": "Sudan"
+    },
+    {
+      "iso": "SOM",
+      "name": "Somalia"
+    },
+    {
+      "iso": "TCD",
+      "name": "Chad"
+    },
+    {
+      "iso": "VEN",
+      "name": "Venezuela"
+    }
+  ],
+  "diseases": [
+    {
+      "id": "measles",
+      "label": "Measles",
+      "R0_default": 15,
+      "R0": [12, 13, 14, 15, 16, 17, 18],
+      "vaccines": ["MCV1", "MCV2"]
+    },
+    {
+      "id": "diphtheria",
+      "label": "Diphtheria",
+      "R0_default": 4,
+      "R0": [1, 2, 3, 4, 5, 6, 7],
+      "vaccines": ["DTPCV1", "DTPCV3"]
+    },
+    {
+      "id": "pertussis",
+      "label": "Pertussis",
+      "R0_default": 12,
+      "R0": [9, 10, 11, 12, 13, 14, 15],
+      "vaccines": ["DTPCV1", "DTPCV3"]
+    }
+  ],
+  "age_groups": ["0-4", "5-9", "10-14", "15-19", "20-24", "25-29", "30-34", "35-39", "40-44", "45-49", "50-54", "55-59", "60-64", "65-69", "70-74", "75-79", "80+"],
+  "disease_parameters": [
+    {
+      "parameter": "incubation period",
+      "description": "Time from infection to symptoms",
+      "disease": "Measles",
+      "mean": 11,
+      "lower": 7,
+      "upper": 18,
+      "unit": "days",
+      "source": "CDC Pink Book (Measles); Moss 2017"
+    },
+    {
+      "parameter": "incubation period",
+      "description": "Time from infection to symptoms",
+      "disease": "Diphtheria",
+      "mean": 4,
+      "lower": 1,
+      "upper": 10,
+      "unit": "days",
+      "source": "CDC Pink Book (Diphtheria); Clarke 2019"
+    },
+    {
+      "parameter": "incubation period",
+      "description": "Time from infection to symptoms",
+      "disease": "Pertussis",
+      "mean": 7,
+      "lower": 5,
+      "upper": 21,
+      "unit": "days",
+      "source": "CDC Pink Book (Pertussis); Cherry 2019"
+    },
+    {
+      "parameter": "infectious period",
+      "description": "Duration infectious",
+      "disease": "Measles",
+      "mean": 8,
+      "lower": 7,
+      "upper": 9,
+      "unit": "days",
+      "source": "CDC Pink Book (Measles); Moss 2017"
+    },
+    {
+      "parameter": "infectious period",
+      "description": "Duration infectious",
+      "disease": "Diphtheria",
+      "mean": 14,
+      "lower": 7,
+      "upper": 28,
+      "unit": "days",
+      "source": "CDC Pink Book (Diphtheria); Clarke 2019"
+    },
+    {
+      "parameter": "infectious period",
+      "description": "Duration infectious",
+      "disease": "Pertussis",
+      "mean": 28,
+      "lower": 14,
+      "upper": 42,
+      "unit": "days",
+      "source": "CDC Pink Book (Pertussis); Cherry 2019"
+    },
+    {
+      "parameter": "R0",
+      "description": "Basic reproduction number",
+      "disease": "Measles",
+      "mean": 15,
+      "lower": 12,
+      "upper": 18,
+      "unit": null,
+      "source": "Moss 2017; CDC Pink Book (Measles)"
+    },
+    {
+      "parameter": "R0",
+      "description": "Basic reproduction number",
+      "disease": "Diphtheria",
+      "mean": 2.6,
+      "lower": 1.7,
+      "upper": 4.3,
+      "unit": null,
+      "source": "Clarke 2019; CDC Pink Book (Diphtheria)"
+    },
+    {
+      "parameter": "R0",
+      "description": "Basic reproduction number",
+      "disease": "Pertussis",
+      "mean": 15,
+      "lower": 12,
+      "upper": 17,
+      "unit": null,
+      "source": "Cherry 2019; CDC Pink Book (Pertussis)"
+    },
+    {
+      "parameter": "natural immunity waning period",
+      "description": "Duration of natural immunity",
+      "disease": "Measles",
+      "mean": 0,
+      "lower": null,
+      "upper": null,
+      "unit": "years",
+      "source": "Moss 2017; Perry 2004"
+    },
+    {
+      "parameter": "natural immunity waning period",
+      "description": "Duration of natural immunity",
+      "disease": "Diphtheria",
+      "mean": 10,
+      "lower": 5,
+      "upper": 20,
+      "unit": "years",
+      "source": "Clarke 2019; CDC Pink Book (Diphtheria)"
+    },
+    {
+      "parameter": "natural immunity waning period",
+      "description": "Duration of natural immunity",
+      "disease": "Pertussis",
+      "mean": 10,
+      "lower": 4,
+      "upper": 20,
+      "unit": "years",
+      "source": "Cherry 2019; CDC Pink Book (Pertussis)"
+    },
+    {
+      "parameter": "proportion severe (hospitalized)",
+      "description": "Fraction of infections requiring hospitalization",
+      "disease": "Measles",
+      "mean": 0.2,
+      "lower": 0.1,
+      "upper": 0.4,
+      "unit": "proportion",
+      "source": "Wolfson 2009; Perry 2004; CDC Pink Book (Measles)"
+    },
+    {
+      "parameter": "proportion severe (hospitalized)",
+      "description": "Fraction of infections requiring hospitalization",
+      "disease": "Diphtheria",
+      "mean": 1,
+      "lower": 0.95,
+      "upper": 1,
+      "unit": "proportion",
+      "source": "Clarke 2019; CDC Pink Book (Diphtheria)"
+    },
+    {
+      "parameter": "proportion severe (hospitalized)",
+      "description": "Fraction of infections requiring hospitalization",
+      "disease": "Pertussis",
+      "mean": 0.2,
+      "lower": 0.1,
+      "upper": 0.69,
+      "unit": "proportion",
+      "source": "Bisgard 2004; Cherry 2019; CDC Pink Book (Pertussis)"
+    },
+    {
+      "parameter": "cfr for standard cases",
+      "description": "Death rate for standard (mild, non-hospitalized) cases",
+      "disease": "Measles",
+      "mean": 0.002,
+      "lower": 0.001,
+      "upper": 0.003,
+      "unit": "proportion",
+      "source": "Perry 2004; CDC Pink Book (Measles)"
+    },
+    {
+      "parameter": "cfr for standard cases",
+      "description": "Death rate for standard (mild, non-hospitalized) cases",
+      "disease": "Diphtheria",
+      "mean": 0,
+      "lower": 0,
+      "upper": 0.01,
+      "unit": "proportion",
+      "source": "Clarke 2019; CDC Pink Book (Diphtheria)"
+    },
+    {
+      "parameter": "cfr for standard cases",
+      "description": "Death rate for standard (mild, non-hospitalized) cases",
+      "disease": "Pertussis",
+      "mean": 0,
+      "lower": 0,
+      "upper": 0.0001,
+      "unit": "proportion",
+      "source": "Bisgard 2004; CDC Pink Book (Pertussis)"
+    },
+    {
+      "parameter": "cfr for severe cases",
+      "description": "Death rate for severe (hospitalized) cases",
+      "disease": "Measles",
+      "mean": 0.03,
+      "lower": 0.005,
+      "upper": 0.15,
+      "unit": "proportion",
+      "source": "Wolfson 2009; Perry 2004; CDC Pink Book (Measles)"
+    },
+    {
+      "parameter": "cfr for severe cases",
+      "description": "Death rate for severe (hospitalized) cases",
+      "disease": "Diphtheria",
+      "mean": 0.1,
+      "lower": 0.05,
+      "upper": 0.2,
+      "unit": "proportion",
+      "source": "Clarke 2019; CDC Pink Book (Diphtheria)"
+    },
+    {
+      "parameter": "cfr for severe cases",
+      "description": "Death rate for severe (hospitalized) cases",
+      "disease": "Pertussis",
+      "mean": 0.02,
+      "lower": 0.01,
+      "upper": 0.04,
+      "unit": "proportion",
+      "source": "Bisgard 2004; Cherry 2019; CDC Pink Book (Pertussis)"
+    },
+    {
+      "parameter": "proportion severe with complications",
+      "description": "Fraction of severe cases with complications",
+      "disease": "Measles",
+      "mean": 0.2,
+      "lower": 0.1,
+      "upper": 0.3,
+      "unit": "proportion",
+      "source": "Perry 2004; CDC Pink Book (Measles)"
+    },
+    {
+      "parameter": "proportion severe with complications",
+      "description": "Fraction of severe cases with complications",
+      "disease": "Diphtheria",
+      "mean": 0.5,
+      "lower": 0.2,
+      "upper": 0.8,
+      "unit": "proportion",
+      "source": "Clarke 2019; CDC Pink Book (Diphtheria)"
+    },
+    {
+      "parameter": "proportion severe with complications",
+      "description": "Fraction of severe cases with complications",
+      "disease": "Pertussis",
+      "mean": 0.9,
+      "lower": 0.7,
+      "upper": 1,
+      "unit": "proportion",
+      "source": "Bisgard 2004; Cherry 2019; CDC Pink Book (Pertussis)"
+    },
+    {
+      "parameter": "maternal protection (vaccine)",
+      "description": "Proportion protected from vaccinated mothers",
+      "disease": "Measles",
+      "mean": 0.93,
+      "lower": 0.8,
+      "upper": 1,
+      "unit": "proportion",
+      "source": "Leuridan 2010; Moss 2017"
+    },
+    {
+      "parameter": "maternal protection (vaccine)",
+      "description": "Proportion protected from vaccinated mothers",
+      "disease": "Diphtheria",
+      "mean": 0.01,
+      "lower": null,
+      "upper": null,
+      "unit": "proportion",
+      "source": "Leuridan 2010; WHO"
+    },
+    {
+      "parameter": "maternal protection (vaccine)",
+      "description": "Proportion protected from vaccinated mothers",
+      "disease": "Pertussis",
+      "mean": 0.7,
+      "lower": 0.5,
+      "upper": 0.9,
+      "unit": "proportion",
+      "source": "Leuridan 2010; Amirthalingam 2014"
+    },
+    {
+      "parameter": "maternal protection (infection)",
+      "description": "Proportion protected from previously infected mothers",
+      "disease": "Measles",
+      "mean": 1,
+      "lower": 0.9,
+      "upper": 1,
+      "unit": "proportion",
+      "source": "Leuridan 2010; Moss 2017"
+    },
+    {
+      "parameter": "maternal protection (infection)",
+      "description": "Proportion protected from previously infected mothers",
+      "disease": "Diphtheria",
+      "mean": 0.01,
+      "lower": null,
+      "upper": null,
+      "unit": "proportion",
+      "source": "Leuridan 2010; WHO"
+    },
+    {
+      "parameter": "maternal protection (infection)",
+      "description": "Proportion protected from previously infected mothers",
+      "disease": "Pertussis",
+      "mean": 0.9,
+      "lower": 0.7,
+      "upper": 1,
+      "unit": "proportion",
+      "source": "Leuridan 2010; Amirthalingam 2014"
+    },
+    {
+      "parameter": "age maternal protection ends",
+      "description": "Age when maternal protection ends",
+      "disease": "Measles",
+      "mean": 9,
+      "lower": 6,
+      "upper": 12,
+      "unit": "months",
+      "source": "Leuridan 2010; Moss 2017"
+    },
+    {
+      "parameter": "age maternal protection ends",
+      "description": "Age when maternal protection ends",
+      "disease": "Diphtheria",
+      "mean": 6,
+      "lower": 4,
+      "upper": 12,
+      "unit": "months",
+      "source": "Leuridan 2010; WHO"
+    },
+    {
+      "parameter": "age maternal protection ends",
+      "description": "Age when maternal protection ends",
+      "disease": "Pertussis",
+      "mean": 2,
+      "lower": 1.5,
+      "upper": 4,
+      "unit": "months",
+      "source": "Leuridan 2010; Amirthalingam 2014"
+    }
+  ],
+  "vaccine_parameters": [
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "short_term_waning",
+      "value": 10,
+      "unit": "years",
+      "dose": 1
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "long_term_waning",
+      "value": 66,
+      "unit": "years",
+      "dose": 1
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "short_term_protection",
+      "value": 0.97,
+      "unit": "proportion",
+      "dose": 1
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "long_term_protection",
+      "value": 0.5,
+      "unit": "proportion",
+      "dose": 1
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "short_term_waning",
+      "value": 10,
+      "unit": "years",
+      "dose": 6
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "long_term_waning",
+      "value": 66,
+      "unit": "years",
+      "dose": 6
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "short_term_protection",
+      "value": 0.99,
+      "unit": "proportion",
+      "dose": 6
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "long_term_protection",
+      "value": 0.8,
+      "unit": "proportion",
+      "dose": 6
+    },
+    {
+      "vaccine": "MMR",
+      "disease": "measles",
+      "parameter": "short_term_waning",
+      "value": 15,
+      "unit": "years",
+      "dose": 1
+    },
+    {
+      "vaccine": "MMR",
+      "disease": "measles",
+      "parameter": "long_term_waning",
+      "value": 25,
+      "unit": "years",
+      "dose": 1
+    },
+    {
+      "vaccine": "MMR",
+      "disease": "measles",
+      "parameter": "short_term_protection",
+      "value": 0.93,
+      "unit": "proportion",
+      "dose": 1
+    },
+    {
+      "vaccine": "MMR",
+      "disease": "measles",
+      "parameter": "long_term_protection",
+      "value": 0.85,
+      "unit": "proportion",
+      "dose": 1
+    },
+    {
+      "vaccine": "MMR",
+      "disease": "measles",
+      "parameter": "short_term_waning",
+      "value": 25,
+      "unit": "years",
+      "dose": 2
+    },
+    {
+      "vaccine": "MMR",
+      "disease": "measles",
+      "parameter": "long_term_waning",
+      "value": 75,
+      "unit": "years",
+      "dose": 2
+    },
+    {
+      "vaccine": "MMR",
+      "disease": "measles",
+      "parameter": "short_term_protection",
+      "value": 0.97,
+      "unit": "proportion",
+      "dose": 2
+    },
+    {
+      "vaccine": "MMR",
+      "disease": "measles",
+      "parameter": "long_term_protection",
+      "value": 0.9,
+      "unit": "proportion",
+      "dose": 2
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "pertussis",
+      "parameter": "short_term_waning",
+      "value": 4,
+      "unit": "years",
+      "dose": 3
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "pertussis",
+      "parameter": "long_term_waning",
+      "value": 8,
+      "unit": "years",
+      "dose": 3
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "pertussis",
+      "parameter": "short_term_protection",
+      "value": 0.85,
+      "unit": "proportion",
+      "dose": 3
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "pertussis",
+      "parameter": "long_term_protection",
+      "value": 0.3,
+      "unit": "proportion",
+      "dose": 3
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "pertussis",
+      "parameter": "short_term_waning",
+      "value": 5,
+      "unit": "years",
+      "dose": 5
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "pertussis",
+      "parameter": "long_term_waning",
+      "value": 12,
+      "unit": "years",
+      "dose": 5
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "pertussis",
+      "parameter": "short_term_protection",
+      "value": 0.9,
+      "unit": "proportion",
+      "dose": 5
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "pertussis",
+      "parameter": "long_term_protection",
+      "value": 0.5,
+      "unit": "proportion",
+      "dose": 5
+    }
+  ],
+  "provenance": {
+    "prevail_version": "0.1.0",
+    "prevail_sha": "89434e37cafbd64fa5515ddccfedd297c92bfb4a",
+    "jicvp_sha": "1b12052e87bac1107f73e812ff97dd12ac8921e1",
+    "exported": "2026-11-20"
+  }
+}

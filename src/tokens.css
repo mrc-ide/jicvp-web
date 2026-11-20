@@ -1,0 +1,327 @@
+/* JICVP static site: design tokens (v1, 2026-11-20)
+   Source of truth for colours, type, spacing, radius, shadow and chart roles.
+   Derived from DAEDALUS Explore (jameel-institute/daedalus-web-app: assets/scss/_variables.scss,
+   _theme.scss, _custom.scss, components/utils/charts.ts) and the Imperial / Jameel Institute brand.
+   Chart palettes validated with the dataviz six-check validator (see notes/design_system.md §3).
+   Dark mode: OS preference unless the page sets <html data-theme="light|dark">. */
+
+/* ---------- fonts (self-hosted Imperial Sans; see licence note in design_system.md) ---------- */
+@font-face { font-family: "Imperial Sans Text"; src: url("assets/fonts/ImperialSansText-Light.woff2") format("woff2"); font-weight: 300; font-style: normal; font-display: swap; }
+@font-face { font-family: "Imperial Sans Text"; src: url("assets/fonts/ImperialSansText-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Imperial Sans Text"; src: url("assets/fonts/ImperialSansText-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Imperial Sans Text"; src: url("assets/fonts/ImperialSansText-Semibold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Imperial Sans Text"; src: url("assets/fonts/ImperialSansText-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Imperial Sans Display"; src: url("assets/fonts/ImperialSansDisplay-Extralight.woff2") format("woff2"); font-weight: 200; font-style: normal; font-display: swap; }
+@font-face { font-family: "Imperial Sans Display"; src: url("assets/fonts/ImperialSansDisplay-Light.woff2") format("woff2"); font-weight: 300; font-style: normal; font-display: swap; }
+@font-face { font-family: "Imperial Sans Display"; src: url("assets/fonts/ImperialSansDisplay-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Imperial Sans Display"; src: url("assets/fonts/ImperialSansDisplay-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Imperial Sans Display"; src: url("assets/fonts/ImperialSansDisplay-Semibold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Imperial Sans Display"; src: url("assets/fonts/ImperialSansDisplay-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+
+:root {
+  color-scheme: light;
+
+  /* ---- brand constants (never change between modes) ---- */
+  --imperial-blue: #0000cd;      /* Imperial primary; DAEDALUS $primary */
+  --imperial-navy: #000080;
+  --imperial-indigo: #4b0082;
+  --imperial-black: #161a1d;     /* Imperial body ink + footer */
+  --jameel-navy: #002248;        /* "Jameel Institute" wordmark ink */
+  --globe-navy: #002e4e;         /* DAEDALUS globe land colour */
+  --globe-hover: #1c6777;
+  --imperial-pool: #0ca1cd;      /* JI secondary palette (DAEDALUS _variables.scss) */
+  --imperial-seaglass: #379f9f;  /* DAEDALUS globe "active country" */
+  --imperial-purple: #653098;
+  --imperial-red: #dd2501;
+  --imperial-tangerine: #ec7300; /* DAEDALUS $warning */
+  --imperial-lemon: #ffd801;
+  --community-jameel: #be0336;   /* funder logo colour; logo use only */
+
+  /* ---- typography ---- */
+  --font-display: "Imperial Sans Display", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-text: "Imperial Sans Text", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --fs-2xs: 0.6875rem;  /* 11px chart annotations */
+  --fs-xs: 0.75rem;     /* 12px axis ticks, legends */
+  --fs-sm: 0.875rem;    /* 14px captions, help, table */
+  --fs-base: 1rem;      /* 16px body, labels */
+  --fs-md: 1.125rem;    /* 18px lede (mobile), large control text */
+  --fs-lg: 1.25rem;     /* 20px card titles, DAEDALUS h2.fs-5, big selects */
+  --fs-xl: 1.5rem;      /* 24px section h3 */
+  --fs-2xl: 2rem;       /* 32px page h1 (DAEDALUS "Results") */
+  --fs-3xl: clamp(2rem, 1.4rem + 2.2vw, 2.75rem);   /* landing section h2 */
+  --fs-hero: clamp(2.5rem, 1.4rem + 4.2vw, 4.5rem); /* landing h1 */
+  --fs-kpi: clamp(2.75rem, 1.8rem + 3.4vw, 5rem);   /* headline numbers (DAEDALUS 5rem/200) */
+  --fs-lede: clamp(1.125rem, 1rem + 0.45vw, 1.375rem);
+  --lh-tight: 1.08;
+  --lh-snug: 1.25;
+  --lh-body: 1.6;
+  --fw-light: 300;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --tracking-tight: -0.02em;   /* display headings */
+  --tracking-caps: 0.08em;     /* uppercase kicker / KPI label (DAEDALUS #totalHeading) */
+
+  /* ---- spacing (4px grid) ---- */
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;     /* DAEDALUS form row/column gap */
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;   /* DAEDALUS container padding + header margin */
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-24: 6rem;
+  --space-section: clamp(4rem, 3rem + 5vw, 8rem);
+
+  /* ---- radius ---- */
+  --radius-xs: 4px;     /* bar data-ends, chips inner, kbd */
+  --radius-sm: 6px;     /* cards, card headers, tooltips (DAEDALUS .375rem) */
+  --radius-md: 8px;     /* overlays, panels, modals (DAEDALUS .5rem) */
+  --radius-lg: 12px;    /* buttons, selects, segmented groups (DAEDALUS .75rem) */
+  --radius-xl: 16px;    /* large controls and selects (DAEDALUS 1rem) */
+  --radius-pill: 999px; /* chips, toggles */
+
+  /* ---- elevation (DAEDALUS is almost flat: hairlines first, shadow second) ---- */
+  --shadow-xs: 0 1px 2px rgba(8, 10, 12, 0.06);
+  --shadow-sm: 0 0.125rem 0.25rem rgba(8, 10, 12, 0.075);   /* header when scrolled */
+  --shadow-md: 0 0.5rem 1rem rgba(8, 10, 12, 0.15);         /* form overlay, dropdowns */
+  --shadow-lg: 0 1rem 2.5rem rgba(8, 10, 12, 0.18);         /* modals */
+  --blur-glass: saturate(140%) blur(8px);
+
+  /* ---- layout ---- */
+  --header-h: 70px;          /* DAEDALUS $app-header-height */
+  --rail-w: 4rem;            /* collapsed icon rail (DAEDALUS sidebar-narrow) */
+  --rail-w-open: 16rem;
+  --content-max: 82.5rem;    /* 1320px */
+  --prose-max: 46rem;
+  --panel-w: 22rem;          /* explorer control panel */
+  --gutter: clamp(1rem, 0.6rem + 1.6vw, 1.5rem);
+
+  /* ---- motion ---- */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 150ms;
+  --dur: 250ms;
+  --dur-slow: 600ms;
+
+  /* ---- UI colour roles: light ---- */
+  --color-primary: var(--imperial-blue);       /* links, active, focus, primary button */
+  --color-primary-hover: #0000a6;
+  --color-primary-active: var(--imperial-navy);
+  --color-primary-solid: var(--imperial-blue);  /* button fill */
+  --color-on-primary: #ffffff;
+  --color-primary-soft: #ebebfb;                /* selected rows, chips, active tab wash */
+  --color-primary-soft-strong: #e0e0f9;
+  --focus-ring: 0 0 0 0.25rem rgba(0, 0, 205, 0.25);
+
+  --bg-page: #f3f4f7;            /* DAEDALUS body (--cui-tertiary-bg) */
+  --bg-surface: #ffffff;         /* cards, chart surface */
+  --bg-glass: rgba(255, 255, 255, 0.72);  /* frosted cards over map/hero art (DAEDALUS uses .5) */
+  --bg-subtle: #f7f8fa;          /* card headers, table heads, accordion headers */
+  --bg-inset: #ebedf1;           /* slider track, toggle off, skeleton */
+  --bg-inverse: var(--imperial-black);    /* footer bar, dark bands */
+  --bg-inverse-2: #22262b;
+  --bg-hero-art: var(--globe-navy);
+
+  --border: #dbdfe6;             /* decorative hairlines (DAEDALUS $input-border-color) */
+  --border-translucent: rgba(8, 10, 12, 0.175);  /* card outline over art */
+  --border-strong: #c4cad3;
+  --border-control: #8a929f;     /* form control outlines, >= 3:1 on white */
+
+  --text-strong: var(--imperial-black);  /* headings, KPI numbers */
+  --text-primary: #252b36;       /* body (DAEDALUS rgba(37,43,54,.95)) */
+  --text-secondary: #5b6472;     /* labels, captions: 5.4:1 on page */
+  --text-muted: #636b78;         /* help text, meta: 4.9:1 on page */
+  --text-on-inverse: #ffffff;
+  --text-on-inverse-secondary: #c3c9d1;
+  --text-link: var(--color-primary);
+
+  --info: var(--imperial-pool);   --info-soft: #e7f6fa;    --info-ink: #075e78;
+  --warning: var(--imperial-tangerine); --warning-soft: #fff4e5; --warning-ink: #9a4a00;
+  --danger: #c7171e;              --danger-soft: #fdecec;  --danger-ink: #a3141a;
+  --success: #12805c;             --success-soft: #e8f5ef; --success-ink: #12704f;
+  --notice-bg: #fff4e5;           --notice-border: #b45309;  /* "preliminary results" banner */
+
+  /* ---- chart chrome: light ---- */
+  --chart-surface: #ffffff;
+  --chart-grid: #e6e9ee;
+  --chart-axis: #c4cad3;
+  --chart-tick-label: #5b6472;
+  --chart-ink: #252b36;          /* direct labels, values */
+  --chart-crosshair: #8a929f;
+  --chart-threshold: #252b36;    /* e.g. herd-immunity threshold: 1.5px dashed 4 3 */
+  --chart-band-neutral: rgba(22, 26, 29, 0.06);    /* crisis / disruption period */
+  --chart-band-campaign: rgba(25, 150, 146, 0.14); /* campaign window */
+  --ribbon-alpha: 0.16;
+
+  /* ---- scenario palette (semantic; fixed mapping, never cycled) ---- */
+  --sc-baseline: #3f464d;     /* pre-crisis coverage maintained (reference, neutral ink) */
+  --sc-disruption: #c7171e;   /* routine immunisation disrupted / stopped */
+  --sc-campaign: #199692;     /* reactive / catch-up vaccination campaign */
+  --sc-custom: #69369c;       /* user-defined or alternative strategy */
+  --sc-baseline-ribbon: rgba(63, 70, 77, 0.14);
+  --sc-disruption-ribbon: rgba(199, 23, 30, 0.16);
+  --sc-campaign-ribbon: rgba(25, 150, 146, 0.18);
+  --sc-custom-ribbon: rgba(105, 54, 156, 0.16);
+
+  /* ---- identity palette (nominal: diseases, countries; fixed order) ---- */
+  --cat-1: #1b8fbb;  /* e.g. measles   (pool blue) */
+  --cat-2: #d96c1d;  /* e.g. diphtheria (tangerine) */
+  --cat-3: #d73174;  /* e.g. pertussis (magenta) */
+  --cat-4: #997814;  /* ochre */
+  --cat-5: #67379d;  /* purple */
+
+  /* ---- immunity composition (stacked area, top -> bottom; JICVP "immunity profile") ---- */
+  --imm-susceptible: #de3c37;
+  --imm-infection: #3786c3;
+  --imm-both: #69369c;
+  --imm-vaccine: #08938f;
+
+  /* ---- sequential ramps (one hue, light -> dark; 100 = near zero) ---- */
+  --seq-teal-100: #dff6f4; --seq-teal-200: #bce8e5; --seq-teal-300: #8fd7d2; --seq-teal-400: #5ac3be; --seq-teal-500: #0caea9;
+  --seq-teal-600: #08938f; --seq-teal-700: #0a7975; --seq-teal-800: #045f5c; --seq-teal-900: #044745;
+  --seq-red-100: #fdebe9;  --seq-red-200: #fed2cc;  --seq-red-300: #ffb0a6;  --seq-red-400: #ff887c;  --seq-red-500: #f56156;
+  --seq-red-600: #de3c37;  --seq-red-700: #be2323;  --seq-red-800: #991718;  --seq-red-900: #740d0f;
+  --seq-navy-100: #e5f2fe; --seq-navy-200: #c8e2f9; --seq-navy-300: #a4cdf0; --seq-navy-400: #7eb6e5; --seq-navy-500: #599fd8;
+  --seq-navy-600: #3786c3; --seq-navy-700: #216ea6; --seq-navy-800: #165785; --seq-navy-900: #0d4065;
+
+  /* ---- diverging: difference from baseline (averted <- 0 -> excess) ---- */
+  --div-better-3: #0a7975; --div-better-2: #0caea9; --div-better-1: #8fd7d2;
+  --div-mid: #e4e7eb;
+  --div-worse-1: #ffb0a6;  --div-worse-2: #f56156;  --div-worse-3: #be2323;
+  --delta-better: #0a7975;  /* text for "cases averted" (with sign + arrow) */
+  --delta-worse: #be2323;   /* text for "excess cases" */
+
+  /* ---- ordinal risk (JICVP disease ranking): always paired with label + icon ---- */
+  --risk-low: #ff887c; --risk-moderate: #de3c37; --risk-high: #be2323; --risk-critical: #740d0f;
+}
+
+/* ---------- dark mode: same roles, re-stepped and validated against the dark surface ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-primary: #8d9fff;
+    --color-primary-hover: #a9b6ff;
+    --color-primary-active: #c3ccff;
+    --color-primary-solid: #2e3be6;   /* white text 7.3:1 */
+    --color-on-primary: #ffffff;
+    --color-primary-soft: #2f334f;
+    --color-primary-soft-strong: #383d63;
+    --focus-ring: 0 0 0 0.25rem rgba(141, 159, 255, 0.35);
+    --bg-page: #161a1d;
+    --bg-surface: #1e2328;
+    --bg-glass: rgba(30, 35, 40, 0.78);
+    --bg-subtle: #22272d;
+    --bg-inset: #2c333a;
+    --bg-inverse: #0e1113;
+    --bg-inverse-2: #1a1e22;
+    --bg-hero-art: #0d2a40;
+    --border: #343b43;
+    --border-translucent: rgba(255, 255, 255, 0.12);
+    --border-strong: #4a525c;
+    --border-control: #6b7380;
+    --text-strong: #f4f5f7;
+    --text-primary: #e6e9ed;
+    --text-secondary: #b8c0ca;
+    --text-muted: #8d96a2;
+    --text-on-inverse: #f4f5f7;
+    --text-on-inverse-secondary: #aeb5bf;
+    --info-soft: #12313b;   --info-ink: #7fd3ec;
+    --warning-soft: #33240f; --warning-ink: #ffb871;
+    --danger-soft: #3a1618;  --danger-ink: #ffb4a9;
+    --success-soft: #13302a; --success-ink: #8fe0c0;
+    --notice-bg: #2a2313;    --notice-border: #c98500;
+    --chart-surface: #1e2328;
+    --chart-grid: #2c333a;
+    --chart-axis: #4a525c;
+    --chart-tick-label: #b8c0ca;
+    --chart-ink: #e6e9ed;
+    --chart-crosshair: #6b7380;
+    --chart-threshold: #e6e9ed;
+    --chart-band-neutral: rgba(255, 255, 255, 0.06);
+    --chart-band-campaign: rgba(31, 153, 149, 0.2);
+    --ribbon-alpha: 0.26;
+    --sc-baseline: #b9c0c7;
+    --sc-disruption: #d22729;
+    --sc-campaign: #1f9995;
+    --sc-custom: #8957c0;
+    --sc-baseline-ribbon: rgba(185, 192, 199, 0.18);
+    --sc-disruption-ribbon: rgba(210, 39, 41, 0.26);
+    --sc-campaign-ribbon: rgba(31, 153, 149, 0.28);
+    --sc-custom-ribbon: rgba(137, 87, 192, 0.26);
+    --cat-1: #0091c8; --cat-2: #dd7022; --cat-3: #d32d71; --cat-4: #b38d15; --cat-5: #8658c1;
+    --imm-infection: #3d94d7; --imm-both: #8957c0; --imm-vaccine: #1f9995;
+    --div-mid: #3a4047;
+    --delta-better: #5ac3be;
+    --delta-worse: #ff887c;
+    --risk-low: #be2323; --risk-moderate: #de3c37; --risk-high: #f56156; --risk-critical: #ffb0a6;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-primary: #8d9fff;
+  --color-primary-hover: #a9b6ff;
+  --color-primary-active: #c3ccff;
+  --color-primary-solid: #2e3be6;
+  --color-on-primary: #ffffff;
+  --color-primary-soft: #2f334f;
+  --color-primary-soft-strong: #383d63;
+  --focus-ring: 0 0 0 0.25rem rgba(141, 159, 255, 0.35);
+  --bg-page: #161a1d;
+  --bg-surface: #1e2328;
+  --bg-glass: rgba(30, 35, 40, 0.78);
+  --bg-subtle: #22272d;
+  --bg-inset: #2c333a;
+  --bg-inverse: #0e1113;
+  --bg-inverse-2: #1a1e22;
+  --bg-hero-art: #0d2a40;
+  --border: #343b43;
+  --border-translucent: rgba(255, 255, 255, 0.12);
+  --border-strong: #4a525c;
+  --border-control: #6b7380;
+  --text-strong: #f4f5f7;
+  --text-primary: #e6e9ed;
+  --text-secondary: #b8c0ca;
+  --text-muted: #8d96a2;
+  --text-on-inverse: #f4f5f7;
+  --text-on-inverse-secondary: #aeb5bf;
+  --info-soft: #12313b;   --info-ink: #7fd3ec;
+  --warning-soft: #33240f; --warning-ink: #ffb871;
+  --danger-soft: #3a1618;  --danger-ink: #ffb4a9;
+  --success-soft: #13302a; --success-ink: #8fe0c0;
+  --notice-bg: #2a2313;    --notice-border: #c98500;
+  --chart-surface: #1e2328;
+  --chart-grid: #2c333a;
+  --chart-axis: #4a525c;
+  --chart-tick-label: #b8c0ca;
+  --chart-ink: #e6e9ed;
+  --chart-crosshair: #6b7380;
+  --chart-threshold: #e6e9ed;
+  --chart-band-neutral: rgba(255, 255, 255, 0.06);
+  --chart-band-campaign: rgba(31, 153, 149, 0.2);
+  --ribbon-alpha: 0.26;
+  --sc-baseline: #b9c0c7;
+  --sc-disruption: #d22729;
+  --sc-campaign: #1f9995;
+  --sc-custom: #8957c0;
+  --sc-baseline-ribbon: rgba(185, 192, 199, 0.18);
+  --sc-disruption-ribbon: rgba(210, 39, 41, 0.26);
+  --sc-campaign-ribbon: rgba(31, 153, 149, 0.28);
+  --sc-custom-ribbon: rgba(137, 87, 192, 0.26);
+  --cat-1: #0091c8; --cat-2: #dd7022; --cat-3: #d32d71; --cat-4: #b38d15; --cat-5: #8658c1;
+  --imm-infection: #3d94d7; --imm-both: #8957c0; --imm-vaccine: #1f9995;
+  --div-mid: #3a4047;
+  --delta-better: #5ac3be;
+  --delta-worse: #ff887c;
+  --risk-low: #be2323; --risk-moderate: #de3c37; --risk-high: #f56156; --risk-critical: #ffb0a6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur: 0ms; --dur-slow: 0ms; }
+}

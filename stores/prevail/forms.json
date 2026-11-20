@@ -1,0 +1,83 @@
+[
+  {
+    "id": "setting",
+    "fields": [
+      {
+        "label": "Country",
+        "default": "pse",
+        "options": [
+          {
+            "id": "afg",
+            "label": "Afghanistan"
+          },
+          {
+            "id": "bfa",
+            "label": "Burkina Faso"
+          },
+          {
+            "id": "cod",
+            "label": "Democratic Republic of the Congo"
+          },
+          {
+            "id": "gbr",
+            "label": "United Kingdom"
+          },
+          {
+            "id": "gtm",
+            "label": "Guatemala"
+          },
+          {
+            "id": "hti",
+            "label": "Haiti"
+          },
+          {
+            "id": "mmr",
+            "label": "Myanmar"
+          },
+          {
+            "id": "png",
+            "label": "Papua New Guinea"
+          },
+          {
+            "id": "pse",
+            "label": "Palestine"
+          },
+          {
+            "id": "sdn",
+            "label": "Sudan"
+          },
+          {
+            "id": "som",
+            "label": "Somalia"
+          },
+          {
+            "id": "tcd",
+            "label": "Chad"
+          },
+          {
+            "id": "ven",
+            "label": "Venezuela"
+          }
+        ]
+      },
+      {
+        "label": "Disease",
+        "default": "measles",
+        "options": [
+          {
+            "id": "measles",
+            "label": "Measles"
+          },
+          {
+            "id": "diphtheria",
+            "label": "Diphtheria"
+          },
+          {
+            "id": "pertussis",
+            "label": "Pertussis"
+          }
+        ]
+      }
+    ]
+  }
+]
