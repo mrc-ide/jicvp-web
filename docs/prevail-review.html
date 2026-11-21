@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>What was wrong in PREVAIL 0.1.0 and the JICVP inputs: a review</title>
+<style>
+:root { --ink:#1d2433; --muted:#5b6473; --line:#dde2ea; --soft:#f5f7fa; --blue:#0000cd; --navy:#0b1f3a;
+        --red:#b3261e; --amber-bg:#fff6dc; --amber-line:#ecd28a; --green:#0f7b5f; }
+* { box-sizing:border-box }
+body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif; color:var(--ink);
+       background:#fff; line-height:1.62; font-size:17px; }
+main { max-width:50rem; margin:0 auto; padding:2.5rem 1.25rem 5rem; }
+header.top { border-bottom:3px solid var(--blue); padding-bottom:1.2rem; margin-bottom:2rem; }
+.kicker { text-transform:uppercase; letter-spacing:.08em; font-size:.78rem; color:var(--muted); margin:0 0 .4rem; }
+h1 { font-size:2rem; line-height:1.2; margin:0 0 .6rem; color:var(--navy); }
+h2 { font-size:1.45rem; margin:3rem 0 .8rem; color:var(--navy); border-bottom:1px solid var(--line); padding-bottom:.35rem; }
+h3 { font-size:1.15rem; margin:2.2rem 0 .5rem; color:var(--navy); }
+h4 { font-size:1rem; margin:1.2rem 0 .3rem; }
+p, li { max-width:46rem; }
+.lede { font-size:1.12rem; color:#333c4d; }
+a { color:var(--blue); }
+code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.86em; background:var(--soft);
+       padding:.08rem .3rem; border-radius:4px; }
+table { border-collapse:collapse; width:100%; margin:1rem 0 1.4rem; font-size:.9rem; }
+th, td { border-bottom:1px solid var(--line); padding:.4rem .55rem; text-align:left; vertical-align:top; }
+th { background:var(--soft); font-weight:600; }
+td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; } td.n { white-space:nowrap; }
+.bad { color:var(--red); font-weight:600; }
+.good { color:var(--green); font-weight:600; }
+.box { border:1px solid var(--line); border-radius:8px; padding:1rem 1.2rem; margin:1.2rem 0; background:#fcfdfe; }
+.note { background:var(--amber-bg); border:1px solid var(--amber-line); border-radius:8px; padding:.9rem 1.2rem; margin:1.2rem 0; }
+.issue { border:1px solid var(--line); border-left:5px solid var(--blue); border-radius:8px; padding:1rem 1.3rem .6rem; margin:1.6rem 0; }
+.issue.sev-high { border-left-color:var(--red); }
+.issue.sev-med  { border-left-color:#d08a00; }
+.issue.sev-low  { border-left-color:#8a94a6; }
+.issue h3 { margin-top:.2rem; }
+.tags { display:flex; flex-wrap:wrap; gap:.4rem; margin:.1rem 0 .7rem; }
+.tag { font-size:.74rem; text-transform:uppercase; letter-spacing:.05em; border:1px solid var(--line); border-radius:4px;
+       padding:.12rem .45rem; color:var(--muted); background:#fff; }
+.tag.high { border-color:#e7b4b0; color:var(--red); background:#fdf1f0; }
+.tag.med { border-color:#ecd28a; color:#7a5200; background:var(--amber-bg); }
+.issue dl { margin:.3rem 0 .4rem; }
+.issue dt { font-weight:600; margin-top:.7rem; }
+.issue dd { margin:.15rem 0 0; }
+nav.toc { background:var(--soft); border-radius:8px; padding:1rem 1.3rem; margin:1.5rem 0 2rem; font-size:.95rem; }
+nav.toc ol { margin:.3rem 0 0; padding-left:1.3rem; }
+nav.toc li { margin:.15rem 0; }
+.bars { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.8rem; }
+.bar { display:inline-block; height:.7rem; background:var(--red); vertical-align:middle; border-radius:2px; }
+.bar.new { background:var(--blue); }
+footer { margin-top:4rem; padding-top:1rem; border-top:1px solid var(--line); color:var(--muted); font-size:.85rem; }
+@media (prefers-color-scheme: dark) {
+  :root { --ink:#e2e6ee; --muted:#9aa3b2; --line:#2c333f; --soft:#1b212b; --blue:#8fa8ff; --navy:#ffffff;
+          --amber-bg:#2e2712; --amber-line:#5e4d1c; }
+  body { background:#12161d; } .lede { color:#cfd5df; } .box { background:#161b23; } .tag { background:#12161d; }
+  .tag.high { background:#2c1515; border-color:#6b2a26; color:#ff9b93; } .tag.med { color:#f2c35b; }
+  .bad { color:#ff8a80; } .good { color:#5fd3ad; } .bar { background:#ff8a80; } .bar.new { background:#8fa8ff; }
+}
+@media (max-width: 700px) { body { font-size:16px; } table { display:block; overflow-x:auto; white-space:normal; } .bars td { white-space:nowrap; } .bar { max-width:60px; } h1 { font-size:1.55rem; } }
+@media print { body { font-size:11pt; } nav.toc { display:none; } .issue { break-inside:avoid; } a { color:inherit; } }
+</style>
+</head>
+<body>
+<main>
+
+<header class="top">
+  <p class="kicker">JICVP v2.1 · review of PREVAIL 0.1.0 · 21 November 2026</p>
+  <h1>What was wrong in PREVAIL 0.1.0 and the inputs JICVP used, and what the new site does instead</h1>
+  <p class="lede">Every problem found while rebuilding JICVP, explained so it can be read without opening the code: what
+  PREVAIL does, why it is wrong, what it did to the results, how much it mattered, what the site does now, and what to
+  change in PREVAIL. It also separates genuine errors from the judgement calls the new site makes, which are not
+  errors but are not evidence either.</p>
+</header>
+
+<nav class="toc" aria-label="Contents">
+<strong>Contents</strong>
+<ol>
+  <li><a href="#summary">The short version</a></li>
+  <li><a href="#background">Background: how starting immunity is made</a></li>
+  <li><a href="#before-after">Before and after, for all 13 settings</a></li>
+  <li><a href="#inputs">Errors in building the inputs (items 1 to 8)</a></li>
+  <li><a href="#model">Problems in the model itself (items 9 to 13)</a></li>
+  <li><a href="#other">Other code problems (items 14 and 15)</a></li>
+  <li><a href="#shiny">Problems in the Shiny app</a></li>
+  <li><a href="#assumptions">What the new site assumes (not fixes)</a></li>
+  <li><a href="#why">Why so many errors got through</a></li>
+  <li><a href="#fix-order">What to fix in PREVAIL, in order</a></li>
+  <li><a href="#code">Appendix: where each problem is in the code</a></li>
+</ol>
+</nav>
+
+<h2 id="summary">1. The short version</h2>
+
+<p>The old site showed a large measles outbreak within weeks in every country, whatever happened to vaccination.
+That was not because of the model's equations, and not mainly because the model is national rather than
+sub-national. It was because <strong>the starting immunity was badly wrong</strong>. Far too many people were
+susceptible: 34% in the United Kingdom, where the true figure is a few per cent. That gave a measles reproduction
+number of 8.0 for the UK, against about 0.5 to 0.9 in UKHSA's 2023 estimates.</p>
+
+<p>Starting immunity comes from running PREVAIL over 1950 to 2025 with historical vaccination and case data. That
+historical run had <strong>three serious errors</strong>, each of which on its own would have made the results
+wrong:</p>
+
+<ol>
+  <li><strong>Transmission was switched off from about 1980.</strong> After the first WHO-reported case, the only
+  infections were the reported cases themselves. Since reported cases are a tiny share of real infections, nobody
+  born after 1980 built up immunity from infection. This is why adults aged 25 to 45 were about 50% susceptible
+  in Sudan, Afghanistan and the DRC.</li>
+  <li><strong>Vaccine doses were given at the wrong ages.</strong> A coding slip gave every dose in a country's
+  schedule the same number, read in different units. In the UK, the first MMR dose was given at age 14 and ended up
+  in the 20 to 24 age group, so <strong>no child under 20 was ever vaccinated against measles</strong>, and 95 to
+  100% of 0 to 19 year olds were susceptible.</li>
+  <li><strong>Vaccination could not reach reported coverage.</strong> The formula turning coverage into a daily
+  vaccination rate did not match how the model ages people. Reported coverage of 90% became about 70% in the
+  model, and nothing could go above about 82%.</li>
+</ol>
+
+<p>There were also <strong>several smaller errors</strong>:</p>
+<ul>
+  <li>DTP dose 2 was never given.</li>
+  <li>Vaccine protection values were put in the wrong places, including one "protection" of 175%.</li>
+  <li>The model's own "Reff" output is not a reproduction number.</li>
+  <li>There were no births in the final year of the history.</li>
+  <li>Fractions of a person can stay infectious for ever.</li>
+  <li>A bug in setting up future scenarios multiplies introductions by 365.</li>
+</ul>
+<p>Section 4 onwards goes through all 15, plus the problems in the Shiny app.</p>
+
+<p>The new site <strong>does not change the model's equations</strong>. It re-runs the 1950 to 2025 history itself
+with these inputs corrected. With coverage data taken exactly as reported, the UK comes out at R = 0.87 to 1.00
+depending on R0. <strong>No undercounting correction was tuned to match UKHSA.</strong> The spread of results across
+different coverage-accuracy assumptions is a separate, uniform uncertainty, described in section 8.</p>
+
+<div class="note"><strong>How sure is this?</strong> Every error in sections 4 to 6 was confirmed by running
+PREVAIL's own R code and looking at what it produced, not just by reading it. The fixes are another matter: the
+new site's choices in section 8 are reasonable, but none is backed by country-specific evidence, and only one
+independent benchmark exists (UK measles R). This document is for you to review and decide what goes into
+PREVAIL.</div>
+
+<h2 id="background">2. Background: how starting immunity is made</h2>
+
+<p>A scenario in JICVP starts "today" (the start of 2025) and needs to know, for every age group, how many people
+are susceptible, vaccinated (and with which dose) or immune after infection. Nobody measures that directly in
+these countries, so PREVAIL builds it by simulation:</p>
+<ol>
+  <li>Start in 1950 with a population of the right size and age structure and a guess at immunity.</li>
+  <li>Run forward year by year with UN demography (births, deaths, migration), WHO/UNICEF reported routine
+  vaccination coverage (WUENIC), supplementary campaigns (VIMC) and WHO-reported cases.</li>
+  <li>Whatever state the model is in at the start of 2025 is today's immunity.</li>
+</ol>
+
+<p>This works only if the history run treats vaccination and infection realistically. The Shiny JICVP shipped the
+result of this run as its starting state for each of 13 countries and 3 diseases (39 settings). That shipped state
+is what the old site used and what this document calls <strong>"shipped"</strong>. The new site's version is
+<strong>"rebuilt"</strong>.</p>
+
+<p>Versions reviewed: PREVAIL 0.1.0 (<code>jameel-institute/PREVAIL</code> at <code>89434e3</code>) and the Shiny
+JICVP (<code>jameel-institute/jicvp</code> at <code>1b12052</code>).</p>
+
+<h2 id="before-after">3. Before and after, for all 13 settings</h2>
+
+<p>The <strong>effective reproduction number today</strong> is how many people one infection would infect in
+today's population, allowing for immunity and who mixes with whom. Below 1, introductions fade out; above 1, an
+outbreak can grow. Both columns are computed the same way: the largest eigenvalue of the next-generation matrix,
+not PREVAIL's own "Reff" output (see item 9). Rebuilt values are the middle and 95% range across the site's
+"worlds", which vary R0, how far coverage data are trusted, and chance.</p>
+
+<h3>Measles</h3>
+<table>
+<thead><tr><th>Setting</th><th class="n">Shipped R</th><th class="n">Shipped % susceptible</th><th class="n">Rebuilt R (range)</th><th class="n">Rebuilt % susceptible</th><th>Circulating now?</th></tr></thead>
+<tbody>
+<tr><td>United Kingdom</td><td class="n bad">8.02</td><td class="n">34.2</td><td class="n">0.95 (0.62–1.09)</td><td class="n">6.8</td><td>Yes</td></tr>
+<tr><td>Afghanistan</td><td class="n bad">7.30</td><td class="n">56.5</td><td class="n">1.01 (0.99–1.03)</td><td class="n">8.6</td><td>Yes</td></tr>
+<tr><td>DR Congo</td><td class="n bad">6.81</td><td class="n">54.9</td><td class="n">1.05 (0.98–1.11)</td><td class="n">8.7</td><td>Yes</td></tr>
+<tr><td>Somalia</td><td class="n bad">6.62</td><td class="n">50.6</td><td class="n">1.32 (1.06–1.52)</td><td class="n">10.9</td><td>Yes</td></tr>
+<tr><td>Chad</td><td class="n bad">6.37</td><td class="n">47.3</td><td class="n">1.01 (0.97–1.17)</td><td class="n">8.5</td><td>Yes</td></tr>
+<tr><td>Papua New Guinea</td><td class="n bad">5.99</td><td class="n">48.5</td><td class="n">2.46 (1.89–3.15)</td><td class="n">18.8</td><td>No (last 2015)</td></tr>
+<tr><td>Haiti</td><td class="n bad">5.42</td><td class="n">42.8</td><td class="n">2.96 (1.88–4.29)</td><td class="n">23.4</td><td>No (last 2001)</td></tr>
+<tr><td>Burkina Faso</td><td class="n bad">5.40</td><td class="n">42.4</td><td class="n">0.92 (0.69–0.97)</td><td class="n">9.7</td><td>Yes</td></tr>
+<tr><td>Myanmar</td><td class="n bad">5.21</td><td class="n">40.4</td><td class="n">1.34 (1.10–1.67)</td><td class="n">11.1</td><td>No (last 2020)</td></tr>
+<tr><td>Sudan</td><td class="n bad">5.15</td><td class="n">38.8</td><td class="n">0.95 (0.83–1.23)</td><td class="n">8.6</td><td>Yes</td></tr>
+<tr><td>Guatemala</td><td class="n bad">5.00</td><td class="n">38.9</td><td class="n">1.35 (0.93–2.07)</td><td class="n">13.3</td><td>No (last 1994)</td></tr>
+<tr><td>Venezuela</td><td class="n bad">2.79</td><td class="n">23.5</td><td class="n">1.49 (0.92–2.04)</td><td class="n">10.9</td><td>No (last 2019)</td></tr>
+<tr><td>Palestine</td><td class="n bad">2.40</td><td class="n">22.5</td><td class="n">0.88 (0.59–1.10)</td><td class="n">9.1</td><td>No (last 2022)</td></tr>
+</tbody>
+</table>
+
+<p>"Circulating now" means at least 2 reported cases per million people in the latest year. That is the new site's
+rule, explained in section 8.</p>
+
+<p>Where measles circulates, R should sit close to 1. An endemic infection settles where each case replaces itself.
+The rebuilt values do (0.92 to 1.32). The shipped values (5 to 8) would mean an epidemic that ought already to have
+happened. Where transmission has been interrupted and coverage is mediocre (Haiti, Papua New Guinea), R above 1 is
+plausible: the population is waiting for a spark.</p>
+
+<h3>Who was susceptible: the age pattern shows which error did what</h3>
+<p>Share of each age group that can be infected, shipped (red) against rebuilt (blue). Each bar is drawn to scale,
+with 100% the full width.</p>
+
+<table class="bars">
+<thead><tr><th>Age</th><th>UK shipped</th><th>UK rebuilt</th><th>Sudan shipped</th><th>Sudan rebuilt</th></tr></thead>
+<tbody>
+<tr><td>0–4</td><td><span class="bar" style="width:100px"></span> 100</td><td><span class="bar new" style="width:12px"></span> 12</td><td><span class="bar" style="width:40px"></span> 40</td><td><span class="bar new" style="width:29px"></span> 29</td></tr>
+<tr><td>5–9</td><td><span class="bar" style="width:100px"></span> 100</td><td><span class="bar new" style="width:11px"></span> 11</td><td><span class="bar" style="width:26px"></span> 26</td><td><span class="bar new" style="width:13px"></span> 13</td></tr>
+<tr><td>10–14</td><td><span class="bar" style="width:98px"></span> 98</td><td><span class="bar new" style="width:11px"></span> 11</td><td><span class="bar" style="width:27px"></span> 27</td><td><span class="bar new" style="width:8px"></span> 8</td></tr>
+<tr><td>15–19</td><td><span class="bar" style="width:95px"></span> 95</td><td><span class="bar new" style="width:12px"></span> 12</td><td><span class="bar" style="width:35px"></span> 35</td><td><span class="bar new" style="width:7px"></span> 7</td></tr>
+<tr><td>20–24</td><td><span class="bar" style="width:34px"></span> 34</td><td><span class="bar new" style="width:12px"></span> 12</td><td><span class="bar" style="width:45px"></span> 45</td><td><span class="bar new" style="width:7px"></span> 7</td></tr>
+<tr><td>25–29</td><td><span class="bar" style="width:31px"></span> 31</td><td><span class="bar new" style="width:11px"></span> 11</td><td><span class="bar" style="width:52px"></span> 52</td><td><span class="bar new" style="width:6px"></span> 6</td></tr>
+<tr><td>30–34</td><td><span class="bar" style="width:28px"></span> 28</td><td><span class="bar new" style="width:10px"></span> 10</td><td><span class="bar" style="width:56px"></span> 56</td><td><span class="bar new" style="width:5px"></span> 5</td></tr>
+<tr><td>35–39</td><td><span class="bar" style="width:25px"></span> 25</td><td><span class="bar new" style="width:9px"></span> 9</td><td><span class="bar" style="width:56px"></span> 56</td><td><span class="bar new" style="width:3px"></span> 3</td></tr>
+<tr><td>40–44</td><td><span class="bar" style="width:20px"></span> 20</td><td><span class="bar new" style="width:7px"></span> 7</td><td><span class="bar" style="width:54px"></span> 54</td><td><span class="bar new" style="width:2px"></span> 2</td></tr>
+<tr><td>45–49</td><td><span class="bar" style="width:16px"></span> 16</td><td><span class="bar new" style="width:6px"></span> 6</td><td><span class="bar" style="width:48px"></span> 48</td><td><span class="bar new" style="width:2px"></span> 2</td></tr>
+<tr><td>50–54</td><td><span class="bar" style="width:12px"></span> 12</td><td><span class="bar new" style="width:4px"></span> 4</td><td><span class="bar" style="width:40px"></span> 40</td><td><span class="bar new" style="width:1px"></span> 1</td></tr>
+<tr><td>55+</td><td><span class="bar" style="width:8px"></span> ≤8</td><td><span class="bar new" style="width:3px"></span> ≤3</td><td><span class="bar" style="width:32px"></span> ≤32</td><td><span class="bar new" style="width:1px"></span> ≤1</td></tr>
+</tbody>
+</table>
+
+<p>The two shipped profiles are wrong in different ways, and each points to a different error:</p>
+<ul>
+  <li><strong>UK: 95 to 100% of 0 to 19 year olds susceptible.</strong> This is the wrong-ages error (item 3).
+  Nobody under 20 received a first measles dose, in any year.</li>
+  <li><strong>Sudan: a hump of 50 to 56% susceptible at ages 25 to 44,</strong> the people born from about 1980
+  onwards. This is transmission switched off in 1980 (item 1). These people grew up with no infection in the
+  model, while in reality measles circulated in Sudan throughout.</li>
+  <li><strong>The coverage error (item 2) is in both:</strong> it leaves roughly 30% of every vaccinated cohort
+  unvaccinated.</li>
+</ul>
+
+<h3>Diphtheria and pertussis</h3>
+<p>Shipped R was about 2.5 to 3.3 for diphtheria in every setting except Palestine, which was 1.0 for a reason
+explained in item 1. Pertussis was about 10 everywhere. Rebuilt pertussis sits at 1.00 to 1.02 everywhere, as an
+endemic infection should. Rebuilt diphtheria ranges from 0.73 (Chad) to 1.9 (Afghanistan, DRC). It is still above
+1 in places where diphtheria is not seen, because the model has no booster doses (item 13). Both diseases are
+labelled experimental on the site.</p>
+
+<h2 id="inputs">4. Errors in building the inputs</h2>
+<p>These are all in PREVAIL's data pipeline, the R functions that turn data into model parameters, not in the
+model equations. The first three are the ones that mattered most.</p>
+
+<div class="issue sev-high" id="i1">
+<h3>1. Transmission switched off at the first reported case</h3>
+<div class="tags"><span class="tag high">Severity: high</span><span class="tag">Confirmed by running the code</span><span class="tag">Fixed on site</span></div>
+<dl>
+<dt>What PREVAIL does</dt>
+<dd>R0 is given as two values with two switch times: R0 from day 0, then 0 from the day of the first WHO-reported
+case. For most settings that is 1980, when WHO case reporting starts. After that the only infections in the model
+are the reported cases, put in ("seeded") once a year.</dd>
+<dt>Why it is wrong</dt>
+<dd>Reported cases are a small fraction of real infections. For measles in Sudan, roughly 2,000 cases a year are
+reported, while the number of infections needed to keep immunity where it is runs to a few hundred thousand a
+year. The rebuilt history gives about 440,000. Switching transmission off means everyone born after 1980 can only
+become immune by vaccination, which item 2 meant was always incomplete.</dd>
+<dt>What it did to the results</dt>
+<dd>The 25 to 44 year old hump of susceptibility in endemic countries (the Sudan profile above), and most of the
+excess susceptibility in Afghanistan, DRC, Chad, Somalia and Burkina Faso. There is a natural experiment
+in the shipped data. For Palestine diphtheria there are no reported cases, so the switch-off time is missing and
+transmission never switches off. That was the one setting of 39 whose shipped R was about 1.</dd>
+<dt>What the site does instead</dt>
+<dd>Transmission runs at R0 in every year in which the disease was evidently circulating, taken as at least 2
+reported cases per million people. It also runs in every year before reporting begins. It is off in years below
+that, and a year with no report keeps the previous year's status. Pertussis is always on, because it circulates
+everywhere whether reported or not. Reported cases are still seeded, as PREVAIL does, so importations happen even
+when transmission is off. The 2-per-million threshold is a judgement call (section 8).</dd>
+<dt>What to change in PREVAIL</dt>
+<dd>Do not switch transmission off at the first reported case. Either use a circulation rule like the one above,
+or (better) fit the history to reported case counts with an estimated reporting fraction per country and period.
+That second route is the research question about under-reporting.</dd>
+</dl>
+</div>
+
+<div class="issue sev-high" id="i3">
+<h3>2. Vaccine doses given at the wrong ages</h3>
+<div class="tags"><span class="tag high">Severity: high</span><span class="tag">Confirmed by running the code</span><span class="tag">Fixed on site</span></div>
+<dl>
+<dt>What PREVAIL does</dt>
+<dd>The WHO schedule lists each dose with an age written like <code>Y1</code> (1 year), <code>M40</code> (40
+months), <code>W6-10</code> (6 to 10 weeks). <code>filter_vaccine_schedule()</code> converts these to years. The
+number is meant to be worked out row by row. Because the code is missing a row-by-row step (<code>rowwise()</code>
+in dplyr), it takes <strong>the median of every number in the whole column</strong> and gives that one number to
+every dose. Each row then divides it by its own unit, so the single number is read as years for one dose, months
+for another and weeks for a third.</dd>
+<dt>Example: United Kingdom</dt>
+<dd>The single number is 14. So MMR1 ("Y1") is given at 14 years, MMR2 ("M40") at 14 months, and the DTP doses at
+14 weeks. When ages are then mapped onto the model's 5-year age groups, MMR1 lands in the 20 to 24 group.
+<strong>No child under 20 gets a first measles dose, in any year.</strong> In the shipped starting state 95 to 100%
+of 0 to 19 year olds in the UK are susceptible to measles.</dd>
+<dt>Which settings it hit</dt>
+<dd>It depends on each country's schedule. Countries whose doses are all written in months happen to come out in
+the 0 to 4 group, roughly right by accident. Countries with any dose written in years (the UK, and others with
+school-age boosters) get nonsense.</dd>
+<dt>What the site does instead</dt>
+<dd>First doses go in the 0 to 4 age group. The second measles dose goes in the group of its scheduled age (0 to 4
+or 5 to 9). Later DTP doses go to people who have had the earlier dose, at the rate that reproduces that dose's
+reported coverage.</dd>
+<dt>What to change in PREVAIL</dt>
+<dd>Make the age calculation row by row and add a test that prints each dose's age for a few countries. Mapping a
+dose given at 12 to 15 months into the 0 to 4 group is a known compromise of 5-year age groups. It is acceptable,
+but the model would be better with single years of age under 5.</dd>
+</dl>
+</div>
+
+<div class="issue sev-high" id="i2">
+<h3>3. Vaccination rates that cannot reach reported coverage</h3>
+<div class="tags"><span class="tag high">Severity: high</span><span class="tag">Confirmed by running the code</span><span class="tag">Fixed on site</span></div>
+<dl>
+<dt>What PREVAIL does</dt>
+<dd>In <code>aggregate_inputs()</code>, reported coverage c (say 90% of children get MCV1) is first turned into the
+daily probability that would vaccinate a share c of children over exactly one year: 1 − (1 − c)<sup>1/365</sup>.
+That would be right if children spent exactly one year at the scheduled age. The model's age groups are five years
+wide, though, so when single years are merged into 5-year groups the rate is spread across the whole group. The
+effective daily probability in the 0 to 4 group becomes about <code>−ln(1 − c) / (5 × 365)</code>. That would still
+be right if every child spent exactly five years in the group, exposed to vaccination all the time.</dd>
+<dt>Why it is wrong</dt>
+<dd>The model does not age people that way. It moves people out of an age group at a constant rate, 1/5 per year,
+so some leave after a few months and some after ten years. With that kind of ageing, the share vaccinated by the
+time a child leaves the group is h / (h + ageing rate). With PREVAIL's h this is well below c. Coverage above 99.9%
+is also capped before conversion.</dd>
+<dt>How big</dt>
+<dd>
+<table>
+<thead><tr><th class="n">Reported coverage</th><th class="n">Reached in the model</th></tr></thead>
+<tbody>
+<tr><td class="n">50%</td><td class="n bad">41%</td></tr>
+<tr><td class="n">81% (Sudan MCV1, 2023)</td><td class="n bad">62%</td></tr>
+<tr><td class="n">90%</td><td class="n bad">70%</td></tr>
+<tr><td class="n">95%</td><td class="n bad">75%</td></tr>
+<tr><td class="n">99%</td><td class="n bad">82%</td></tr>
+</tbody>
+</table>
+No setting could ever get more than about 82% of children vaccinated, however high its coverage.
+</dd>
+<dt>What the site does instead</dt>
+<dd>Uses <code>h = ageing rate × c / (1 − c)</code>, which makes the share vaccinated on leaving the group equal c,
+capped at 99%. This is exact for the model's constant-rate ageing.</dd>
+<dt>What to change in PREVAIL</dt>
+<dd>Use that formula, or tie vaccination to a cohort event (vaccinate a share c of those ageing past the scheduled
+age). Either way, add a check that the model's coverage by birth cohort matches the input coverage.</dd>
+</dl>
+</div>
+
+<div class="issue sev-med" id="i4">
+<h3>4. DTP dose 2 never given</h3>
+<div class="tags"><span class="tag med">Severity: medium</span><span class="tag">Confirmed by running the code</span><span class="tag">Fixed on site</span></div>
+<dl>
+<dt>What happens</dt>
+<dd>WUENIC reports DTP1 and DTP3 coverage, not DTP2. The vaccination array is arranged by the stratum people move
+<em>out of</em>:
+<ul>
+  <li>Dose 1's rate moves people out of "unvaccinated".</li>
+  <li>Dose 3's rate sits on the dose-2 strata.</li>
+  <li>Nothing ever moves anyone out of the dose-1 strata, because the dose-2 rate is zero.</li>
+</ul>
+So nobody gets beyond one DTP dose, in any setting.</dd>
+<dt>Also</dt>
+<dd>Some arrays have a rate for a fourth dose (strata 6 and 7), but the model never vaccinates out of the top two
+strata, so it is ignored.</dd>
+<dt>What it did</dt>
+<dd>Everyone vaccinated against diphtheria and pertussis had one-dose protection, which wanes, so diphtheria and
+pertussis susceptibility was far too high.</dd>
+<dt>What the site does instead</dt>
+<dd>DTP2 coverage is taken as the mean of DTP1 and DTP3. DTP3 is given to those who had DTP2.</dd>
+<dt>What to change in PREVAIL</dt>
+<dd>Interpolate DTP2 (as above, or from the dropout between DTP1 and DTP3). Add a test that every dose rate in the
+schedule is non-zero where coverage is non-zero.</dd>
+</dl>
+</div>
+
+<div class="issue sev-med" id="i5">
+<h3>5. Vaccine protection put in the wrong strata</h3>
+<div class="tags"><span class="tag med">Severity: medium</span><span class="tag">Confirmed by running the code</span><span class="tag">Fixed on site (one question for you)</span></div>
+<dl>
+<dt>How the model is meant to work</dt>
+<dd>Each dose has two strata. Vaccination puts people into the dose's <em>short-term</em> stratum, with high
+protection. They later wane into its <em>long-term</em> stratum, with lower protection. Each stratum has a
+protection value telling the model how much less likely its members are to be infected.</dd>
+<dt>What PREVAIL does (in <code>case_vaccine_to_param()</code>)</dt>
+<dd><ul>
+<li><strong>Short and long term are swapped.</strong> The short-term value goes to the long-term stratum and vice
+versa.</li>
+<li><strong>The wrong dose's values are used.</strong> The table row is picked by distance between the stratum
+number and the dose number, which mixes two different numbering schemes:
+  <ul>
+  <li>Measles: both doses get the dose-2 row, so dose-1 values are never used.</li>
+  <li>Diphtheria (rows "1" and "6"): strata 4 and 6 get row 6.</li>
+  <li>Pertussis (rows "3" and "5"): stratum 4 is equally far from both rows, so both are returned and added
+  together. That gives a protection of <strong>1.75</strong>, or 175%. In the model, 1 − 1.75 is negative, a
+  negative chance of infection that the model then clips.</li>
+  </ul></li>
+<li><strong>One waning rate is used for every stratum:</strong> the longest in the table, so the slowest waning
+everywhere.</li>
+</ul></dd>
+<dt>What it did</dt>
+<dd>Smaller than items 1 to 3, but it changes who is protected, especially for the two-dose and three-dose
+diseases. The 1.75 value is a clear sign that nothing checked the output.</dd>
+<dt>What the site does instead</dt>
+<dd>For each dose, the short-term value goes into the short-term stratum and the long-term value into the long-term
+one. The last dose uses the table's second row and earlier doses the first.</dd>
+<dt>Question for you</dt>
+<dd>The DTP tables have two rows each (diphtheria "1" and "6", pertussis "3" and "5"). It is not clear from the
+data what they are meant to be: doses, months, or years since vaccination. The site's assignment is a guess.</dd>
+<dt>What to change in PREVAIL</dt>
+<dd>Rewrite the assignment explicitly (dose d short-term to stratum 2d+1, long-term to 2d, counting from 1). Give
+each stratum its own waning rate, and assert that every protection lies between 0 and 1.</dd>
+</dl>
+</div>
+
+<div class="issue sev-med" id="i6">
+<h3>6. Measles vaccine protection that wanes to nothing</h3>
+<div class="tags"><span class="tag med">Severity: medium (hidden until items 1 to 3 were fixed)</span><span class="tag">Parameter choice</span><span class="tag">Changed on site</span></div>
+<dl>
+<dt>What PREVAIL's table says</dt>
+<dd>One measles dose: protection 93%, falling to 85% after 15 years and to nothing after a further 25. Two doses:
+97%, falling to 90% after 25 years, then back to one-dose protection after a further 75 years.</dd>
+<dt>Why it matters</dt>
+<dd>While transmission was switched off (item 1) this never showed. Once transmission is on, waning to zero makes
+measles endemic among UK adults, at hundreds of thousands of infections a year. UK surveillance clearly rules that
+out. Published estimates of measles vaccine waning are tiny, about 0.04% a year for England (Robert et al.,
+<em>Lancet Public Health</em> 2024).</dd>
+<dt>What the site does instead</dt>
+<dd>Measles vaccine protection does not wane. Diphtheria and pertussis protection wanes as in PREVAIL's table.</dd>
+<dt>What to change in PREVAIL</dt>
+<dd>Revise the measles waning parameters to the literature and document the source of each value in the vaccine
+table.</dd>
+</dl>
+</div>
+
+<div class="issue sev-low" id="i7">
+<h3>7. No births in the last year of the history</h3>
+<div class="tags"><span class="tag">Severity: low to medium</span><span class="tag">Confirmed</span><span class="tag">Fixed on site</span></div>
+<dl>
+<dt>What happens</dt>
+<dd>The historical parameter sets have zero births, deaths, reproduction weights and migration for 2024 and 2025,
+because UN WPP data stop at 2023. A history run to the start of 2025 therefore has a year with no births.</dd>
+<dt>What it did</dt>
+<dd>The 0 to 4 group ends up about a fifth too small and over-vaccinated, and R today comes out too low (UK 0.86
+instead of 0.95). This was found during the rebuild. It does not explain the old site's results.</dd>
+<dt>What the site does instead</dt>
+<dd>Carries the last year with data forward.</dd>
+<dt>Also</dt>
+<dd>The <code>population</code> input is in thousands while the model's state is in people. That is not an error,
+but it caught the rebuild out once (a threshold came out 1,000 times too small).</dd>
+<dt>What to change in PREVAIL</dt>
+<dd>Extend demography to the end of the run (carry forward, or use WPP projections). Use one unit for
+population.</dd>
+</dl>
+</div>
+
+<div class="issue sev-low" id="i8">
+<h3>8. Thin campaign (SIA) data</h3>
+<div class="tags"><span class="tag">Severity: uncertain</span><span class="tag">Data limitation, not a bug</span><span class="tag">Not fixed</span></div>
+<dl>
+<dd>The supplementary immunisation data for these settings are sparse. Afghanistan measles, for example, has five
+campaign-years, with coverage up to 9% except in 1994. Follow-up campaigns in the Americas (Haiti, Guatemala,
+Venezuela), which are how that region eliminated measles, look under-represented. This matters most where routine
+coverage is low and transmission has been interrupted. That is why Haiti (R about 3.0) and Papua New Guinea
+(about 2.5) still show a large outbreak in year 1 whatever is done. They should be checked against PAHO and WHO
+campaign records before anyone relies on them.</dd>
+</dl>
+</div>
+
+<h2 id="model">5. Problems in the model itself</h2>
+<p>The new site runs the model file exactly as published. None of these were changed; they are documented and,
+where possible, worked around outside the model. Some may be deliberate choices rather than errors; that is said
+where relevant.</p>
+
+<div class="issue sev-med" id="i9">
+<h3>9. The model's "Reff" output is not a reproduction number</h3>
+<div class="tags"><span class="tag med">Severity: medium (it is what users see)</span><span class="tag">Confirmed</span><span class="tag">Worked round on site</span></div>
+<dl>
+<dt>What the model computes</dt>
+<dd>For each age group, the expected number of infections it would cause across all groups, scaled by how
+susceptible it is. It then takes the plain average of those numbers over the 17 age groups.</dd>
+<dt>Why it is wrong</dt>
+<dd>An unweighted average over age groups is not how a reproduction number is defined, because it treats a small
+group of over-80s the same as a large group of children. The standard definition is the largest eigenvalue of the
+next-generation matrix, which accounts for who infects whom over successive generations. PREVAIL's measure reads
+about 0.5 in populations where measles is endemic, where the true value must be about 1.</dd>
+<dt>Also</dt>
+<dd>This block is the single most expensive calculation in the model, about 17 × 17 × (number of vaccine strata)
+products every day, and its result does not feed back into anything.</dd>
+<dt>What the site does instead</dt>
+<dd>Computes R itself from the model state, as the largest eigenvalue of the matrix R0 × e<sub>i</sub> ×
+C<sub>ij</sub>. Here e<sub>i</sub> is age group i's effective susceptibility: its susceptible people weighted by
+vaccine protection, as a share of the group. The model's own block is switched off for speed.</dd>
+<dt>What to change in PREVAIL</dt>
+<dd>Replace it with the eigenvalue calculation outside <code>update()</code>, or drop it.</dd>
+</dl>
+</div>
+
+<div class="issue sev-med" id="i10">
+<h3>10. Fractions of a person stay infectious for ever</h3>
+<div class="tags"><span class="tag med">Severity: medium for small populations</span><span class="tag">Confirmed</span><span class="tag">Not fixed (documented)</span></div>
+<dl>
+<dt>What happens</dt>
+<dd>Ageing moves an exact fraction of each compartment (not a random whole number), so compartments hold fractions
+of people. Every other flow, such as recovery or becoming infectious, is a random draw on a rounded number of
+people. If ageing leaves 0.3 of a person in an infectious compartment, that rounds to 0 for the recovery draw, so
+the 0.3 never recovers. It still counts towards the force of infection.</dd>
+<dt>What it did</dt>
+<dd>Infection never quite dies out in the model. In settings where transmission has been interrupted, an outbreak
+can start once R rises above 1 without any new introduction. In the small custom populations the new site allows
+(a district or a camp), this is felt most.</dd>
+<dt>What to change in PREVAIL</dt>
+<dd>Make ageing a binomial draw like every other flow, or keep whole people.</dd>
+</dl>
+</div>
+
+<div class="issue sev-low" id="i11">
+<h3>11. Force of infection divides by the wrong group's size</h3>
+<div class="tags"><span class="tag">Severity: low to medium</span><span class="tag">Possibly intended; check</span><span class="tag">Not changed</span></div>
+<dl>
+<dd>The usual form of the force of infection on age group i is β × Σ<sub>j</sub> C<sub>ij</sub> × I<sub>j</sub> /
+N<sub>j</sub>: contacts with group j, times the share of group j that is infectious. PREVAIL divides by
+N<sub>i</sub>, the size of the group being infected, instead of N<sub>j</sub>. Whether this is wrong depends on
+what the contact matrix holds: per-person contact rates, or total contacts between groups. With the matrix as
+supplied (rows and columns summing to the same total), R0 is still R0 in a fully susceptible population, but age
+groups of very different sizes will not behave as in the standard form. Worth checking against the matrix's
+documentation and fixing if unintended.</dd>
+</dl>
+</div>
+
+<div class="issue sev-low" id="i12">
+<h3>12. Waning works differently for susceptibles than for everyone else</h3>
+<div class="tags"><span class="tag">Severity: low</span><span class="tag">Looks unintended</span><span class="tag">Not changed</span></div>
+<dl>
+<dd>For susceptible people, long-term dose-2 protection wanes back to short-term dose 1. For people in every other
+compartment (exposed, infectious, recovered and so on), any long-term stratum wanes straight to unvaccinated. The
+two should follow the same rule.</dd>
+</dl>
+</div>
+
+<div class="issue sev-med" id="i13">
+<h3>13. No booster doses</h3>
+<div class="tags"><span class="tag med">Severity: medium for diphtheria and pertussis</span><span class="tag">Model limitation</span><span class="tag">Labelled experimental on site</span></div>
+<dl>
+<dd>The model has room for three DTP doses and no boosters, while many schedules (the UK's included) give
+pre-school and teenage boosters. With three doses and the table's waning, 35 to 55% of adults are susceptible to
+diphtheria everywhere, including the UK. At R0 of 3 or 4 the model therefore lets diphtheria spread where clinical
+disease is not seen. The model also counts every infection, including symptomless carriage, so its diphtheria
+numbers are not comparable with reported cases. Pertussis circulates in everyone in the model, mostly as mild
+repeat infection in older children and adults. Its only meaningful outputs are infections in young children.</dd>
+</dl>
+</div>
+
+<h2 id="other">6. Other code problems</h2>
+
+<div class="issue sev-med" id="i14">
+<h3>14. Future scenarios multiply introductions by 365</h3>
+<div class="tags"><span class="tag med">Severity: medium (if the R function is used)</span><span class="tag">Confirmed</span><span class="tag">Not used by the site</span></div>
+<dl>
+<dd>In <code>prepare_future_data()</code>, when introductions are set for more than one year, each year's seeds go
+into the wrong slice of the <code>seeded</code> array and are then applied <strong>every day</strong> for a year
+rather than once. Seeding 10, 0 and 10 infections in three years gives 3,660 introductions instead of 20. The site
+builds future scenarios with its own port of this function without the bug, checked against R for the single-year
+case.</dd>
+</dl>
+</div>
+
+<div class="issue sev-low" id="i15">
+<h3>15. Compiled Windows files in the repository</h3>
+<div class="tags"><span class="tag">Severity: low</span><span class="tag">Packaging</span></div>
+<dl>
+<dd><code>src/</code> contains a Windows <code>.dll</code> and <code>.o</code> file. They break
+<code>R CMD INSTALL</code> on Linux and macOS. Delete them and add them to <code>.gitignore</code>.</dd>
+</dl>
+</div>
+
+<h2 id="shiny">7. Problems in the Shiny app</h2>
+<p>These are moot on the new site, which replaces the app, but for the record:</p>
+<ul>
+  <li><strong>Coverage used as a multiplier.</strong> The "Vaccination coverage (%)" input was used as a
+  multiplier: entering 50 meant 50 times the rate, not 50%.</li>
+  <li><strong>No introductions by default.</strong> The default run seeded no infections and so showed zero
+  cases.</li>
+  <li><strong>The uncertainty band was the wrong thing.</strong> It was a confidence interval for the <em>mean</em>
+  of 10 runs, drawn around the median. That band shrinks as runs are added and says nothing about the range of
+  outcomes.</li>
+  <li><strong>The comparison tab's text and code disagreed.</strong> The text said 10 runs and 10 seeds; the code
+  used 5 and 1. Its "susceptibility" was an average of per-age shares rather than a share of the population.</li>
+  <li><strong>"Population size" did nothing.</strong> The input never reached the model.</li>
+</ul>
+
+<h2 id="assumptions">8. What the new site assumes (these are not fixes)</h2>
+<p>Fixing the errors above still leaves gaps that have to be filled with something. The new site fills them as
+follows. These are judgement calls made to get a usable site. None is backed by country-specific evidence, and
+they are exactly what a principled analysis of under- and over-reporting should replace.</p>
+
+<table>
+<thead><tr><th>Assumption</th><th>What the site does</th><th>Basis</th></tr></thead>
+<tbody>
+<tr><td>When a disease was circulating</td><td>At least 2 reported cases per million people in a year, and all years before reporting began. Pertussis always.</td><td>Judgement. Reported cases show whether a disease circulated even when they badly undercount how much.</td></tr>
+<tr><td>How far coverage data are right</td><td>Each run multiplies the odds of a child being vaccinated by 0.5, 0.7, 1, 1.4 or 2, weighted 1:2:4:2:1, so "as reported" is most likely. The same range is used for all 13 countries.</td><td>The ×2 end matches UKHSA's assumption for England that 50% of those recorded unvaccinated are in fact vaccinated. The ×0.5 end is its mirror, for over-reported coverage. There is nothing country-specific.</td></tr>
+<tr><td>How many infections are reported</td><td>No assumption. The share reported is an <em>output</em>: modelled infections against reported cases. For example about 11% in the UK, 16% in Palestine, 0.5% in Sudan, 0.2% in Afghanistan.</td><td>Nothing is fitted to case counts.</td></tr>
+<tr><td>R0</td><td>Measles 12 to 18, diphtheria 2 to 4, pertussis 12 to 15, sampled with weights.</td><td>PREVAIL's own parameter table.</td></tr>
+<tr><td>DTP2 coverage</td><td>Mean of DTP1 and DTP3.</td><td>Judgement.</td></tr>
+<tr><td>Measles vaccine waning</td><td>None.</td><td>Literature (item 6).</td></tr>
+<tr><td>Campaigns</td><td>Applied in their year, as a rate that reaches the stated share of each targeted age group.</td><td>Judgement about how to read VIMC data.</td></tr>
+<tr><td>Importations</td><td>Reported cases seeded each year (as PREVAIL does), with a floor of 10 a year.</td><td>Judgement.</td></tr>
+</tbody>
+</table>
+
+<div class="box"><strong>On the UK benchmark.</strong> With coverage taken as reported, the UK comes out at R = 0.87
+to 1.00 depending on R0. That was not tuned. Across all the coverage-accuracy assumptions the range is 0.58 (×2,
+UKHSA's correction) to 1.10 (×0.5). The overall result, 0.95 (0.62 to 1.09), overlaps UKHSA's 0.45 to 0.90 across
+England, and 0.92 to 1.6 in London, with a slightly higher middle. The agreement is on R only. The site has more
+susceptible adults and fewer susceptible young children than UKHSA, so it reaches a similar R by a different age
+pattern, which makes the agreement weaker evidence than it looks. Nothing is fitted to it, and it says nothing
+directly about the other 12 settings.</div>
+
+<h2 id="why">9. Why so many errors got through</h2>
+<p>Most of these share three features:</p>
+<ul>
+  <li><strong>They are in the data plumbing, not the equations.</strong> The model equations were the obvious thing
+  to check, and they are largely sound.</li>
+  <li><strong>They fail silently.</strong> A dose at the wrong age, a rate that undershoots, or a protection in the
+  wrong stratum still produces numbers in a plausible format. Nothing crashes.</li>
+  <li><strong>They compound.</strong> Each error pushes susceptibility upwards, and together they produce one
+  coherent-looking but wrong picture: "everyone is at risk". That is consistent with the narrative the tool was
+  built around, so it did not look wrong.</li>
+</ul>
+
+<p>A handful of output checks would have caught nearly all of them:</p>
+<ul>
+  <li><strong>Coverage read back.</strong> Does the model's coverage by birth cohort reproduce the input coverage?
+  This would have caught items 2, 3 and 4.</li>
+  <li><strong>Protection in range.</strong> Is every protection value between 0 and 1, and is short-term protection
+  at least long-term? This would have caught item 5.</li>
+  <li><strong>R near 1 where endemic.</strong> In settings where a disease is known to be endemic, is R today
+  close to 1? This would have caught item 1, and item 9 at the same time.</li>
+  <li><strong>Age profile against serology.</strong> Does the age profile of susceptibility look like any
+  serosurvey? For example, the UK's 100% susceptible children.</li>
+</ul>
+<p>The new site builds protection values so they are in range by construction, and reports R today, the age profile
+of susceptibility and the implied share of infections reported for every setting in
+<code>site/reconstruction.json</code>. Turning these into automatic tests in PREVAIL is part of the fix list below.</p>
+
+<h2 id="fix-order">10. What to fix in PREVAIL, in order</h2>
+<ol>
+  <li><strong>Dose ages</strong> (item 2): a one-line fix with a test. The most clear-cut error.</li>
+  <li><strong>Coverage-to-rate formula</strong> (item 3), with the coverage read-back test.</li>
+  <li><strong>Transmission after 1980</strong> (item 1): replace the switch-off. A circulation rule is quick; fitting
+  to case data is the principled version and overlaps with the under-reporting research.</li>
+  <li><strong>DTP2 and stratum assignment</strong> (items 4 and 5), with range assertions.</li>
+  <li><strong>Measles waning</strong> (item 6) and the vaccine parameter sources.</li>
+  <li><strong>Demography to the end of the run</strong> (item 7).</li>
+  <li><strong>Reff</strong> (item 9): replace with the eigenvalue, outside the daily update.</li>
+  <li><strong>Seeding bug</strong> (item 14), <strong>Windows binaries</strong> (item 15).</li>
+  <li><strong>Model refinements</strong>: binomial ageing (item 10), the force of infection's denominator (item
+  11), consistent waning (item 12), booster doses (item 13).</li>
+</ol>
+<p>After items 1 to 6, PREVAIL's own history run should give much the same starting immunity as the new site's
+reconstruction. The site could then go back to using PREVAIL's outputs directly rather than its own rebuild.</p>
+
+<h2 id="code">Appendix: where each problem is in the code</h2>
+<table>
+<thead><tr><th>Item</th><th>PREVAIL 0.1.0 (<code>89434e3</code>)</th><th>New site (<code>mrc-ide/jicvp-web</code>)</th></tr></thead>
+<tbody>
+<tr><td>1 Transmission off</td><td><code>R/data_load_process_wrapper.R</code> (<code>R0 = c(R0, 0)</code>, <code>tt_R0</code>); same in <code>R/custom_data_process_wrapper.R</code></td><td><code>scripts/history.mjs</code>: <code>TRANSMISSION</code>, <code>transmissionYears()</code></td></tr>
+<tr><td>2 Dose ages</td><td><code>R/internal_helpers.R</code>: <code>filter_vaccine_schedule()</code></td><td><code>scripts/history.mjs</code>: <code>routineHazards()</code></td></tr>
+<tr><td>3 Coverage to rate</td><td><code>R/aggregate_inputs.R</code> (<code>1 - (1 - pmin(value, 0.999)) ^ (1/365)</code>, then age aggregation)</td><td><code>scripts/history.mjs</code>: <code>routineHazards()</code></td></tr>
+<tr><td>4 DTP2</td><td><code>R/internal_helpers.R</code>: <code>build_routine_vaccination_param()</code> (<code>targets &lt;- (2 * dose_order - 2):(2 * dose_order - 1)</code>)</td><td><code>scripts/history.mjs</code>: <code>doseCoverage()</code></td></tr>
+<tr><td>5 Protection strata</td><td><code>R/prepare_vaccination_data.R</code>: <code>case_vaccine_to_param()</code>; waning in <code>data_load_process_wrapper.R</code> (<code>max(...)</code>)</td><td><code>scripts/history.mjs</code>: <code>vaccineArrays()</code></td></tr>
+<tr><td>6 Measles waning</td><td><code>data/vaccine_parameters.rda</code></td><td><code>scripts/history.mjs</code>: <code>VACCINE_WANES</code></td></tr>
+<tr><td>7 Last-year demography</td><td>Historical parameter sets (WPP to 2023)</td><td><code>scripts/history.mjs</code>, item 7 in its header</td></tr>
+<tr><td>9 Reff</td><td><code>inst/odin/</code> model: <code>ngm</code> and <code>Reff</code> block</td><td><code>src/reff.js</code></td></tr>
+<tr><td>10 Fractions</td><td><code>inst/odin/</code> model: <code>aging_into_*</code>, <code>aging_out_of_*</code></td><td>(not changed)</td></tr>
+<tr><td>11 Force of infection</td><td><code>inst/odin/</code> model: <code>lambda_raw</code></td><td>(not changed)</td></tr>
+<tr><td>12 Waning</td><td><code>inst/odin/</code> model: <code>waning_to_*</code></td><td>(not changed)</td></tr>
+<tr><td>14 Seeding</td><td><code>R/prepare_future_data.R</code></td><td><code>src/engine.js</code>: <code>buildParams()</code></td></tr>
+<tr><td>15 Binaries</td><td><code>src/cpp11.o</code>, <code>src/PREVAIL.dll</code></td><td>(n/a)</td></tr>
+</tbody>
+</table>
+
+<footer>
+JICVP v2.1 · <code>mrc-ide/jicvp-web</code> · Reviewed against PREVAIL 0.1.0 (<code>89434e3</code>) and the Shiny JICVP
+(<code>1b12052</code>). Starting-immunity figures are from <code>site/reconstruction.json</code> (generated 21 November
+2026). Back to the <a href="../index.html">site</a> or the <a href="../methods.html">methods</a>.
+</footer>
+</main>
+</body>
+</html>

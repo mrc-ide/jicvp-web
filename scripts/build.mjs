@@ -123,6 +123,7 @@ writeFileSync(join(out, "data/meta.json"), JSON.stringify({
 copyJSON(join(root, "site/reconstruction.json"), join(out, "data/reconstruction.json"));
 for (const d of ["inputs", "context", "precomputed"]) copyDirJSON(join(root, "site", d), join(out, "data", d));
 cpSync(join(root, "assets"), join(out, "assets"), { recursive: true });
+cpSync(join(root, "docs"), join(out, "docs"), { recursive: true });
 
 const partials = Object.fromEntries(readdirSync(join(root, "partials")).filter((f) => f.endsWith(".html") || f.endsWith(".svg"))
   .map((f) => [f.replace(/\.(html|svg)$/, ""), read(`partials/${f}`)]));

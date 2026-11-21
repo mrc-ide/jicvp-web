@@ -48,7 +48,7 @@ year 1, a large outbreak in more than half of runs by the end of year 2 and near
 
 ## Open questions, most important first
 
-1. **The reconstruction needs the PREVAIL authors.** Every choice in `scripts/history.mjs` is a judgement made to
+1. **The reconstruction should move into PREVAIL.** Every choice in `scripts/history.mjs` is a judgement made to
    get a usable site: the 2-per-million rule for when a disease was circulating; `h = a c / (1 - c)`; DTP2 as the
    mean of DTP1 and DTP3; which table row each dose uses; no measles vaccine waning; SIAs as an annual rate;
    importations as reported cases with a floor of 10 a year. Ideally these become fixes in PREVAIL's pipeline and
@@ -73,7 +73,7 @@ year 1, a large outbreak in more than half of runs by the end of year 2 and near
 
 ## Next steps
 
-* Go through NOTES_FOR_PREVAIL.md with Arran; decide what moves into PREVAIL.
+* Fix PREVAIL using docs/prevail-review.html (section 10 has the order); then the site can consume PREVAIL's outputs again.
 * If PREVAIL, the data or the assumptions change: re-export (`data-raw/*.R`), `npm run reconstruct`,
   `npm run precompute`; regenerate `tests/reference` only if the model itself changes.
 * Calibrate where data exist (serosurveys; the UK and the Americas for measles).

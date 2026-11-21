@@ -18,7 +18,8 @@ precomputed with the same engine so the first view is instant.
 * **Methods & about** (`methods.html`).
 
 This is a prototype for discussion. The model's inputs were rebuilt for this site (see below and
-[NOTES_FOR_PREVAIL.md](NOTES_FOR_PREVAIL.md)) and that work has not been reviewed by the PREVAIL authors yet.
+[NOTES_FOR_PREVAIL.md](NOTES_FOR_PREVAIL.md)) and those choices are provisional. [docs/prevail-review.html](docs/prevail-review.html) explains every problem found
+in PREVAIL 0.1.0 and what the site does instead.
 Diphtheria and pertussis are experimental.
 
 ## Starting immunity is rebuilt here

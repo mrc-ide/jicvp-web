@@ -3,8 +3,13 @@
 Things found in PREVAIL 0.1.0 (jameel-institute/PREVAIL @ 89434e3) and in the inputs the Shiny JICVP shipped
 (jameel-institute/jicvp @ 1b12052) while rebuilding JICVP as a static site. The model equations are used unchanged.
 Items 1-6 are worked round here by rebuilding the *inputs* (`scripts/history.mjs`, `scripts/reconstruct.mjs`); they
-would be better fixed in PREVAIL's data pipeline. Each has been checked by running the code, but the choices made to
-work round them are mine and need the authors' review.
+should be fixed in PREVAIL's data pipeline. Each has been checked by running the code; the choices made to work round
+them are judgement calls, listed in the full review.
+
+**The full, readable version is [docs/prevail-review.html](docs/prevail-review.html)**
+(https://mrc-ide.github.io/jicvp-web/docs/prevail-review.html): every item explained without needing the code, with
+before/after starting immunity for all 13 settings, what the site assumes instead, and a fix order. This file is the
+short technical list.
 
 The symptom: the shipped inputs gave an effective reproduction number at the start of 2.4 to 8 for measles in every
 setting (United Kingdom 8.0, with 34% of people susceptible), about 3 for diphtheria and about 10 for pertussis, so
@@ -24,7 +29,7 @@ across England; 0.48 to 0.83 outside London, 0.92 to 1.6 in London) with its mid
    before reporting starts), off otherwise; always on for pertussis (`TRANSMISSION`, `transmissionYears()`).
 
 2. **Coverage is converted to a daily probability as if children spent exactly five years in an age group.**
-   The inputs have `h = -log(1 - c) / (5 * 365)` (e.g. Sudan measles 2023: 0.0009 for 81%). The model ages people
+   `aggregate_inputs()` uses `1 - (1 - c)^(1/365)` per single year of age, then spreads it over the 5-year group, so the inputs have `h = -log(1 - c) / (5 * 365)` (e.g. Sudan measles 2023: 0.0009 for 81%). The model ages people
    out of a group at a constant rate `a = 1/(5 * 365)`, so the share vaccinated on leaving it is `h / (h + a)`: 62%
    for 81%, 70% for 90%, and at most about 82% however high coverage is. Here: `h = a c / (1 - c)`.
 
@@ -55,7 +60,7 @@ across England; 0.48 to 0.83 outside London, 0.92 to 1.6 in London) with its mid
 
    Here (`vaccineArrays()`): dose d's short-term stratum is `2d + 1` (1-based) and long-term `2d`; the last dose
    uses the table's second row and earlier doses the first. What the two rows of the DTP tables are meant to be
-   (which doses) needs the authors.
+   (which doses) is not clear from the data.
 
 6. **Measles vaccine waning.** The table has one-dose protection going from 93% to 85% after 15 years and to nothing
    after a further 25 (two doses: 97% to 90% after 25 years, then back to dose 1 after 75). It never mattered while
