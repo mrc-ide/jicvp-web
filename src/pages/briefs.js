@@ -1,13 +1,19 @@
 // Country briefs: a printable, situation-report style brief per setting, built from the precomputed runs
-// (data/precomputed/<ISO>.json), the cross-setting overview and the WHO / WPP context. Replaces the old Shiny app's
-// "Disease Comparison" tab and its 0-100 risk score with transparent, paired comparisons of the three scenarios.
+// (data/precomputed/<ISO>.json), the cross-setting overview, the reconstruction and the WHO / WUENIC context.
+// A brief answers, for one country: how exposed is it now, how soon could outbreaks follow if routine immunisation is
+// disrupted, who would be affected, and how sure are we. Measles (the benchmarked disease) is shown in full;
+// diphtheria and pertussis are experimental and shown briefly. Sentences and derived numbers: src/briefs/derive.js.
 import {
-  $, $$, AGE_GROUPS, SCENARIO, compact, countryOptions, downloadCSV, esc, initPage, loadContext, loadCountry, loadMeta,
+  $, $$, AGE_GROUPS, SCENARIO, compact, countryOptions, downloadCSV, esc, getJSON, initPage, loadContext, loadCountry, loadMeta,
   loadOverview, nice, onRedraw, pct, readParams, signed, writeParams,
 } from "../common.js";
 import { drawChart, renderTable, setLegend, tipHTML } from "../charts.js";
-import { axisNum, barChart, hideTip, niceDomain, rankStrip } from "../briefs/svg.js";
-import { deriveBrief, keyMessages, ordinal } from "../briefs/derive.js";
+import { YEAR } from "../summary.js";
+import { axisNum, barChart, hideTip, niceDomain, rowsChart } from "../briefs/svg.js";
+import {
+  MARK_YEARS, among, deriveMeasles, experimental, freqRuns, inText, kindLabel, lc, measlesMessages, n100, num, ordinal, pctPeople,
+  sensitivity, share, shortName, situation, span, when,
+} from "../briefs/derive.js";
 import { CSV_HEADER, briefRows } from "../briefs/csv.js";
 
 initPage("briefs");
@@ -15,12 +21,17 @@ initPage("briefs");
 const DEFAULT = "PSE";
 const SC = ["keep", "half", "stop"];
 const SC_LABEL = { keep: "Maintained", half: "Halved", stop: "Stopped" };
-const state = { iso: null, meta: null, overview: null, data: null, ctx: null, D: null, linear: false, drift: "susc", seq: 0 };
-const lc = (s) => s.toLowerCase();
+const state = { iso: null, meta: null, overview: null, recon: null, data: null, ctx: null, B: null, log: false, seq: 0 };
 const fmtDate = (s) => (s ? new Date(`${s}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "–");
-const yearsTick = (v) => (Math.abs(v - Math.round(v)) > 1e-6 ? "" : v === 0 ? "0" : `${v} y`);
-const pctTick = (v) => `${Math.round(v * 100)}%`;
-const range = (q, f = compact) => (q ? `${f(q.lo)} to ${f(q.hi)}` : "–");
+const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const yearsTick = (v) => (Math.abs(v - Math.round(v)) > 1e-6 ? "" : v === 0 ? "0" : `${Math.round(v)} y`);
+const rng = (q, f = compact) => (q ? `${f(q.lo)} to ${f(q.hi)}` : "–");
+const dash = (q, f) => `${f(q.lo)}–${f(q.hi)}`;
+const r2 = (v) => nice(v, 2);
+/** a logarithmic axis from 1 with a gridline and a label at each power of ten only */
+const decades = (end) => ({ count: Math.max(2, Math.floor(Math.log10(end))), format: (v) => { const l = Math.log10(v); return Math.abs(l - Math.round(l)) < 1e-6 ? axisNum(v) : ""; } });
+/** a small share (of infections reported), to two significant figures */
+const pctSmall = (v) => (v == null ? "–" : v > 0 && v < 0.001 ? "less than 0.1%" : `${+(100 * v).toPrecision(2)}%`);
 
 // ------------------------------------------------------------------ chart registry: redraw on theme change, resize, print
 const charts = new Map(); // element -> draw()
@@ -32,7 +43,7 @@ const ro = new ResizeObserver((entries) => {
     if (widths.get(el) === w) continue;
     widths.set(el, w);
     clearTimeout(timers.get(el));
-    timers.set(el, setTimeout(() => { const d = charts.get(el); if (d) safeDraw(el, d); }, 120));
+    timers.set(el, setTimeout(() => { const d = charts.get(el); if (d && el.isConnected) safeDraw(el, d); }, 120));
   }
 });
 function safeDraw(el, draw) {
@@ -49,14 +60,15 @@ function register(el, draw, own = false) {
   if (own && !widths.has(el)) { widths.set(el, Math.round(el.clientWidth)); ro.observe(el); }
   safeDraw(el, draw);
 }
+function forget(el) { charts.delete(el); ro.unobserve(el); }
 function redrawAll() {
   hideTip();
-  for (const [el, draw] of charts) safeDraw(el, draw);
+  for (const [el, draw] of charts) { if (el.isConnected) safeDraw(el, draw); else forget(el); }
 }
 let pending = 0;
 function scheduleRedraw() {
   if (pending) return;
-  pending = requestAnimationFrame(() => { pending = 0; if (state.D) redrawAll(); });
+  pending = requestAnimationFrame(() => { pending = 0; if (state.B) redrawAll(); });
 }
 onRedraw(scheduleRedraw);
 new MutationObserver(scheduleRedraw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -70,7 +82,7 @@ function enterPrint() {
   savedTheme = root.getAttribute("data-theme");
   root.setAttribute("data-theme", "light");
   root.classList.add("brief-print");
-  if (state.D) redrawAll();
+  if (state.B) redrawAll();
 }
 function exitPrint() {
   if (!printing) return;
@@ -78,357 +90,350 @@ function exitPrint() {
   const root = document.documentElement;
   if (savedTheme) root.setAttribute("data-theme", savedTheme); else root.removeAttribute("data-theme");
   root.classList.remove("brief-print");
-  if (state.D) redrawAll();
+  if (state.B) redrawAll();
 }
 addEventListener("beforeprint", enterPrint);
 addEventListener("afterprint", exitPrint);
 matchMedia("print").addEventListener?.("change", (e) => (e.matches ? enterPrint() : exitPrint()));
 window.__briefPrint = { enter: enterPrint, exit: exitPrint }; // for tests (emulated print media)
 
-// ------------------------------------------------------------------ layout that depends only on the disease list
-function buildPanels(meta) {
-  const panels = (row, cls) => {
-    $(`#fig-${row}-panels`).innerHTML = meta.diseases.map((d) => `
-      <figure class="sm">
-        <figcaption class="sm-title" id="fig-${row}-${d.id}-t"><span class="disease-dot" style="background:var(--cat-${meta.diseases.indexOf(d) + 1})"></span>${esc(d.label)}</figcaption>
-        <div class="chart ${cls}" id="fig-${row}-${d.id}" role="img" aria-labelledby="fig-${row}-title fig-${row}-${d.id}-t" aria-describedby="fig-${row}-read"></div>
-      </figure>`).join("");
-  };
-  panels("weekly", "chart-weekly");
-  panels("yearly", "chart-yearly");
-  panels("profile", "chart-profile");
-  panels("drift", "chart-drift");
-  $("#fig-cases-panels").innerHTML = meta.diseases.map((d, i) => `
-    <figure class="sm sm-row">
-      <figcaption class="sm-title" id="fig-cases-${d.id}-t"><span class="disease-dot" style="background:var(--cat-${i + 1})"></span>${esc(d.label)}</figcaption>
-      <div class="chart chart-cases" id="fig-cases-${d.id}" role="img" aria-labelledby="fig-cases-title fig-cases-${d.id}-t" aria-describedby="fig-cases-read"></div>
-    </figure>`).join("");
-
-  setLegend($("#fig-weekly-legend"), [
+// ------------------------------------------------------------------ legends that do not change with the country
+const keyHTML = (cls, style, label) => `<li><i class="key ${cls}" style="${style}" aria-hidden="true"></i>${esc(label)}</li>`;
+const PROFILE = [
+  { key: "unvaccinated", label: "Not vaccinated, never infected", color: "--imm-susceptible" },
+  { key: "breakthrough", label: "Vaccinated but not protected", color: "--imm-susceptible", opacity: 0.45 },
+  { key: "vaccine", label: "Protected by vaccination", color: "--imm-vaccine" },
+  { key: "infection", label: "Immune after infection", color: "--imm-infection" },
+];
+function buildStatic() {
+  setLegend($("#fig-out-legend"), [
     { label: SC_LABEL.keep, color: SCENARIO.keep.color },
     { label: SC_LABEL.half, color: SCENARIO.half.color, kind: "dash" },
     { label: SC_LABEL.stop, color: SCENARIO.stop.color },
-    { label: "95% interval", color: "--sc-baseline", kind: "band" },
   ]);
-  setLegend($("#fig-yearly-legend"), [
-    { label: "Stopped minus maintained", color: SCENARIO.stop.color, kind: "box" },
-    { label: "Halved minus maintained", color: SCENARIO.half.color, kind: "box" },
+  setLegend($("#fig-reff-legend"), [
+    { label: SC_LABEL.keep, color: SCENARIO.keep.color },
+    { label: SC_LABEL.stop, color: SCENARIO.stop.color },
+    { label: "95% of runs", color: SCENARIO.stop.color, kind: "band" },
+    { label: "R = 1", color: "--chart-threshold", kind: "dash" },
   ]);
-  $("#fig-yearly-legend").insertAdjacentHTML("beforeend", `<li><i class="key key-ci" aria-hidden="true"></i>95% interval</li>`);
-  setLegend($("#fig-profile-legend"), [
-    { label: "Susceptible", color: "--imm-susceptible", kind: "box" },
-    { label: "Protected by vaccination", color: "--imm-vaccine", kind: "box" },
-    { label: "Immune after infection", color: "--imm-infection", kind: "box" },
-    { label: "Vaccinated and infected", color: "--imm-both", kind: "box" },
+  setLegend($("#fig-inc-legend"), [
+    { label: `${SC_LABEL.keep} (middle)`, color: SCENARIO.keep.color },
+    { label: `${SC_LABEL.stop} (middle)`, color: SCENARIO.stop.color },
+    { label: "Half of runs / 95% of runs", color: SCENARIO.stop.color, kind: "band" },
   ]);
-  $("#fig-profile-legend").insertAdjacentHTML("beforeend", `<li><i class="key key-dash" style="border-top-color:var(--chart-threshold)"></i>Threshold 1/R0</li>`);
+  $("#fig-inc-legend").insertAdjacentHTML("beforeend", keyHTML("key-thin", "background:var(--sc-disruption)", "Single runs"));
+  $("#fig-profile-legend").innerHTML = PROFILE.map((p) => keyHTML("key-box", `background:var(${p.color})${p.opacity ? `;opacity:${p.opacity}` : ""}`, p.label)).join("");
+  setLegend($("#fig-age-legend"), [
+    { label: SC_LABEL.keep, color: SCENARIO.keep.color, kind: "box" },
+    { label: SC_LABEL.stop, color: SCENARIO.stop.color, kind: "box" },
+  ]);
+  $("#fig-age-legend").insertAdjacentHTML("beforeend", keyHTML("key-ci", "", "95% of runs"));
   setLegend($("#fig-coverage-legend"), [
     { label: "MCV1", color: "--cat-1" },
     { label: "MCV2", color: "--cat-1", kind: "dash" },
     { label: "DTP1", color: "--chart-ink" },
     { label: "DTP3", color: "--chart-ink", kind: "dash" },
   ]);
+  setLegend($("#fig-history-legend"), [
+    { label: "Modelled infections (middle)", color: "--cat-1" },
+    { label: "95% of runs", color: "--cat-1", kind: "band" },
+    { label: "Reported cases", color: "--chart-ink", kind: "dot" },
+  ]);
 }
 
-// ------------------------------------------------------------------ header, messages, cards
+// ------------------------------------------------------------------ header
 function renderHeader() {
-  const { data, meta, D, overview } = state;
+  const { data, meta, overview, B } = state;
+  const d = B.M.d;
   $("#brief-country").textContent = data.name;
   document.title = `${data.name} · Country brief · JICVP`;
-  $$('[data-brief="country"]').forEach((e) => (e.textContent = data.name));
+  const fill = (k, v) => $$(`[data-brief="${k}"]`).forEach((e) => (e.textContent = v));
+  const ns = data.introduced.map((i) => i.n);
+  const yearly = ns.length === data.years && ns.every((n) => n === ns[0]);
+  const intro = yearly ? `${ns[0]} infections introduced a year` : `${ns.reduce((a, b) => a + b, 0)} infections introduced`;
+  fill("country", data.name);
+  fill("country-in", inText(data.name));
+  fill("runs", data.runs);
+  fill("n", meta.countries.length);
+  fill("years", WORDS[data.years] ?? data.years);
+  fill("intro", intro);
+  fill("r0", `${Math.min(...d.R0.values)} to ${Math.max(...d.R0.values)}`);
+  const dose = (i) => (d.vaccine === "MCV1" ? `MCV${i + 1}` : `dose ${i + 1}`);
   const facts = [
-    ["Population (model)", compact(D[0].pop)],
-    ["Horizon", `${data.years} years from the start`],
-    ["Introductions", `${data.introduced.map((i) => i.n).join(", ")} infections on day ${data.introduced.map((i) => i.day).join(", ")}`],
-    ["Runs", `${data.runs} per scenario`],
-    ["Model data", fmtDate(meta.provenance.exported ?? overview.generated)],
+    ["Population (model)", compact(d.population)],
+    [`Measles vaccination, ${d.coverage_year}`, d.coverage.map((c, i) => `${dose(i)} ${Math.round(100 * c)}%`).join(" · ")],
+    ["Model runs", `${data.runs} per scenario`],
+    ["Horizon", `${data.years} years · ${intro.replace("infections introduced", "introductions")}`],
+    ["Model data", fmtDate(meta.reconstruction?.generated ?? overview.generated)],
   ];
   $("#brief-facts").innerHTML = facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("");
 }
 
+// ------------------------------------------------------------------ 1. measles: situation, key figures, messages
+function renderSituation() {
+  const { data, B } = state;
+  const M = B.M, d = M.d, r = d.now.reff, s = d.now.susc, pA = M.pA;
+  $("#brief-situation").innerHTML = `<span class="brief-pill brief-pill-${M.kind}">${esc(kindLabel(M))}</span> ${situation(M, data.name)}`;
+  const tiles = [
+    {
+      label: "Reproduction number (R) today", value: dash(r, r2), ci: `middle run ${r2(r.med)}`,
+      sub: pA <= 0 ? "below 1 in every run: introductions fade out for now" : pA >= 1 ? "above 1 in every run: an outbreak can already grow" : `above 1 in ${share(pA)} of runs, where an outbreak can already grow`,
+    },
+    {
+      label: "People who can still be infected", value: `${pctPeople(s.lo).replace("%", "")}–${pctPeople(s.hi)}`, ci: `middle run ${pctPeople(s.med)}`,
+      sub: "not vaccinated, or vaccinated but not protected, and never infected",
+    },
+  ];
+  $("#brief-tiles").innerHTML = tiles.map((t) => `<div class="tile"><dt>${esc(t.label)}</dt><dd class="tile-value">${esc(t.value)}</dd><dd class="tile-ci">${esc(t.ci)}</dd><dd class="tile-sub">${esc(t.sub)}</dd></div>`).join("");
+
+  // chance of a large outbreak within 1, 2 and 5 years, by scenario: a small table with a bar in each cell
+  const ys = MARK_YEARS(M.horizon);
+  const key = (k) => (SCENARIO[k].dash ? `<i class="key key-dash" style="border-top-color:var(${SCENARIO[k].color})" aria-hidden="true"></i>` : `<i class="key" style="background:var(${SCENARIO[k].color})" aria-hidden="true"></i>`);
+  $("#brief-chance").innerHTML = `
+    <p class="tile-label" id="brief-chance-title">Chance of a large measles outbreak</p>
+    <table class="chance" aria-labelledby="brief-chance-title brief-chance-def">
+      <thead><tr><th scope="col">Routine immunisation</th>${ys.map((y, i) => `<th scope="col" class="num">${i === 0 ? "within " : ""}${y} year${y === 1 ? "" : "s"}</th>`).join("")}</tr></thead>
+      <tbody>${SC.map((k) => `<tr><th scope="row">${key(k)}${SC_LABEL[k]}</th>${ys.map((y) => {
+    const p = d.scenarios[k].p100.byYear[y - 1];
+    return `<td class="num"><span class="chance-v">${share(p)}</span><span class="chance-bar" aria-hidden="true"><i style="width:${(100 * p).toFixed(1)}%;background:var(${SCENARIO[k].color})"></i></span></td>`;
+  }).join("")}</tr>`).join("")}</tbody>
+    </table>
+    <p class="tile-sub" id="brief-chance-def">Share of ${data.runs} model runs that have had more than 1 in 100 people (${compact(0.01 * d.population, 2)} here) infected within 12 months.</p>`;
+}
+
 function renderMessages() {
-  $("#brief-messages").innerHTML = keyMessages(state.D, state.data.name).map((m) => `<li>${m}</li>`).join("");
+  $("#brief-messages").innerHTML = measlesMessages(state.B.M).map((m) => `<li>${m}</li>`).join("");
 }
 
-function renderCards() {
-  const { D, data } = state;
-  $("#brief-cards").innerHTML = D.map((x) => {
-    const outbreak = x.reffNow > 1;
-    const u5rel = x.u5stop.med / x.u5keep.med - 1;
-    const half = x.halfSaves;
-    const halfLine = half.med > 0
-      ? `${compact(half.med)} <span class="dz-unit">averted vs stopping</span>`
-      : `No clear saving`;
-    const halfSub = [
-      x.halfShare != null && x.extra.lo > 0 && x.halfShare >= 0 && x.halfShare <= 1.05 ? `about ${pct(Math.min(1, x.halfShare))} of the extra` : null,
-      `95% interval ${range(half)}`,
-    ].filter(Boolean).join(" · ");
-    return `
-    <article class="dz-card" aria-labelledby="card-${x.id}">
-      <header class="dz-head"><span class="disease-dot" style="background:var(${x.color})"></span><h3 id="card-${x.id}">${esc(x.label)}</h3><span class="dz-r0">R0 ${x.R0}</span></header>
-      <dl class="dz-row">
-        <dt>Outbreak potential now</dt>
-        <dd class="dz-value">${outbreak ? "Yes" : "Not at present"} <span class="dz-unit">· Reff ${nice(x.reffNow, 1)}</span></dd>
-        <dd class="dz-sub">${pct(x.effSusc)} effectively susceptible; outbreak threshold (1/R0) ${pct(x.threshold, 1)}</dd>
-      </dl>
-      <dl class="dz-row dz-key">
-        <dt>Extra infections over five years if routine immunisation stops</dt>
-        <dd class="dz-value dz-big">${x.extra.med > 0 ? signed(x.extra.med) : compact(x.extra.med)}</dd>
-        <dd class="dz-sub">95% interval ${range(x.extra)} · <strong>${nice(x.extra100k.med)}</strong> per 100,000</dd>
-      </dl>
-      <dl class="dz-row">
-        <dt>Infections in children under five</dt>
-        <dd class="dz-value">${compact(x.u5keep.med)} <span class="dz-arrow" aria-hidden="true">→</span><span class="visually-hidden"> to </span> ${compact(x.u5stop.med)}</dd>
-        <dd class="dz-sub">maintained → stopped (${u5rel >= 0 ? "+" : "−"}${pct(Math.abs(u5rel))})</dd>
-      </dl>
-      <dl class="dz-row">
-        <dt>Keeping routine immunisation at half its level</dt>
-        <dd class="dz-value">${halfLine}</dd>
-        <dd class="dz-sub">${halfSub}</dd>
-      </dl>
-      <dl class="dz-row">
-        <dt>Rank among the ${x.nSettings} settings</dt>
-        <dd class="dz-value">${ordinal(x.rank)} <span class="dz-unit">of ${x.nSettings}</span></dd>
-        <dd class="dz-sub">by extra infections per 100,000 if routine immunisation stops</dd>
-      </dl>
-      <p class="dz-link no-print"><a href="explore.html?c=${data.iso}&amp;d=${x.id}">Open ${esc(lc(x.label))} in the scenario explorer<span aria-hidden="true"> →</span></a></p>
-    </article>`;
-  }).join("");
-}
-
-// ------------------------------------------------------------------ 3. ranking strip
-function renderRank() {
-  const { D, data, overview } = state;
-  const el = $("#fig-rank-chart");
-  const max = Math.max(...overview.rows.map((r) => r.extraStopPer100k.med), ...D.map((x) => x.extra100k.hi));
+// ------------------------------------------------------------------ 2. how soon: chance of an outbreak, R, weekly infections
+function drawOut() {
+  const { data, B } = state;
+  const S = B.M.S, H = data.years;
+  const el = $("#fig-out-chart");
+  const order = ["keep", "stop", "half"]; // the dashed line last, so that it shows where lines coincide
   const spec = {
-    rows: D.map((x) => ({
-      id: x.id,
-      label: x.label,
-      color: x.color,
-      points: x.ranked.map((r, i) => ({ iso: r.iso, name: r.name, v: r.extraStopPer100k.med, rank: i + 1 })).filter((p) => p.iso !== data.iso),
-      sel: { iso: data.iso, name: data.name, v: x.extra100k.med, lo: x.extra100k.lo, hi: x.extra100k.hi, rank: x.rank, label: `${data.name} · ${ordinal(x.rank)} of ${x.nSettings}` },
-    })),
-    x: { max, format: axisNum },
-    tooltip: (row, p) => tipHTML(p.name, [
-      { label: `${row.label}, extra per 100,000`, color: row.color, value: nice(p.v) },
-      { label: "Rank", color: "--text-muted", value: `${ordinal(p.rank)} of ${D[0].nSettings}` },
-    ]),
+    series: order.map((k) => ({ name: k, label: SC_LABEL[k], color: SCENARIO[k].color, dash: SCENARIO[k].dash, width: k === "keep" ? 2 : 2.5, points: S[k].p100.monthly.map((p, m) => ({ x: m / 12, y: 100 * p })) })),
+    x: { start: 0, end: H, count: H, format: yearsTick },
+    y: { start: 0, end: 100, count: 5, format: (v) => `${Math.round(v)}%` },
+    leftMargin: 46,
+    tooltip: (p) => {
+      const m = Math.min(S.keep.p100.monthly.length - 1, Math.max(0, Math.round(p.x * 12)));
+      return tipHTML(`By month ${m}`, SC.map((k) => ({ label: SC_LABEL[k], color: SCENARIO[k].color, value: `${share(S[k].p100.monthly[m])} of runs` })));
+    },
   };
-  register(el, () => rankStrip(el, spec), true);
-  $("#fig-rank-legend").innerHTML = `<li><i class="key key-sel" aria-hidden="true"></i>${esc(data.name)}, with 95% interval</li><li><i class="key key-ring" aria-hidden="true"></i>Other settings</li>`;
-  const names = [...new Map(overview.rows.map((r) => [r.iso, r.name]))].sort((a, b) => a[1].localeCompare(b[1]));
-  renderTable($("#fig-rank-table"), {
-    caption: "Extra infections per 100,000 over five years if routine immunisation stops (median), and rank among settings",
-    columns: [{ key: "name", label: "Setting" }, ...D.map((x) => ({ key: x.id, label: x.label }))],
-    rows: names.map(([iso, name]) => {
-      const r = { name: iso === data.iso ? `${name} (this brief)` : name };
-      D.forEach((x) => {
-        const i = x.ranked.findIndex((o) => o.iso === iso);
-        r[x.id] = i < 0 ? "–" : `${nice(x.ranked[i].extraStopPer100k.med)} (${ordinal(i + 1)})`;
-      });
-      return r;
-    }),
+  register(el, () => drawChart(el, spec));
+  const half = (k) => { const m = S[k].p100.monthly.findIndex((q) => q >= 0.5); return m < 0 ? null : m; };
+  const h = { keep: half("keep"), half: half("half"), stop: half("stop") };
+  const IF = { stop: "if routine immunisation stops", half: "if it is halved", keep: "if it is maintained" };
+  let caption;
+  if (h.stop != null && h.stop === h.half && h.stop === h.keep) {
+    caption = `Half of runs have had a large outbreak by month ${h.stop} whatever is done to routine immunisation: the three lines lie almost on top of one another.`;
+  } else {
+    const yes = ["stop", "half", "keep"].filter((k) => h[k] != null).map((k) => `by month ${h[k]} ${IF[k]}`);
+    const no = ["stop", "half", "keep"].filter((k) => h[k] == null).map((k) => IF[k]);
+    caption = (yes.length ? `Half of runs have had a large outbreak ${yes.length > 1 ? `${yes.slice(0, -1).join(", ")} and ${yes.at(-1)}` : yes[0]}` : "")
+      + (no.length ? `${yes.length ? "; fewer" : "Fewer"} than half do within ${WORDS[H] ?? H} years ${no.join(" or ")}` : "") + ".";
+  }
+  $("#fig-out-caption").textContent = caption;
+  renderTable($("#fig-out-table"), {
+    caption: "Share of model runs that have had a large outbreak (more than 1 in 100 people infected within 12 months) by each month, every third month",
+    columns: [{ key: "m", label: "Month" }, ...SC.map((k) => ({ key: k, label: SC_LABEL[k], format: share }))],
+    rows: S.keep.p100.monthly.map((_, m) => ({ m: `${m}`, keep: S.keep.p100.monthly[m], half: S.half.p100.monthly[m], stop: S.stop.p100.monthly[m] })).filter((_, m) => m % 3 === 0),
   });
 }
 
-// ------------------------------------------------------------------ 4. weekly infections, yearly contrasts
-function renderWeekly() {
-  const { D } = state;
-  const log = !state.linear;
-  const xw = (w) => (7 * (w + 1)) / 365;
-  const maxOf = (x) => Math.max(...SC.map((s) => Math.max(...x.d.scenarios[s].inc.hi)));
-  const shared = Math.max(...D.map(maxOf));
-  $("#fig-weekly-scale").textContent = log
-    ? "The y-axis is logarithmic (each gridline is ten times the one below) and shared across diseases, so both the first wave and later resurgences are visible."
-    : "The y-axis is linear and each disease has its own scale; the first wave dominates, so later differences are easier to see on the logarithmic scale.";
-  for (const x of D) {
-    const el = $(`#fig-weekly-${x.id}`);
-    const S = x.d.scenarios;
-    const W = S.keep.inc.med.length;
-    const fl = (v) => (log ? Math.max(1, v) : v);
-    const top = log ? shared * 1.4 : maxOf(x) * 1.05;
-    const spec = {
-      series: SC.map((s) => ({ name: s, label: SC_LABEL[s], color: SCENARIO[s].color, dash: SCENARIO[s].dash, points: S[s].inc.med.map((v, w) => ({ x: xw(w), y: fl(v) })) })),
-      bands: SC.map((s) => ({ color: SCENARIO[s].ribbon, opacity: 1, points: S[s].inc.med.map((_, w) => ({ x: xw(w), lo: fl(S[s].inc.lo[w]), hi: fl(S[s].inc.hi[w]) })) })),
-      x: { start: 0, end: xw(W - 1), format: yearsTick, count: 5 },
-      y: log
-        ? { start: 1, end: top, count: 6, format: (v) => { const l = Math.log10(v); return Math.abs(l - Math.round(l)) < 1e-6 ? axisNum(v) : ""; } }
-        : { start: 0, end: top, count: 4, format: axisNum },
-      log,
-      leftMargin: 46,
-      tooltip: (p) => {
-        const w = Math.min(W - 1, Math.max(0, Math.round((p.x * 365) / 7) - 1));
-        return tipHTML(`${x.label} · week ${w + 1} (year ${Math.floor((w * 7) / 365) + 1})`,
-          SC.map((s) => ({ label: SC_LABEL[s], color: SCENARIO[s].color, value: compact(S[s].inc.med[w]) })));
-      },
-    };
-    register(el, () => drawChart(el, spec));
-  }
-  const weeks = Array.from({ length: Math.ceil(D[0].d.scenarios.keep.inc.med.length / 4) }, (_, k) => 4 * k);
-  renderTable($("#fig-weekly-table"), {
-    caption: "New infections per week (median across runs), every fourth week. Intervals are in the CSV download.",
-    columns: [{ key: "week", label: "Week" }, ...D.flatMap((x) => SC.map((s) => ({ key: `${x.id}_${s}`, label: `${x.label}, ${lc(SC_LABEL[s])}`, format: (v) => compact(v) })))],
-    rows: weeks.map((w) => {
-      const r = { week: `${w + 1}` };
-      D.forEach((x) => SC.forEach((s) => (r[`${x.id}_${s}`] = x.d.scenarios[s].inc.med[w])));
-      return r;
-    }),
+function drawReff() {
+  const { data, B } = state;
+  const S = B.M.S, H = data.years;
+  const el = $("#fig-reff-chart");
+  const xt = (i) => (28 * i) / YEAR;
+  const two = ["keep", "stop"];
+  const top = Math.max(1.3, ...two.flatMap((k) => S[k].reff.hi)) * 1.08;
+  const n = S.keep.reff.med.length;
+  const spec = {
+    series: two.map((k) => ({ name: k, label: SC_LABEL[k], color: SCENARIO[k].color, width: k === "keep" ? 2 : 2.5, points: S[k].reff.med.map((v, i) => ({ x: xt(i), y: v })) })),
+    bands: two.map((k) => ({ color: SCENARIO[k].color, opacity: k === "keep" ? 0.1 : 0.14, points: S[k].reff.med.map((_, i) => ({ x: xt(i), lo: S[k].reff.lo[i], hi: S[k].reff.hi[i] })) })),
+    hlines: [{ y: 1 }],
+    x: { start: 0, end: H, count: H, format: yearsTick },
+    y: { start: 0, end: top, count: 4, format: (v) => nice(v, 1) },
+    leftMargin: 46,
+    tooltip: (p) => {
+      const i = Math.min(n - 1, Math.max(0, Math.round((p.x * YEAR) / 28)));
+      return tipHTML(`Month ${Math.round((28 * i) / (YEAR / 12))}`, two.map((k) => ({ label: SC_LABEL[k], color: SCENARIO[k].color, value: `${r2(S[k].reff.med[i])} (${r2(S[k].reff.lo[i])}–${r2(S[k].reff.hi[i])})` })));
+    },
+  };
+  register(el, () => drawChart(el, spec));
+  const cross = (k) => {
+    const a = S[k].reff.med;
+    if (a[0] > 1) return "is above 1 from the start";
+    const i = a.findIndex((v) => v > 1);
+    return i < 0 ? `stays below 1 for all ${WORDS[H] ?? H} years` : `passes 1 after about ${Math.max(1, Math.round((28 * i) / (YEAR / 12)))} months`;
+  };
+  const cs = cross("stop"), ck = cross("keep");
+  $("#fig-reff-caption").textContent = cs === ck
+    ? `The middle of the runs ${cs} whether routine immunisation stops or is maintained.`
+    : `If routine immunisation stops, the middle of the runs ${cs}; if it is maintained, it ${ck}.`;
+  const idx = Array.from({ length: n }, (_, i) => i).filter((i) => i % 3 === 0);
+  renderTable($("#fig-reff-table"), {
+    caption: "Reproduction number: middle of the runs (95% of runs), every 12 weeks",
+    columns: [{ key: "m", label: "Month" }, ...two.map((k) => ({ key: k, label: SC_LABEL[k] }))],
+    rows: idx.map((i) => ({ m: `${Math.round((28 * i) / (YEAR / 12))}`, ...Object.fromEntries(two.map((k) => [k, `${r2(S[k].reff.med[i])} (${r2(S[k].reff.lo[i])}–${r2(S[k].reff.hi[i])})`])) })),
   });
 }
 
-function renderYearly() {
-  const { D } = state;
-  for (const x of D) {
-    // each disease on its own scale: in some settings one disease's timing is so uncertain that a shared axis would
-    // flatten the others
-    const all = ["stop_vs_keep", "half_vs_keep"].flatMap((k) => x.d.contrasts[k].yearly.flatMap((q) => [q.lo, q.hi, q.med]));
-    const dom = niceDomain(Math.min(...all), Math.max(...all), 4);
-    const el = $(`#fig-yearly-${x.id}`);
-    const sk = x.d.contrasts.stop_vs_keep.yearly, hk = x.d.contrasts.half_vs_keep.yearly;
-    const spec = {
-      categories: sk.map((_, i) => `Year ${i + 1}`),
-      series: [
-        { name: "stop", label: "Stopped minus maintained", color: SCENARIO.stop.color, values: sk.map((q) => q.med), lo: sk.map((q) => q.lo), hi: sk.map((q) => q.hi) },
-        { name: "half", label: "Halved minus maintained", color: SCENARIO.half.color, values: hk.map((q) => q.med), lo: hk.map((q) => q.lo), hi: hk.map((q) => q.hi) },
-      ],
-      y: { ...dom, format: axisNum },
-      showLabel: (c, i, band) => band >= 40 || i % 2 === 0,
-      leftMargin: 46,
-      tooltip: (i) => tipHTML(`${x.label}, year ${i + 1}`, [
-        { label: "Stopped − maintained", color: SCENARIO.stop.color, value: `${signed(sk[i].med)} (${range(sk[i])})` },
-        { label: "Halved − maintained", color: SCENARIO.half.color, value: `${signed(hk[i].med)} (${range(hk[i])})` },
-      ]),
-    };
-    register(el, () => barChart(el, spec), true);
-  }
-  renderTable($("#fig-yearly-table"), {
-    caption: "Difference in infections in each year, paired by run: median and 95% interval",
-    columns: [
-      { key: "k", label: "Disease, year" },
-      { key: "stop", label: "Stopped − maintained", format: (v) => signed(v) },
-      { key: "stopci", label: "95% interval" },
-      { key: "half", label: "Halved − maintained", format: (v) => signed(v) },
-      { key: "halfci", label: "95% interval" },
-    ],
-    rows: D.flatMap((x) => x.d.contrasts.stop_vs_keep.yearly.map((q, i) => {
-      const h = x.d.contrasts.half_vs_keep.yearly[i];
-      return { k: `${x.label}, year ${i + 1}`, stop: q.med, stopci: range(q), half: h.med, halfci: range(h) };
-    })),
+const N_SINGLE = 8; // as the explorer draws
+function drawInc() {
+  const { data, B } = state;
+  const S = B.M.S, D = B.M.d, H = data.years, log = state.log;
+  const el = $("#fig-inc-chart");
+  const two = ["keep", "stop"];
+  const wx = (w) => ((w + 0.5) * 7) / YEAR;
+  const W = S.keep.inc.med.length;
+  const fl = (v) => (log ? Math.max(1, v) : v);
+  const single = (dark) => two.flatMap((k) => (D.sample?.[k] ?? []).slice(0, N_SINGLE).map((r, i) => ({ name: `${k}-run${i}`, color: SCENARIO[k].color, width: 1, opacity: dark ? 0.55 : 0.34, points: Array.from(r, (v, w) => ({ x: wx(w), y: fl(v) })) })));
+  const ymax = Math.max(1, ...two.flatMap((k) => S[k].inc.hi), ...two.flatMap((k) => (D.sample?.[k] ?? []).slice(0, N_SINGLE).map((r) => Math.max(...r))));
+  const area = (k, lo, hi, opacity) => ({ color: SCENARIO[k].color, opacity, points: S[k].inc.med.map((_, w) => ({ x: wx(w), lo: fl(S[k].inc[lo][w]), hi: fl(S[k].inc[hi][w]) })) });
+  const spec = {
+    series: two.map((k) => ({ name: k, label: SC_LABEL[k], color: SCENARIO[k].color, width: k === "keep" ? 2 : 2.5, points: S[k].inc.med.map((v, w) => ({ x: wx(w), y: fl(v) })) })),
+    bands: [area("keep", "lo", "hi", 0.08), area("keep", "q1", "q3", 0.12), area("stop", "lo", "hi", 0.1), area("stop", "q1", "q3", 0.16)],
+    x: { start: 0, end: H, count: H, format: yearsTick },
+    y: log
+      ? { start: 1, end: ymax * 1.5, ...decades(ymax * 1.5) }
+      : { start: 0, end: ymax * 1.05, count: 4, format: axisNum },
+    log,
+    leftMargin: 50,
+    tooltip: (p) => {
+      const w = Math.min(W - 1, Math.max(0, Math.round((p.x * YEAR) / 7 - 0.5)));
+      return tipHTML(`Week ${w + 1} (year ${Math.floor((w * 7) / YEAR) + 1})`, two.map((k) => ({ label: `${SC_LABEL[k]}, middle`, color: SCENARIO[k].color, value: `${compact(S[k].inc.med[w])} (${rng({ lo: S[k].inc.lo[w], hi: S[k].inc.hi[w] })})` })));
+    },
+  };
+  // single runs under the middle lines; a little stronger on the dark theme, where thin lines fade
+  register(el, () => drawChart(el, { ...spec, series: [...single(document.documentElement.dataset.theme === "dark"), ...spec.series] }));
+  $("#fig-inc-caption").textContent = `The highest week has between ${num(S.stop.peak.lo)} and ${num(S.stop.peak.hi)} infections if routine immunisation stops (${num(S.stop.peak.med)} in the middle run), against ${span(S.keep.peak)} if it is maintained. ${N_SINGLE} single runs are drawn for each scenario${log ? "; the vertical scale is logarithmic" : ""}.`;
+  const weeks = Array.from({ length: Math.ceil(W / 4) }, (_, k) => 4 * k);
+  renderTable($("#fig-inc-table"), {
+    caption: "New infections per week: middle of the runs and 95% of runs, every fourth week",
+    columns: [{ key: "w", label: "Week" }, ...two.flatMap((k) => [{ key: k, label: `${SC_LABEL[k]} (middle)`, format: (v) => compact(v) }, { key: `${k}r`, label: "95% of runs" }])],
+    rows: weeks.map((w) => ({ w: `${w + 1}`, ...Object.fromEntries(two.flatMap((k) => [[k, S[k].inc.med[w]], [`${k}r`, rng({ lo: S[k].inc.lo[w], hi: S[k].inc.hi[w] })]])) })),
   });
 }
 
-// ------------------------------------------------------------------ 5. immunity profile and drift
-function profileParts(r) {
-  const tot = r.s_unvacc + r.s_vacc + r.r_unvacc + r.r_vacc;
-  const susc = Math.min(r.s_unvacc + r.s_vacc, r.eff_susc * tot);
-  return { tot, susc, vacc: Math.max(0, r.s_vacc + r.s_unvacc - susc), inf: r.r_unvacc, both: r.r_vacc };
-}
-const PROFILE = [
-  { key: "susc", label: "Susceptible", color: "--imm-susceptible" },
-  { key: "vacc", label: "Protected by vaccination", color: "--imm-vaccine" },
-  { key: "inf", label: "Immune after infection", color: "--imm-infection" },
-  { key: "both", label: "Vaccinated and infected", color: "--imm-both" },
-];
-function renderProfile() {
-  const { D } = state;
-  for (const x of D) {
-    const el = $(`#fig-profile-${x.id}`);
-    const parts = x.d.profile.map(profileParts);
-    const spec = {
-      categories: AGE_GROUPS.slice(0, parts.length),
-      series: PROFILE.map((p) => ({ name: p.key, label: p.label, color: p.color, values: parts.map((o) => o[p.key]) })),
-      stacked: true,
-      percent: true,
-      y: { format: pctTick },
-      hlines: [{ y: x.threshold, label: "1/R0" }],
-      leftMargin: 40,
-      showLabel: (c, i, band) => i % (band >= 30 ? 2 : 4) === 0,
-      tooltip: (i) => tipHTML(`${x.label}, age ${AGE_GROUPS[i]}`, PROFILE.map((p) => ({ label: p.label, color: p.color, value: pct(parts[i][p.key] / parts[i].tot) }))),
-    };
-    register(el, () => barChart(el, spec), true);
-  }
+// ------------------------------------------------------------------ 3. who: immunity today and infections, by age
+function drawProfile() {
+  const { B } = state;
+  const prof = B.M.d.now.profile;
+  const el = $("#fig-profile-chart");
+  const ages = AGE_GROUPS.slice(0, prof.length);
+  const spec = {
+    categories: ages,
+    series: PROFILE.map((p) => ({ name: p.key, label: p.label, color: p.color, opacity: p.opacity, values: prof.map((r) => r[p.key]) })),
+    stacked: true,
+    percent: true,
+    y: { format: (v) => `${Math.round(v * 100)}%` },
+    x: { label: "Age group (years)" },
+    leftMargin: 42,
+    showLabel: (c, i, band) => i % (band >= 34 ? 1 : band >= 17 ? 2 : 4) === 0,
+    tooltip: (i) => tipHTML(`Age ${ages[i]}`, [...PROFILE.map((p) => ({ label: p.label, color: p.color, value: pct(prof[i][p.key], 1) })), { label: "Can still be infected", color: "--text-muted", value: pct(prof[i].eff_susc, 1) }]),
+  };
+  register(el, () => barChart(el, spec), true);
+  const worst = prof.reduce((b, r, i) => (r.eff_susc > prof[b].eff_susc ? i : b), 0);
+  const s = B.M.d.now.susc;
+  $("#fig-profile-caption").textContent = `Averaged over runs, ${pctPeople(prof[0].eff_susc)} of children under five can still be infected`
+    + (worst === 0 ? ", the largest share of any age group" : `; the largest share is in ages ${ages[worst]} (${pctPeople(prof[worst].eff_susc)})`)
+    + `. Across runs the share of all people is between ${pctPeople(s.lo)} and ${pctPeople(s.hi)}.`;
   renderTable($("#fig-profile-table"), {
-    caption: "Immune status by age group at the start (share of the age group)",
-    columns: [{ key: "k", label: "Disease, age" }, ...PROFILE.map((p) => ({ key: p.key, label: p.label, format: (v) => pct(v, 1) })), { key: "tot", label: "People", format: (v) => compact(v) }],
-    rows: D.flatMap((x) => x.d.profile.map((r, i) => {
-      const o = profileParts(r);
-      return { k: `${x.label}, ${AGE_GROUPS[i]}`, susc: o.susc / o.tot, vacc: o.vacc / o.tot, inf: o.inf / o.tot, both: o.both / o.tot, tot: o.tot };
-    })),
+    caption: "Immune status by age group today (share of the age group, averaged over the reconstructed presents)",
+    columns: [{ key: "age", label: "Ages" }, ...PROFILE.map((p) => ({ key: p.key, label: p.label, format: (v) => pct(v, 1) })), { key: "eff_susc", label: "Can still be infected", format: (v) => pct(v, 1) }, { key: "population", label: "People", format: (v) => compact(v) }],
+    rows: prof.map((r, i) => ({ age: ages[i], ...r })),
   });
 }
 
-const DRIFT = {
-  susc: {
-    title: "Effective susceptibility",
-    read: "deterministic runs with no infections introduced, so the lines show only births, ageing, waning and vaccination. Effective susceptibility is the share of the population that could be infected: unvaccinated people never infected, plus the vaccinated people the vaccine does not protect. The dashed line is the outbreak threshold, 1/R0; above it, an introduction can spread. The y-axis is shared.",
-  },
-  vacc: {
-    title: "Share of the population vaccinated",
-    read: "deterministic runs with no infections introduced. The lines show the share of the population that has been vaccinated, which falls as vaccinated cohorts age and unvaccinated children are born. The y-axis is shared.",
-  },
-};
-function renderDrift() {
-  const { D } = state;
-  const key = state.drift;
-  $("#fig-drift-measure").textContent = DRIFT[key].title;
-  $("#fig-drift-read").innerHTML = `<strong>How to read:</strong> ${DRIFT[key].read}`;
-  setLegend($("#fig-drift-legend"), [
-    { label: SC_LABEL.keep, color: SCENARIO.keep.color },
-    { label: SC_LABEL.half, color: SCENARIO.half.color, kind: "dash" },
-    { label: SC_LABEL.stop, color: SCENARIO.stop.color },
-    ...(key === "susc" ? [{ label: "Threshold 1/R0", color: "--chart-threshold", kind: "dash" }] : []),
-  ]);
-  const xt = (i) => (28 * i) / 365;
-  for (const x of D) {
-    const el = $(`#fig-drift-${x.id}`);
-    const N = x.d.nointro;
-    const n = N.keep[key].length;
-    const spec = {
-      series: SC.map((s) => ({ name: s, label: SC_LABEL[s], color: SCENARIO[s].color, dash: SCENARIO[s].dash, points: N[s][key].map((v, i) => ({ x: xt(i), y: v })) })),
-      x: { start: 0, end: Math.max(5, xt(n - 1)), format: yearsTick, count: 5 },
-      y: { start: 0, end: 1, count: 5, format: pctTick },
-      // label under the line when there is room, so it does not sit on the susceptibility lines above it
-      hlines: key === "susc" ? [{ y: x.threshold, label: `1/R0 = ${pct(x.threshold, 1)}`, dy: x.threshold > 0.15 ? 14 : -6 }] : [],
-      leftMargin: 46,
-      tooltip: (p) => {
-        const i = Math.min(n - 1, Math.max(0, Math.round((p.x * 365) / 28)));
-        return tipHTML(`${x.label} · day ${28 * i}`, SC.map((s) => ({ label: SC_LABEL[s], color: SCENARIO[s].color, value: pct(N[s][key][i], 1) })));
-      },
-    };
-    register(el, () => drawChart(el, spec));
+function drawAge() {
+  const { B } = state;
+  const S = B.M.S;
+  const el = $("#fig-age-chart");
+  const two = ["keep", "stop"];
+  const ages = AGE_GROUPS.slice(0, S.keep.byAge.length);
+  const spec = {
+    categories: ages,
+    series: two.map((k) => ({ name: k, label: SC_LABEL[k], color: SCENARIO[k].color, values: S[k].byAge.map((q) => q.med), lo: S[k].byAge.map((q) => q.lo), hi: S[k].byAge.map((q) => q.hi) })),
+    y: { format: axisNum },
+    x: { label: "Age group (years)" },
+    leftMargin: 46,
+    showLabel: (c, i, band) => i % (band >= 34 ? 1 : band >= 17 ? 2 : 4) === 0,
+    tooltip: (i) => tipHTML(`Age ${ages[i]}`, two.map((k) => ({ label: SC_LABEL[k], color: SCENARIO[k].color, value: `${compact(S[k].byAge[i].med)} (${rng(S[k].byAge[i])})` }))),
+  };
+  register(el, () => barChart(el, spec), true);
+  const top = S.stop.byAge.map((q, i) => ({ q, i })).sort((a, b) => b.q.med - a.q.med).slice(0, 2);
+  $("#fig-age-caption").textContent = `If routine immunisation stops, most infections are in ages ${top.map((t) => `${ages[t.i]} (${span(t.q)})`).join(" and ")}. `
+    + `If it is maintained, those groups have ${top.map((t) => span(S.keep.byAge[t.i])).join(" and ")}.`;
+  renderTable($("#fig-age-table"), {
+    caption: "Infections by age group: middle run (95% of runs)",
+    columns: [{ key: "age", label: "Ages" }, ...two.map((k) => ({ key: k, label: SC_LABEL[k] })), { key: "diff", label: "Stopped minus maintained, within runs" }],
+    rows: ages.map((a, i) => ({ age: a, ...Object.fromEntries(two.map((k) => [k, `${compact(S[k].byAge[i].med)} (${rng(S[k].byAge[i])})`])), diff: `${signed(B.M.C.stop_vs_keep.byAge[i].med)} (${signed(B.M.C.stop_vs_keep.byAge[i].lo)} to ${signed(B.M.C.stop_vs_keep.byAge[i].hi)})` })),
+  });
+}
+
+// ------------------------------------------------------------------ 4. how sure: what drives the range, and the data behind the start
+const GROUP_PHRASE = [
+  [/^Lower R₀/, (l) => `R₀ is lower ${l.match(/\(.*\)/)?.[0] ?? ""}`.trim()],
+  [/^Higher R₀/, (l) => `R₀ is higher ${l.match(/\(.*\)/)?.[0] ?? ""}`.trim()],
+  [/^Fewer children/, () => "fewer children were missed than coverage data say"],
+  [/^Coverage data taken/, () => "coverage data are taken at face value"],
+  [/^More children/, () => "more children were missed than coverage data say"],
+];
+const phrase = (g) => (GROUP_PHRASE.find(([re]) => re.test(g.label))?.[1](g.label) ?? lc(g.label));
+function renderSens() {
+  const { data, B } = state;
+  const G = B.sens, H = WORDS[data.years] ?? data.years;
+  // which assumption matters most: for the chance of an outbreak while maintained if it varies, otherwise for the difference
+  const kinds = ["R0", "accuracy"].map((kind) => G.filter((g) => g.kind === kind)).filter((gs) => gs.length > 1);
+  const spread = (gs, f) => Math.max(...gs.map(f)) - Math.min(...gs.map(f));
+  // the groups with the lowest and highest value; of equal highest values, the one furthest along from the lowest
+  const ends = (gs, f) => {
+    const lo = gs.reduce((a, g) => (f(g) < f(a) ? g : a)), max = Math.max(...gs.map(f));
+    const hi = gs.filter((g) => f(g) === max).sort((a, b) => Math.abs(gs.indexOf(b) - gs.indexOf(lo)) - Math.abs(gs.indexOf(a) - gs.indexOf(lo)))[0];
+    return { lo, hi };
+  };
+  let lead = "";
+  if (kinds.length) {
+    const byKeep = kinds.map((gs) => ({ gs, v: spread(gs, (g) => g.pKeep) })).sort((a, b) => b.v - a.v)[0];
+    if (byKeep.v >= 0.2) {
+      const { lo, hi } = ends(byKeep.gs, (g) => g.pKeep);
+      lead = ` Here the chance of a large outbreak while routine immunisation is maintained depends most on ${byKeep.gs[0].kind === "R0" ? "how transmissible measles is" : "how the coverage data are read"}: ${share(hi.pKeep)} of the runs in which ${phrase(hi)}, against ${share(lo.pKeep)} of those in which ${phrase(lo)}.`;
+    } else {
+      const byDiff = kinds.map((gs) => ({ gs, v: spread(gs, (g) => g.diff) })).sort((a, b) => b.v - a.v)[0];
+      const { lo, hi } = ends(byDiff.gs, (g) => g.diff);
+      lead = ` Here what stopping adds depends most on ${byDiff.gs[0].kind === "R0" ? "how transmissible measles is" : "how the coverage data are read"}: ${num(hi.diff)} more infections in the middle of the runs in which ${phrase(hi)}, against ${num(lo.diff)} in those in which ${phrase(lo)}.`;
+    }
   }
-  const idx = [0, 13, 26, 39, 52, 65].filter((i) => i < D[0].d.nointro.keep[key].length);
-  renderTable($("#fig-drift-table"), {
-    caption: `${DRIFT[key].title} with no introduction, by scenario`,
-    columns: [{ key: "t", label: "Day" }, ...D.flatMap((x) => SC.map((s) => ({ key: `${x.id}_${s}`, label: `${x.label}, ${lc(SC_LABEL[s])}`, format: (v) => pct(v, 1) })))],
-    rows: idx.map((i) => {
-      const r = { t: `${28 * i}` };
-      D.forEach((x) => SC.forEach((s) => (r[`${x.id}_${s}`] = x.d.nointro[s][key][i])));
-      return r;
-    }),
-  });
+  $("#fig-sens-intro").innerHTML = `Each run assumes a different R<sub>0</sub> and a different reading of the coverage data. Grouping the ${data.runs} runs by those assumptions shows which ones the results are sensitive to.${esc(lead)}`;
+  $("#fig-sens-table").innerHTML = `<table class="mx-table sens-table">
+    <caption class="visually-hidden">Measles results by what each run assumed: share of runs with a large outbreak within ${H} years, when it arrives if routine immunisation stops, and infections in the middle run, stopped against maintained</caption>
+    <thead>
+      <tr><th scope="col" rowspan="2">Runs in which</th><th scope="col" rowspan="2" class="num">Runs</th><th scope="colgroup" colspan="2" class="num grp">Large outbreak within ${H} years</th><th scope="col" rowspan="2" class="num">Arrives, if stopped</th><th scope="colgroup" colspan="3" class="num grp">Infections over ${H} years, middle run</th></tr>
+      <tr><th scope="col" class="num">Stopped</th><th scope="col" class="num">Maintained</th><th scope="col" class="num">Stopped</th><th scope="col" class="num">Maintained</th><th scope="col" class="num">Difference</th></tr>
+    </thead>
+    <tbody>${G.map((g) => `<tr${g.kind === "all" ? ' class="is-all"' : ""}><th scope="row">${esc(g.label)}</th><td class="num">${g.n}</td><td class="num">${share(g.pStop)}</td><td class="num">${share(g.pKeep)}</td><td class="num">${g.arrive == null ? "–" : when(g.arrive)}</td><td class="num">${compact(g.stop)}</td><td class="num">${compact(g.keep)}</td><td class="num">${signed(g.diff)}</td></tr>`).join("")}</tbody>
+  </table>`;
 }
 
-// ------------------------------------------------------------------ 6. context: coverage and reported cases
 const VACCINES = [
   { key: "MCV1", label: "MCV1", color: "--cat-1" },
   { key: "MCV2", label: "MCV2", color: "--cat-1", dash: "6 4" },
   { key: "DTPCV1", label: "DTP1", color: "--chart-ink" },
   { key: "DTPCV3", label: "DTP3", color: "--chart-ink", dash: "6 4" },
 ];
-function contextYears() {
-  const { ctx } = state;
-  const ys = [
-    ...Object.values(ctx.coverage ?? {}).flatMap((c) => c.year),
-    ...Object.values(ctx.cases ?? {}).flatMap((c) => c.year),
-  ];
-  return ys.length ? [Math.min(...ys), Math.max(...ys)] : [1980, 2023];
-}
-function renderContext() {
-  const { ctx, D } = state;
-  const [y0, y1] = contextYears();
+function drawContext() {
+  const { ctx, B, data } = state;
+  const M = B.M;
+  // ---- coverage
   const vac = VACCINES.filter((v) => ctx.coverage?.[v.key]);
+  const cyears = vac.flatMap((v) => ctx.coverage[v.key].year);
+  const cases = ctx.cases?.measles;
+  const all = [...cyears, ...(cases?.year ?? [])];
+  const [y0, y1] = all.length ? [Math.min(...all), Math.max(...all)] : [1980, 2023];
   const at = (k, yr) => { const c = ctx.coverage[k]; const i = c.year.indexOf(yr); return i < 0 ? null : c.coverage[i]; };
   const el = $("#fig-coverage-chart");
   const spec = {
@@ -441,7 +446,7 @@ function renderContext() {
       return tipHTML(`${yr}`, vac.map((v) => ({ label: v.label, color: v.color, value: at(v.key, yr) == null ? "no estimate" : `${at(v.key, yr)}%` })));
     },
   };
-  register(el, () => drawChart(el, spec));
+  register(el, () => drawChart(el, { ...spec, y: { ...spec.y, count: printing ? 2 : 5 } })); // 0, 50, 100% on the small printed chart
   const years = Array.from({ length: y1 - y0 + 1 }, (_, i) => y0 + i);
   renderTable($("#fig-coverage-table"), {
     caption: "WHO/UNICEF estimates of national immunisation coverage (%)",
@@ -449,60 +454,212 @@ function renderContext() {
     rows: years.filter((yr) => vac.some((v) => at(v.key, yr) != null)).map((yr) => Object.fromEntries([["yr", `${yr}`], ...vac.map((v) => [v.key, at(v.key, yr)])])),
   });
 
-  // reported cases: one small bar chart per disease, each on its own scale
-  const caseAt = (id, yr) => { const c = ctx.cases?.[id]; if (!c) return undefined; const i = c.year.indexOf(yr); return i < 0 ? undefined : c.cases[i]; };
-  for (const x of D) {
-    const cel = $(`#fig-cases-${x.id}`);
-    const vals = years.map((yr) => caseAt(x.id, yr) ?? null);
-    const reported = vals.filter((v) => v != null);
-    const cspec = {
-      categories: years.map(String),
-      series: [{ name: x.id, label: x.label, color: x.color, values: vals }],
-      showLabel: (c, i, band) => +c % (band >= 9 ? 5 : 10) === 0,
-      leftMargin: 46,
-      note: !reported.length ? "No reports in WHO data" : reported.every((v) => v === 0) ? "No cases reported" : null,
-      y: reported.some((v) => v > 0) ? { ...niceDomain(0, Math.max(...reported), 2), format: axisNum } : { lo: 0, hi: 1, ticks: [0], format: () => "0" },
-      tooltip: (i) => tipHTML(`${x.label}, ${years[i]}`, [{ label: "Reported cases", color: x.color, value: vals[i] == null ? "no report" : nice(vals[i]) }]),
-    };
-    register(cel, () => barChart(cel, cspec), true);
-  }
+  // ---- reported measles cases (WHO)
+  const caseAt = (yr) => { if (!cases) return undefined; const i = cases.year.indexOf(yr); return i < 0 ? undefined : cases.cases[i]; };
+  const cel = $("#fig-cases-chart");
+  const vals = years.map((yr) => caseAt(yr) ?? null);
+  const reported = vals.filter((v) => v != null);
+  const cspec = {
+    categories: years.map(String),
+    series: [{ name: "measles", label: "Reported measles cases", color: "--cat-1", values: vals }],
+    showLabel: (c, i, band) => +c % (band >= 9 ? 5 : 10) === 0,
+    leftMargin: 46,
+    note: !reported.length ? "No reports in WHO data" : reported.every((v) => v === 0) ? "No cases reported" : null,
+    y: reported.some((v) => v > 0) ? { ...niceDomain(0, Math.max(...reported), 2), format: axisNum } : { lo: 0, hi: 1, ticks: [0], format: () => "0" },
+    tooltip: (i) => tipHTML(`${years[i]}`, [{ label: "Reported measles cases", color: "--cat-1", value: vals[i] == null ? "no report" : nice(vals[i]) }]),
+  };
+  register(cel, () => barChart(cel, cspec), true);
   renderTable($("#fig-cases-table"), {
-    caption: "Cases reported to WHO per year (– means no report)",
-    columns: [{ key: "yr", label: "Year" }, ...D.map((x) => ({ key: x.id, label: x.label, format: (v) => (v == null ? "–" : nice(v)) }))],
-    rows: years.filter((yr) => D.some((x) => caseAt(x.id, yr) !== undefined)).map((yr) => Object.fromEntries([["yr", `${yr}`], ...D.map((x) => [x.id, caseAt(x.id, yr) ?? null])])),
+    caption: "Measles cases reported to WHO per year (– means no report)",
+    columns: [{ key: "yr", label: "Year" }, { key: "n", label: "Reported cases", format: (v) => (v == null ? "–" : nice(v)) }],
+    rows: years.filter((yr) => caseAt(yr) !== undefined).map((yr) => ({ yr: `${yr}`, n: caseAt(yr) ?? null })),
+  });
+
+  // ---- modelled infections against reported cases (reconstruction), on one logarithmic axis
+  const h = M.rs?.history, hel = $("#fig-history-chart");
+  const now = M.d.now;
+  if (!h) {
+    hel.innerHTML = `<p class="chart-error">The reconstruction's history is not available for this setting.</p>`;
+    forget(hel);
+    $("#fig-history-caption").textContent = "";
+    $("#fig-history-table").innerHTML = "";
+    return;
+  }
+  const fl = (v) => Math.max(1, v);
+  const top = Math.max(10, ...h.infections_hi, ...h.reported.filter((v) => v != null));
+  const hspec = {
+    series: [{ name: "model", label: "Modelled infections", color: "--cat-1", width: 2, points: h.years.map((yr, i) => ({ x: yr, y: fl(h.infections_med[i]) })) }],
+    bands: [{ color: "--cat-1", opacity: 0.16, points: h.years.map((yr, i) => ({ x: yr, lo: fl(h.infections_lo[i]), hi: fl(h.infections_hi[i]) })) }],
+    scatter: [{ name: "reported", color: "--chart-ink", radius: 3.5, points: h.years.map((yr, i) => ({ x: yr, y: h.reported[i] })).filter((p) => p.y != null && p.y >= 1) }],
+    x: { start: h.years[0], end: h.years.at(-1), count: 5, format: (v) => (Number.isInteger(v) ? `${v}` : "") },
+    y: { start: 0.7, end: 10 ** Math.ceil(Math.log10(top)), ...decades(10 ** Math.ceil(Math.log10(top))) },
+    log: true,
+    leftMargin: 46,
+    tooltip: (p) => {
+      const i = Math.min(h.years.length - 1, Math.max(0, Math.round(p.x) - h.years[0]));
+      return tipHTML(`${h.years[i]}`, [
+        { label: "Modelled infections", color: "--cat-1", value: `${compact(h.infections_med[i])} (${compact(h.infections_lo[i])} to ${compact(h.infections_hi[i])})` },
+        { label: "Reported cases", color: "--chart-ink", value: h.reported[i] == null ? "no report" : nice(h.reported[i]) },
+      ]);
+    },
+  };
+  register(hel, () => drawChart(hel, hspec));
+  const ipy = now.infections_per_year, rep = now.reported_per_year, imp = now.implied_reporting;
+  const place = inText(data.name);
+  let cap;
+  if (!ipy) cap = "";
+  else if (rep == null) cap = `Over the last 10 years the model has ${span(ipy)} measles infections a year in ${place}; reported cases are not available for comparison.`;
+  else if (rep < 1) cap = `Over the last 10 years almost no measles cases were reported in ${place}, and the model has no measles circulating: about ${num(ipy.med)} infections a year, those it introduces.`;
+  else cap = `Over the last 10 years the model has ${span(ipy)} measles infections a year in ${place} (${num(ipy.med)} in the middle run), against ${num(rep)} reported cases a year: about ${pctSmall(imp?.med)} of infections reported (${pctSmall(imp?.lo)} to ${pctSmall(imp?.hi)}).`;
+  $("#fig-history-caption").textContent = cap;
+  renderTable($("#fig-history-table"), {
+    caption: "Measles by year: cases reported to WHO, and infections in the model's reconstruction (middle and 95% of runs)",
+    columns: [{ key: "yr", label: "Year" }, { key: "rep", label: "Reported cases", format: (v) => (v == null ? "–" : nice(v)) }, { key: "med", label: "Modelled infections (middle)", format: (v) => compact(v) }, { key: "r", label: "95% of runs" }],
+    rows: h.years.map((yr, i) => ({ yr: `${yr}`, rep: h.reported[i], med: h.infections_med[i], r: `${compact(h.infections_lo[i])} to ${compact(h.infections_hi[i])}` })),
   });
 }
 
-// ------------------------------------------------------------------ 7. methods footnote
+// ------------------------------------------------------------------ 5. this setting among the 13
+function drawAmong() {
+  const { data, B } = state;
+  const A = B.among;
+  const el = $("#fig-among-chart");
+  if (!A.me) return;
+  // R on a logarithmic scale (it is a ratio, and most settings sit between 0.5 and 1.5): ticks at 0.5, 1, 2, 4 ...
+  const rLo = Math.min(0.5, ...A.rows.map((r) => r.reff.lo * 0.95)), rHi = Math.max(2.1, ...A.rows.map((r) => r.reff.hi * 1.05));
+  const rTicks = [0.125, 0.25, 0.5, 1, 2, 4, 8, 16, 32].filter((t) => t >= rLo && t <= rHi);
+  const draw = () => {
+    const narrow = el.clientWidth < 520;
+    rowsChart(el, {
+      emphasis: true,
+      rows: A.rows.map((r) => ({ id: r.iso, label: shortName(r.iso, r.name, narrow), sel: r.sel, name: r.name, v: { reff: r.reff, p: { a: r.pKeep, b: r.pStop } }, src: r })),
+      panels: [
+        {
+          key: "reff", title: "R today", kind: "interval", color: "--cat-1", weight: 1.3,
+          x: { lo: rLo, hi: rHi, log: true, ticks: rTicks, format: (v) => `${v}` }, vline: { x: 1 },
+          tooltip: (r) => tipHTML(r.name, [{ label: "R today, middle run", color: r.sel ? "--cat-1" : "--chart-crosshair", value: r2(r.src.reff.med) }, { label: "95% of runs", color: "--text-muted", value: `${r2(r.src.reff.lo)}–${r2(r.src.reff.hi)}` }, { label: "Above 1 in", color: "--text-muted", value: `${share(r.src.pAbove)} of runs` }]),
+        },
+        {
+          key: "p", title: narrow ? "Within 2 years" : "Large outbreak within 2 years", kind: "pair", pairColors: ["--sc-baseline", "--sc-disruption"], weight: 1,
+          x: { lo: 0, hi: 1, ticks: narrow ? [0, 1] : [0, 0.5, 1], format: (v) => `${Math.round(100 * v)}%` },
+          tooltip: (r) => tipHTML(`${r.name}: large outbreak within 2 years`, [{ label: "Maintained", color: "--sc-baseline", value: `${share(r.src.pKeep)} of runs` }, { label: "Stopped", color: "--sc-disruption", value: `${share(r.src.pStop)} of runs` }]),
+        },
+      ],
+    });
+  };
+  register(el, draw, true);
+  $("#fig-among-legend").innerHTML = keyHTML("key-dot", "background:var(--cat-1)", `${data.name}: R today`)
+    + keyHTML("key-dot", "background:var(--chart-crosshair)", "Other settings")
+    + keyHTML("key-dash", "border-top-color:var(--chart-threshold)", "R = 1")
+    + keyHTML("key-dot", "background:var(--sc-baseline)", "Outbreak within 2 years: maintained")
+    + keyHTML("key-dot", "background:var(--sc-disruption)", "stopped");
+  const place = inText(data.name), me = A.me;
+  const Place = place[0].toUpperCase() + place.slice(1);
+  const chance = me.pStop >= 1 && A.tied > 0
+    ? `${Place} is one of ${A.tied + 1} settings where the model has a large measles outbreak within two years in every run if routine immunisation stops`
+    : `${Place} ranks ${A.tied > 0 ? "joint " : ""}${ordinal(A.rank)} of the ${A.n} settings on the chance of a large measles outbreak within two years if routine immunisation stops (${freqRuns(me.pStop)}; 1st is the most likely)`;
+  $("#fig-among-caption").textContent = `${chance}. If it is maintained the chance is ${n100(me.pKeep)} in 100. On R today (${r2(me.reff.lo)} to ${r2(me.reff.hi)}) it is ${ordinal(A.rankR)} of ${A.n}.`;
+  renderTable($("#fig-among-table"), {
+    caption: `Measles in the ${A.n} settings: R today (middle run and 95% of runs) and the share of runs with a large outbreak within two years`,
+    columns: [{ key: "name", label: "Setting" }, { key: "r", label: "R today" }, { key: "above", label: "R above 1 in", format: share }, { key: "stop", label: "Outbreak within 2 years, stopped", format: share }, { key: "keep", label: "Maintained", format: share }],
+    rows: A.rows.map((r) => ({ name: r.sel ? `${r.name} (this brief)` : r.name, r: `${r2(r.reff.med)} (${r2(r.reff.lo)}–${r2(r.reff.hi)})`, above: r.pAbove, stop: r.pStop, keep: r.pKeep })),
+  });
+}
+
+// ------------------------------------------------------------------ 6. diphtheria and pertussis (experimental)
+function renderExperimental() {
+  const { data, B, recon } = state;
+  const H = WORDS[data.years] ?? data.years;
+  const host = $("#brief-exp");
+  for (const el of charts.keys()) if (host.contains(el)) forget(el); // the previous country's charts go with their elements
+  host.innerHTML = B.exp.map((x) => {
+    const r = x.reff, d = x.u5diff;
+    const circ = recon?.settings?.[`${data.iso}_${x.id}`]?.circulating_now;
+    const rNote = circ && r.lo > 0.9 && r.hi < 1.1 ? "close to 1, as for any infection that circulates all the time" : x.pA <= 0 ? "below 1 in every run" : x.pA >= 1 ? "above 1 in every run" : `above 1 in ${share(x.pA)} of runs`;
+    const more = d.lo >= -0.5 ? `${span(d)} more` : span(d);
+    return `
+    <article class="card exp-card" aria-labelledby="exp-${x.id}-t">
+      <header class="card-header"><span class="disease-dot" style="background:var(${x.color})" aria-hidden="true"></span><h3 class="card-title" id="exp-${x.id}-t">${esc(x.label)}</h3><span class="brief-tag brief-tag-exp">Experimental</span></header>
+      <div class="card-body">
+        <dl class="exp-facts">
+          <div><dt>R today</dt><dd><span class="exp-v">${dash(r, r2)}</span> <span class="exp-note">middle run ${r2(r.med)}; ${esc(rNote)}</span></dd></div>
+          <div><dt id="exp-${x.id}-u5">Infections in children under five over ${H} years</dt>
+            <dd><div class="chart chart-exp" id="exp-${x.id}-chart" role="img" aria-labelledby="exp-${x.id}-u5 exp-${x.id}-u5v"></div>
+              <span class="exp-note" id="exp-${x.id}-u5v">Maintained <b>${esc(span(x.u5keep))}</b>; stopped <b>${esc(span(x.u5stop))}</b> (95% of runs)</span></dd></div>
+          <div><dt>What stopping adds in under-fives</dt><dd><span class="exp-v">${esc(more)}</span> <span class="exp-note">${esc(num(d.med))} in the middle run; more in ${esc(freqRuns(x.pMoreU5))}</span></dd></div>
+        </dl>
+        <p class="exp-why"><strong>Why experimental.</strong> ${esc(x.why)}</p>
+        <p class="exp-link no-print"><a href="explore.html?c=${data.iso}&amp;d=${x.id}">Open ${esc(lc(x.label))} in the scenario explorer<span aria-hidden="true"> →</span></a></p>
+      </div>
+    </article>`;
+  }).join("");
+  for (const x of B.exp) {
+    const el = $(`#exp-${x.id}-chart`);
+    const dom = niceDomain(0, Math.max(x.u5keep.hi, x.u5stop.hi, 1), 3);
+    const spec = {
+      rows: [
+        { id: "keep", label: SC_LABEL.keep, color: SCENARIO.keep.color, v: { u5: x.u5keep } },
+        { id: "stop", label: SC_LABEL.stop, color: SCENARIO.stop.color, v: { u5: x.u5stop } },
+      ],
+      panels: [{
+        key: "u5", kind: "interval", x: { lo: 0, hi: dom.hi, ticks: dom.ticks, format: axisNum },
+        tooltip: (r) => tipHTML(`${x.label}, under-fives, ${lc(r.label)}`, [{ label: "Middle run", color: r.color, value: compact(r.v.u5.med) }, { label: "Half of runs", color: "--text-muted", value: rng({ lo: r.v.u5.q1, hi: r.v.u5.q3 }) }, { label: "95% of runs", color: "--text-muted", value: rng(r.v.u5) }]),
+      }],
+      labelWidth: 84,
+    };
+    register(el, () => rowsChart(el, spec), true);
+  }
+  renderTable($("#brief-exp-table"), {
+    caption: `Diphtheria and pertussis (experimental): R today, and infections in children under five over ${H} years (middle run and 95% of runs)`,
+    columns: [{ key: "label", label: "Disease" }, { key: "r", label: "R today" }, { key: "keep", label: "Under-fives, maintained" }, { key: "stop", label: "Under-fives, stopped" }, { key: "diff", label: "Stopped minus maintained, within runs" }, { key: "more", label: "More in", format: (v) => `${share(v)} of runs` }],
+    rows: B.exp.map((x) => ({ label: x.label, r: `${r2(x.reff.med)} (${r2(x.reff.lo)}–${r2(x.reff.hi)})`, keep: `${compact(x.u5keep.med)} (${rng(x.u5keep)})`, stop: `${compact(x.u5stop.med)} (${rng(x.u5stop)})`, diff: `${signed(x.u5diff.med)} (${signed(x.u5diff.lo)} to ${signed(x.u5diff.hi)})`, more: x.pMoreU5 })),
+  });
+}
+
+// ------------------------------------------------------------------ plan for your own population; methods and limits
+function renderPlan() {
+  const { data } = state;
+  const href = `explore.html?c=${data.iso}&d=measles&pop=100000`;
+  $("#brief-plan-text").innerHTML = `A national run is not a local forecast. Outbreaks start in the districts, towns and camps where immunity is lowest, and a population of 100,000 behaves differently from one of ${esc(compact(state.B.M.d.population, 2))}. `
+    + `In the scenario explorer you can set the size of a region, district or camp in ${esc(inText(data.name))}, add a local immunity gap (children counted as vaccinated nationally who were in fact missed), run a catch-up campaign, and print the result as a brief like this one.`;
+  $("#brief-plan-link").href = href;
+  $("#brief-plan-url").textContent = new URL(href, location.href).href;
+}
+
 function renderMethods() {
-  const { data, meta, D } = state;
-  const p = meta.provenance;
-  const r0 = D.map((x) => `${lc(x.label)} ${x.R0}`).join(", ");
+  const { data, meta, overview, B } = state;
+  const p = meta.provenance, d = B.M.d;
+  const H = WORDS[data.years] ?? data.years;
+  const acc = meta.reconstruction?.accuracy ?? [0.5, 2];
+  const uk = overview.rows.find((r) => r.iso === "GBR" && r.disease === "measles")?.reff;
   const items = [
-    `<strong>Model.</strong> PREVAIL ${esc(p.prevail_version)} (${esc(String(p.prevail_sha).slice(0, 7))}), the Jameel Institute's stochastic, age-structured transmission model, run as JavaScript compiled from its odin2 code. Starting immunity by age is reconstructed from UN population estimates (WPP), WHO/UNICEF coverage and WHO reported cases.`,
-    `<strong>Scenarios.</strong> Routine immunisation maintained at pre-crisis levels, run at half that level, or stopped, for ${data.years} years from the start. Only routine immunisation differs; there are no catch-up campaigns.`,
-    `<strong>Introductions and R0.</strong> ${data.introduced.map((i) => i.n).join(", ")} infections introduced on day ${data.introduced.map((i) => i.day).join(", ")} in every scenario; R0 ${r0} (the planner's defaults).`,
-    `<strong>Uncertainty.</strong> ${data.runs} stochastic runs per scenario on common random numbers. Medians and 95% intervals are the 50th, 2.5th and 97.5th percentiles across runs. Differences between scenarios are taken within each run and then summarised, so they are not differences of medians. Intervals show chance variation only, not uncertainty in parameters or starting immunity.`,
-    `<strong>Outbreak potential.</strong> “Yes” when the effective reproduction number (Reff) is above 1 at the start; Reff accounts for who is susceptible and who mixes with whom. Effective susceptibility is compared with the simpler threshold 1/R0.`,
-    `<strong>Infections, not cases.</strong> Counts are model infections, including reinfections after immunity wanes (pertussis totals can exceed the population). No reporting rate is applied and deaths are not modelled.`,
-    `<strong>More.</strong> <a href="methods.html">Methods and limitations</a>; other R0 values, introductions and campaigns in the <a href="explore.html?c=${data.iso}">scenario explorer</a>.`,
+    `<strong>Model.</strong> PREVAIL ${esc(p.prevail_version)}, the Jameel Institute's stochastic, age-structured transmission model. Starting immunity is rebuilt from 1950 to today from WHO/UNICEF coverage and WHO reported cases, taking a disease to have circulated in years with 2 or more reported cases per million people.`,
+    `<strong>Scenarios.</strong> Routine immunisation maintained at the latest reported coverage (${d.coverage_year}), halved, or stopped for ${H} years; ${data.introduced[0]?.n ?? 10} infections introduced each year; no campaigns (those are in the scenario explorer). A large outbreak is more than 1 in 100 people infected within 12 months.`,
+    `<strong>Uncertainty.</strong> ${data.runs} runs of each scenario. Each starts from one plausible present: an R<sub>0</sub> (measles ${Math.min(...d.R0.values)} to ${Math.max(...d.R0.values)}), a reading of the coverage data (the odds of a child being vaccinated ${Math.min(...acc)} to ${Math.max(...acc)} times what the data imply) and, by chance, a point in the epidemic cycle. Scenarios share these run for run, so differences are taken within runs. Ranges hold the middle 95% of runs.`,
+    `<strong>Benchmark.</strong> ${uk ? `For measles in the United Kingdom the reconstruction gives an R of ${r2(uk.lo)} to ${r2(uk.hi)}; the UK Health Security Agency's 2023 risk assessment has R between 0.45 and 0.90 across England, and close to or above 1 in London. The two overlap; the reconstruction's middle run is a little higher.` : "Measles has been compared with one independent estimate, the UK Health Security Agency's 2023 risk assessment for England."} That is the only check: there is no calibration to serosurveys or to other observed outbreaks. Diphtheria and pertussis are not benchmarked.`,
+    `<strong>Limits.</strong> One well-mixed national population: real outbreaks start in pockets of low immunity, so they can be smaller and more local than a national run, and arrive sooner in those pockets. Counts are model infections, not reported cases, and deaths are not modelled. Projections hold births, deaths and the age structure fixed and have no migration. Infection never quite dies out in the model, because fractions of a person stay infectious. Vaccine parameters are PREVAIL's.`,
+    `<strong>More.</strong> <a href="methods.html">Methods and limitations</a>; other assumptions, populations and campaigns in the <a href="explore.html?c=${data.iso}">scenario explorer</a>.`,
   ];
   $("#brief-methods").innerHTML = items.map((s) => `<li>${s}</li>`).join("");
   const url = `${location.origin}${location.pathname}?c=${data.iso}`;
-  $("#brief-cite").innerHTML = `<strong>Suggested citation.</strong> Jameel Institute Crisis Vaccination Planner (JICVP). Country brief: ${esc(data.name)}. Jameel Institute, Imperial College London; model data ${esc(fmtDate(p.exported))}. <span class="brief-url">${esc(url)}</span>`;
+  $("#brief-cite").innerHTML = `<strong>Suggested citation.</strong> Jameel Institute Crisis Vaccination Planner (JICVP). Country brief: ${esc(data.name)} (prototype). Jameel Institute, Imperial College London; model data ${esc(fmtDate(meta.reconstruction?.generated ?? overview.generated))}. <span class="brief-url">${esc(url)}</span>`;
 }
 
 // ------------------------------------------------------------------ load and render
 function renderAll() {
   renderHeader();
+  renderSituation();
   renderMessages();
-  renderCards();
-  renderRank();
-  renderWeekly();
-  renderYearly();
-  renderProfile();
-  renderDrift();
-  renderContext();
+  drawOut();
+  drawReff();
+  drawInc();
+  drawProfile();
+  drawAge();
+  renderSens();
+  drawContext();
+  drawAmong();
+  renderExperimental();
+  renderPlan();
   renderMethods();
 }
 
@@ -516,7 +673,10 @@ async function load(iso) {
   try {
     const [data, ctx] = await Promise.all([loadCountry(iso), loadContext(iso)]);
     if (seq !== state.seq) return;
-    Object.assign(state, { iso, data, ctx, D: deriveBrief(state.meta, state.overview, data) });
+    if (!data.diseases?.measles) throw new Error("no measles results for this setting");
+    const M = deriveMeasles(data, state.recon);
+    const B = { M, sens: sensitivity(M.d, data.years), among: among(state.overview, iso), exp: experimental(state.meta, data, state.overview) };
+    Object.assign(state, { iso, data, ctx, B });
     writeParams({ c: iso }, { c: DEFAULT });
     renderAll();
     window.__briefReady = true;
@@ -533,27 +693,26 @@ async function load(iso) {
 
 async function main() {
   try {
-    const [meta, overview] = await Promise.all([loadMeta(), loadOverview()]);
-    state.meta = meta;
-    state.overview = overview;
+    const [meta, overview, recon] = await Promise.all([loadMeta(), loadOverview(), getJSON("data/reconstruction.json")]);
+    Object.assign(state, { meta, overview, recon });
     const want = (readParams().get("c") ?? "").toUpperCase();
     const iso = meta.countries.some((c) => c.iso === want) ? want : DEFAULT;
     const sel = $("#brief-country-select");
     sel.innerHTML = countryOptions(meta, iso);
     sel.addEventListener("change", () => load(sel.value));
     $("#brief-toolbar").addEventListener("submit", (e) => e.preventDefault());
-    buildPanels(meta);
-    $("#fig-weekly-linear").addEventListener("change", (e) => { state.linear = e.target.checked; if (state.D) renderWeekly(); });
-    $$('input[name="drift"]').forEach((r) => r.addEventListener("change", () => { state.drift = r.value; if (state.D) renderDrift(); }));
+    buildStatic();
+    $("#fig-inc-log").addEventListener("change", (e) => { state.log = e.target.checked; if (state.B) drawInc(); });
     $("#brief-print").addEventListener("click", () => { enterPrint(); window.print(); });
     $("#brief-csv").addEventListener("click", () => {
-      if (!state.D) return;
-      const { data, D, ctx } = state;
-      const p = meta.provenance;
-      downloadCSV(`jicvp-brief-${data.iso.toLowerCase()}-${p.exported ?? overview.generated}.csv`, CSV_HEADER, briefRows(data, D, ctx),
-        `JICVP country brief data: ${data.name} (${data.iso}). PREVAIL ${p.prevail_version} (${String(p.prevail_sha).slice(0, 7)}), model data ${p.exported}. `
-        + `${data.years} years; ${data.introduced.map((i) => i.n).join(",")} infections introduced on day ${data.introduced.map((i) => i.day).join(",")}; ${data.runs} stochastic runs per scenario on common random numbers. `
-        + "Infections include reinfections and are not reported cases. median, lower_95 and upper_95 are the 50th, 2.5th and 97.5th percentiles across runs; contrasts are paired per-run differences.");
+      if (!state.B) return;
+      const { data, ctx, B } = state;
+      const p = meta.provenance, date = meta.reconstruction?.generated ?? overview.generated;
+      downloadCSV(`jicvp-brief-${data.iso.toLowerCase()}-${date}.csv`, CSV_HEADER, briefRows(data, recon, ctx, B),
+        `JICVP country brief data (prototype; planning scenarios, not forecasts): ${data.name} (${data.iso}). PREVAIL ${p.prevail_version} (${String(p.prevail_sha).slice(0, 7)}), model data ${date}. `
+        + `${data.years} years; ${data.introduced.map((i) => i.n).join(",")} infections introduced on day ${data.introduced.map((i) => i.day).join(",")}; ${data.runs} runs per scenario, each from one plausible present (R0, coverage accuracy, chance), paired across scenarios. `
+        + "Scenarios: keep = routine immunisation maintained, half = halved, stop = stopped. A large outbreak is more than 1% of people infected within 12 months. Infections are model infections, not reported cases. value is the median across runs where a range is given; lower_95 and upper_95 are the 2.5% and 97.5% points, lower_50 and upper_50 the quartiles; contrasts are differences within runs. "
+        + "Measles has been compared with one benchmark (the United Kingdom); diphtheria and pertussis are experimental.");
     });
     await load(iso);
   } catch (e) {

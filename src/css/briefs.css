@@ -1,62 +1,56 @@
 /* Country briefs: a sitrep-style document card on the page canvas, with a print layout (A4, light colours). Charts are
    redrawn at print width before printing (html.brief-print, set by src/pages/briefs.js), so the rules that size the
-   document for print are scoped to that class and apply both on screen during print preparation and in print. */
+   document for print are scoped to that class and apply both on screen during print preparation and in print.
+   Components (cards, tiles, alerts, legends, tables, buttons) are the theme's and base.css's; this file is layout. */
 
-.brief-page { padding-block: var(--space-8) var(--space-16); }
+.brief-page { padding-bottom: var(--space-8); }
+.brief-page > .wrap { max-width: 72rem; }
 
 /* ---------------------------------------------------------------- intro and toolbar */
-.brief-intro { max-width: 72rem; margin: 0 auto var(--space-6); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-4) var(--space-8); align-items: end; }
-.brief-intro .kicker { margin-bottom: var(--space-1); }
-.brief-lede { margin: 0; color: var(--text-secondary); max-width: 40rem; font-size: var(--fs-md); line-height: 1.5; }
+.brief-intro { margin: 0 0 var(--space-4); display: grid; gap: var(--space-3); }
+.brief-lede { margin: 0; color: var(--text-secondary); max-width: 62rem; }
 .brief-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-4); }
-.brief-country-field { margin: 0; min-width: 16rem; }
-.brief-country-field .field-head { font-size: var(--fs-sm); }
-.brief-country-field .select { min-height: 44px; font-size: var(--fs-base); border-radius: var(--radius-lg); }
-.brief-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.brief-actions .btn { min-height: 44px; font-size: var(--fs-sm); padding: 0 var(--space-4); }
-.brief-intro .status-line { grid-column: 1 / -1; }
+.brief-country-field { margin: 0; flex: 0 1 24rem; min-width: 0; }
+.brief-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
 .brief-intro .status-line:empty { display: none; }
-@media (max-width: 900px) {
-  .brief-intro { grid-template-columns: 1fr; }
-  .brief-country-field { flex: 1 1 100%; min-width: 0; }
+@media (max-width: 767.98px) {
+  .brief-country-field { flex: 1 1 100%; }
+  .brief-actions { margin-left: 0; }
+  .brief-actions .btn { --cui-btn-font-size: 1rem; --cui-btn-padding-x: 0.75rem; --cui-btn-padding-y: 0.375rem; --cui-btn-border-radius: 0.75rem; }
 }
 
-/* ---------------------------------------------------------------- the document */
+/* ---------------------------------------------------------------- the document: a card, a little more opaque than
+   DAEDALUS's results cards ($lighter-background) because it is read as a page */
 .brief-doc {
-  max-width: 72rem; margin: 0 auto;
-  background: var(--bg-surface); border: 1px solid var(--border); border-top: 6px solid var(--color-primary-solid);
-  border-radius: var(--radius-sm); box-shadow: var(--shadow-xs);
+  background: var(--bg-glass);
   padding: var(--space-8) clamp(1rem, 0.4rem + 2.6vw, 2.5rem) var(--space-10);
   transition: opacity var(--dur);
 }
 .brief-doc.is-stale { opacity: 0.45; }
 .skeleton.sk-title { display: inline-block; width: 12ch; height: 0.9em; vertical-align: middle; }
-.skeleton.sk-line { height: 1.2em; margin-bottom: var(--space-3); list-style: none; }
-.skeleton.sk-card { height: 22rem; }
+.skeleton.sk-line { display: block; height: 1.2em; margin-bottom: var(--space-3); list-style: none; }
+.skeleton.sk-card { height: 16rem; }
+.skeleton.sk-tile { height: 8rem; border: 0; }
 
-.brief-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-6); padding-bottom: var(--space-5); border-bottom: 1px solid var(--border-strong); }
-.brief-kicker { margin: 0 0 var(--space-1); font-size: var(--fs-sm); font-weight: var(--fw-semibold); text-transform: uppercase; letter-spacing: var(--tracking-caps); color: var(--color-primary); }
-.brief-head h1 { font-size: clamp(2rem, 1.5rem + 2vw, 3rem); font-weight: var(--fw-medium); line-height: 1.1; margin: 0 0 var(--space-2); }
-.brief-sub { margin: 0; color: var(--text-secondary); font-size: var(--fs-md); line-height: 1.45; max-width: 40rem; }
+.brief-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-6); padding-bottom: var(--space-5); border-bottom: 1px solid var(--cui-border-color-translucent); }
+.brief-kicker { margin: 0 0 var(--space-1); }
+.brief-head h1 { line-height: 1.1; margin: 0 0 var(--space-2); }
+.brief-sub { margin: 0; color: var(--text-secondary); font-size: var(--fs-lg); font-weight: var(--fw-light); line-height: 1.4; max-width: 44rem; }
 .brief-head-side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-3); text-align: right; }
 .brief-logo { height: 40px; width: auto; display: block; }
 .brief-logo-dark { display: none; }
-:root[data-theme="dark"] .brief-logo-light { display: none; }
-:root[data-theme="dark"] .brief-logo-dark { display: block; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .brief-logo-light { display: none; }
-  :root:not([data-theme="light"]) .brief-logo-dark { display: block; }
-}
-.brief-proto { margin: 0; font-size: var(--fs-sm); color: var(--warning-ink); background: var(--warning-soft); border-left: 3px solid var(--notice-border); padding: 2px var(--space-2); border-radius: 0 var(--radius-xs) var(--radius-xs) 0; }
-.brief-proto strong { color: inherit; }
+[data-coreui-theme="dark"] .brief-logo-light { display: none; }
+[data-coreui-theme="dark"] .brief-logo-dark { display: block; }
+.brief-proto { --cui-alert-padding-x: 0.6rem; --cui-alert-padding-y: 0.15rem; margin: 0; font-size: var(--fs-sm); }
 .brief-facts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-8); margin: var(--space-4) 0 0; font-size: var(--fs-sm); }
 .brief-facts div { min-width: 0; }
-.brief-facts dt { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: var(--tracking-caps); color: var(--text-muted); }
+.brief-facts dt { font-size: var(--fs-xs); font-weight: var(--fw-regular); text-transform: uppercase; letter-spacing: var(--tracking-caps); color: var(--text-secondary); }
 .brief-facts dd { margin: 0; color: var(--text-strong); font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) {
   .brief-head { grid-template-columns: 1fr; }
   .brief-head-side { order: -1; flex-direction: row-reverse; justify-content: space-between; align-items: center; text-align: left; }
   .brief-logo { height: 32px; }
+  .brief-sub { font-size: var(--fs-md); }
   .brief-facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3) var(--space-4); }
 }
 
@@ -64,10 +58,49 @@
 .brief-sec { padding-top: var(--space-8); }
 .brief-sec + .brief-sec { margin-top: var(--space-2); border-top: 1px solid var(--border); }
 .brief-h2 { display: flex; align-items: baseline; gap: var(--space-3); font-size: var(--fs-xl); margin: 0 0 var(--space-4); }
+.brief-h2 .sec-n { font-family: var(--font-text); }
 .sec-n { display: inline-grid; place-items: center; flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; font-family: var(--font-text); font-size: var(--fs-sm); font-weight: var(--fw-semibold); letter-spacing: 0; background: var(--color-primary-soft); color: var(--color-primary); transform: translateY(-0.1em); }
+.brief-h3 { font-size: var(--fs-md); font-weight: var(--fw-medium); margin: var(--space-6) 0 var(--space-3); color: var(--text-strong); }
 .brief-intro-p { color: var(--text-secondary); max-width: var(--prose-max); margin-bottom: var(--space-5); }
-.sc-key { white-space: nowrap; color: var(--text-primary); }
+.sc-key { color: var(--text-primary); }
 .sc-key .key { margin-right: 0.35em; vertical-align: middle; }
+/* a small label beside a heading: "Benchmarked disease", "Experimental" */
+.brief-tag { font-family: var(--font-text); font-size: var(--fs-xs); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-caps); text-transform: uppercase; line-height: 1; padding: 0.3rem 0.5rem; border-radius: var(--radius-xs); border: 1px solid var(--border-strong); color: var(--text-secondary); white-space: nowrap; display: inline-block; vertical-align: 0.2em; margin-left: 0.25rem; }
+.brief-tag-exp { border-color: var(--cui-warning-border-subtle); background: var(--cui-warning-bg-subtle); color: var(--cui-warning-text-emphasis); }
+
+/* 1. the situation line, the key figures and the chance of an outbreak */
+.brief-situation { font-size: var(--fs-md); line-height: 1.55; max-width: 60rem; margin: 0 0 var(--space-5); color: var(--text-primary); }
+.brief-pill { display: inline-block; font-size: var(--fs-sm); font-weight: var(--fw-semibold); line-height: 1; padding: 0.35rem 0.6rem; margin-right: 0.35rem; border-radius: 999px; border: 1.5px solid var(--text-secondary); color: var(--text-strong); white-space: nowrap; vertical-align: 0.08em; }
+.brief-pill-above, .brief-pill-endemic { border-color: var(--sc-disruption); }
+.brief-pill-near { border-color: var(--cui-warning); }
+.brief-pill-protected { border-color: var(--sc-campaign); }
+.brief-now { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: var(--space-4); align-items: stretch; }
+.brief-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.brief-tiles .tile-value { font-size: clamp(1.75rem, 1.1rem + 1.5vw, 2.6rem); }
+.brief-tiles .tile dt, .chance-tile .tile-label { font-size: var(--fs-xs); margin: 0; }
+.chance-tile { gap: var(--space-2); }
+.chance-tile .tile-sub { margin: 0; }
+.chance { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.chance th, .chance td { padding: 0.3rem 0 0.3rem var(--space-3); text-align: right; vertical-align: middle; font-weight: var(--fw-regular); }
+.chance th:first-child { text-align: left; padding-left: 0; white-space: nowrap; }
+.chance thead th { font-size: var(--fs-xs); color: var(--text-secondary); border-bottom: 1px solid var(--border); white-space: nowrap; vertical-align: bottom; }
+.chance thead th:first-child { white-space: normal; }
+.chance tbody th { font-size: var(--fs-sm); color: var(--text-primary); }
+.chance tbody th .key { margin-right: 0.45rem; vertical-align: middle; }
+.chance td { width: 23%; }
+.chance-v { display: block; font-size: var(--fs-xl); font-weight: var(--fw-light); line-height: 1.1; color: var(--text-strong); }
+.chance-bar { display: block; height: 4px; margin-top: 3px; margin-left: auto; border-radius: 2px; background: var(--chart-grid); overflow: hidden; }
+.chance-bar i { display: block; height: 100%; border-radius: 2px; }
+@media (max-width: 900px) {
+  .brief-now { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .brief-tiles { grid-template-columns: 1fr; }
+  .chance-v { font-size: var(--fs-lg); }
+  .chance th, .chance td { padding-left: var(--space-2); }
+  .chance td { width: 21%; }
+  .chance tbody th .key { width: 12px; margin-right: 0.3rem; }
+}
 
 /* key messages */
 .key-messages { list-style: none; counter-reset: km; margin: 0 0 var(--space-5); padding: 0; display: grid; gap: var(--space-4); max-width: 60rem; }
@@ -76,151 +109,217 @@
   content: counter(km); position: absolute; left: 0; top: 0.1em; width: 1.6rem; height: 1.6rem; border-radius: var(--radius-xs);
   display: grid; place-items: center; font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--color-on-primary); background: var(--color-primary-solid);
 }
+.key-messages li.skeleton { padding: 0; }
 .key-messages li.skeleton::before { content: none; }
-.brief-caveat { font-size: var(--fs-sm); color: var(--text-secondary); max-width: 60rem; margin: 0; padding: var(--space-3) var(--space-4); border-left: 4px solid var(--notice-border); background: var(--notice-bg); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
-
-/* disease summary cards: rows aligned across the three cards (subgrid) */
-.dz-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
-.dz-card { display: grid; grid-row: span 7; grid-template-rows: subgrid; row-gap: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-surface); min-width: 0; }
-.dz-head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--bg-subtle); border-bottom: 1px solid var(--border); border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
-.dz-head h3 { font-size: var(--fs-lg); margin: 0; }
-.dz-head .disease-dot { width: 12px; height: 12px; }
-.dz-r0 { margin-left: auto; font-size: var(--fs-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.dz-row { margin: 0; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); min-width: 0; }
-.dz-row dt { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: var(--tracking-caps); color: var(--text-secondary); line-height: 1.35; margin-bottom: var(--space-1); }
-.dz-row dd { margin: 0; }
-.dz-value { font-family: var(--font-display); font-weight: var(--fw-regular); font-size: var(--fs-lg); color: var(--text-strong); font-variant-numeric: tabular-nums; line-height: 1.25; }
-.dz-big { font-weight: var(--fw-light); font-size: clamp(2rem, 1.6rem + 1.4vw, 2.6rem); letter-spacing: -0.02em; line-height: 1.05; margin: var(--space-1) 0 !important; }
-.dz-unit { font-family: var(--font-text); font-size: var(--fs-sm); color: var(--text-secondary); }
-.dz-arrow { color: var(--sc-disruption); font-family: var(--font-text); }
-.dz-sub { font-size: var(--fs-sm); color: var(--text-secondary); line-height: 1.4; margin-top: 2px !important; font-variant-numeric: tabular-nums; }
-.dz-key { background: color-mix(in srgb, var(--sc-disruption) 4%, var(--bg-surface)); }
-.dz-link { margin: 0; padding: var(--space-3) var(--space-4); font-size: var(--fs-sm); align-self: end; }
-@supports not (grid-template-rows: subgrid) { .dz-card { display: block; } }
-@media (max-width: 900px) {
-  .dz-grid { grid-template-columns: 1fr; }
-  .dz-card { grid-row: auto; display: block; }
-}
+.brief-caveat { font-size: var(--fs-sm); max-width: 60rem; margin: 0; --cui-alert-padding-y: 0.75rem; }
 
 /* ---------------------------------------------------------------- figures */
-.brief-doc .fig-row { margin-bottom: var(--space-8); }
+.brief-doc .fig-row { margin-bottom: var(--space-8); min-width: 0; }
 .brief-doc .fig-row:last-child { margin-bottom: 0; }
-.brief-sec.fig-row { margin-bottom: 0; }
 .brief-doc .fig-head { margin-bottom: var(--space-3); align-items: center; }
-.brief-doc .fig-title { font-size: var(--fs-md); max-width: 44rem; }
+.brief-doc .fig-title { font-size: var(--fs-md); max-width: 44rem; flex: 1 1 100%; }
 .brief-doc .fig-head .legend { flex: 1 1 auto; justify-content: flex-start; }
-.brief-doc .fig-head .switch, .brief-doc .fig-head .seg { margin-left: auto; }
+.brief-doc .fig-head .legend li { white-space: normal; }
+.brief-doc .fig-head .form-switch { margin-left: auto; }
 .brief-doc .fig-foot { max-width: 60rem; }
+.brief-doc .fig-caption { color: var(--text-primary); }
 .method-aside { color: var(--text-secondary); font-size: var(--fs-sm); }
-.seg-sm label { min-height: 32px; padding: 0 var(--space-3); font-size: var(--fs-xs); }
-.seg-sm { border-radius: var(--radius-sm); }
-.key-ci { width: 2px; height: 12px; background: var(--chart-ink); border-radius: 0; position: relative; }
-.key-sel { width: 12px; height: 12px; border-radius: 50%; background: var(--text-secondary); }
-.key-ring { width: 9px; height: 9px; border-radius: 50%; border: 1.3px solid var(--text-muted); background: transparent; }
+.key-ci { width: 2px; height: 12px; background: var(--chart-ink); border-radius: 0; }
+.key-thin { height: 1px; opacity: 0.6; }
 
-.sm-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4) var(--space-6); }
-.sm { margin: 0; min-width: 0; }
-.sm-title { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-strong); margin-bottom: var(--space-1); }
-.chart-weekly { height: 230px; }
-.chart-yearly, .chart-profile, .chart-drift { height: 210px; }
-.chart-cov { height: 280px; }
-.chart-cases { height: 96px; }
-.chart-strip { height: auto; min-height: 120px; }
-html.brief-print .chart-strip { min-height: 0; }
-.chart .strip-label { fill: var(--text-strong); font-size: 13px; font-weight: 600; }
-.chart .strip-sel { font-size: 12px; font-weight: 600; }
+.fig-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6) var(--space-8); margin-bottom: var(--space-8); }
+.fig-grid:last-child { margin-bottom: 0; }
+.fig-grid > .fig-row { margin-bottom: 0; }
+.chart-brief { height: 240px; }
+.chart-inc { height: 300px; }
+.chart-cov { height: 240px; }
+.chart-cases { height: 110px; }
+.chart-history { height: 340px; }
+.chart-rows, .chart-exp { height: auto; min-height: 60px; }
 .brief-svg text { fill: var(--chart-tick-label); font-family: var(--font-text); font-size: 12px; font-variant-numeric: tabular-nums; }
-.brief-svg .annot-text { fill: var(--text-secondary); }
-.chart .strip-sel { fill: var(--chart-ink); }
-.context-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--space-6) var(--space-8); }
-.cases-stack { display: grid; gap: var(--space-2); }
-.sm-row .sm-title { margin-bottom: 0; }
+.brief-svg .annot-text, .brief-svg .axis-title { fill: var(--text-secondary); }
+.brief-svg .row-label { fill: var(--text-primary); font-variant-numeric: normal; }
+.brief-svg .row-label.is-sel { fill: var(--text-strong); font-weight: 700; }
+.brief-svg .panel-title { fill: var(--text-secondary); font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; }
+.context-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6) var(--space-8); }
+.context-grid > .fig-row { margin-bottom: 0; }
+.context-side { display: grid; gap: var(--space-6); align-content: start; min-width: 0; }
+.context-side > .fig-row { margin-bottom: 0; }
 @media (max-width: 900px) {
-  .sm-grid { grid-template-columns: 1fr; gap: var(--space-5); }
-  .context-grid { grid-template-columns: 1fr; }
-  .chart-weekly { height: 220px; }
-  .chart-cov { height: 240px; }
-  .brief-doc .fig-head .switch, .brief-doc .fig-head .seg { margin-left: 0; }
+  .fig-grid, .context-grid { grid-template-columns: 1fr; }
+  .chart-brief { height: 220px; }
+  .chart-inc { height: 250px; }
+  .chart-cov { height: 220px; }
+  .chart-history { height: 260px; }
+  .brief-doc .fig-head .form-switch { margin-left: 0; }
 }
 
+/* the 13 settings: the notes sit beside the chart where there is room */
+@media (min-width: 1100px) {
+  #fig-among { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); column-gap: var(--space-8); align-items: start; }
+  #fig-among .fig-head { grid-column: 1 / -1; }
+  #fig-among .fig-foot { margin-top: var(--space-5); }
+}
+html.brief-print #fig-among { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); column-gap: 5mm; align-items: start; }
+html.brief-print #fig-among .fig-head { grid-column: 1 / -1; }
+html.brief-print #fig-among .fig-foot { margin-top: 3mm; }
+
+/* what drives the range */
+.sens-wrap { margin: 0; }
+.sens-table { width: 100%; }
+.sens-table th, .sens-table td { padding-right: var(--space-4); }
+.sens-table thead th { font-weight: var(--fw-regular); font-size: var(--fs-xs); }
+.sens-table thead th.grp { border-bottom-width: 1px; text-align: center; }
+.sens-table .num { text-align: right; }
+.mx-table.sens-table tbody th { font-weight: var(--fw-regular); color: var(--text-primary); min-width: 13rem; }
+.mx-table.sens-table tr.is-all th, .mx-table.sens-table tr.is-all td { font-weight: var(--fw-semibold); color: var(--text-strong); }
+#fig-sens { margin-bottom: var(--space-8); }
+.sens-hint { display: none; font-size: var(--fs-xs); color: var(--text-muted); margin: var(--space-2) 0 0; }
+@media (max-width: 640px) {
+  .mx-table.sens-table tbody th { min-width: 9.5rem; }
+  .sens-hint { display: block; }
+  .sens-table th, .sens-table td { padding-right: var(--space-3); }
+}
+
+/* diphtheria and pertussis */
+.exp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.exp-grid + .fig-foot { margin-top: var(--space-3); }
+.exp-card { min-width: 0; }
+.exp-card .card-header { gap: var(--space-2); }
+.exp-card .card-header .brief-tag { margin-left: auto; }
+.exp-card .disease-dot { width: 12px; height: 12px; }
+.exp-facts { margin: 0; display: grid; gap: var(--space-3); }
+.exp-facts > div { min-width: 0; }
+.exp-facts dt { font-size: var(--fs-xs); font-weight: var(--fw-regular); text-transform: uppercase; letter-spacing: var(--tracking-caps); color: var(--text-secondary); line-height: 1.35; margin-bottom: 2px; }
+.exp-facts dd { margin: 0; line-height: 1.4; }
+.exp-v { font-size: var(--fs-lg); color: var(--text-strong); font-variant-numeric: tabular-nums; margin-right: 0.35rem; }
+.exp-note { font-size: var(--fs-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.exp-note b { font-weight: var(--fw-medium); color: var(--text-primary); }
+.exp-why { font-size: var(--fs-sm); color: var(--text-secondary); margin: var(--space-4) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.exp-why strong { color: var(--text-primary); }
+.exp-link { font-size: var(--fs-sm); margin: var(--space-2) 0 0; }
+@media (max-width: 900px) { .exp-grid { grid-template-columns: 1fr; } }
+
+/* plan for your own population */
+.brief-plan { margin: 0; border-left: 4px solid var(--color-primary-solid); }
+.brief-plan-title { display: flex; align-items: center; font-size: var(--fs-lg); margin: 0 0 var(--space-2); }
+.brief-plan-title .icon { color: var(--text-secondary); }
+.brief-plan p { max-width: 58rem; margin-bottom: 0; }
+.brief-plan-actions { margin-top: var(--space-4); }
+.brief-plan .brief-url { display: none; }
+
 /* methods */
+.brief-methods .brief-h2 { font-size: var(--fs-lg); }
 .methods-list { margin: 0 0 var(--space-4); padding-left: 1.1rem; font-size: var(--fs-sm); color: var(--text-secondary); max-width: 60rem; display: grid; gap: var(--space-2); }
 .methods-list strong { color: var(--text-primary); }
 .brief-cite { font-size: var(--fs-sm); color: var(--text-secondary); max-width: 60rem; margin: 0; padding-top: var(--space-3); border-top: 1px dashed var(--border); }
 .brief-url { overflow-wrap: anywhere; }
 html.brief-print .brief-url { display: block; }
 
-/* ---------------------------------------------------------------- print (A4 portrait) */
-@page { size: A4 portrait; margin: 11mm 12mm 12mm; }
+@media (max-width: 640px) {
+  .key-messages li { font-size: var(--fs-base); padding-left: 2.25rem; }
+  .brief-situation { font-size: var(--fs-base); }
+  .brief-h2 { font-size: var(--fs-lg); }
+}
+
+/* ---------------------------------------------------------------- print (A4 portrait): three pages
+   page 1: header, measles situation and messages, chance and R over time; page 2: weekly infections, who, how sure;
+   page 3: the 13 settings, experimental diseases, plan, methods. Sizes are set so that each page has room to spare. */
+@page { size: A4 portrait; margin: 9mm 12mm 10mm; }
 html.brief-print { font-size: 12px; }
-html.brief-print .brief-page { padding: 0; }
-html.brief-print .brief-page > .wrap { padding: 0; max-width: none; }
-html.brief-print .brief-doc { width: 186mm; max-width: none; margin: 0; padding: 0; border: 0; border-top: 4px solid var(--color-primary-solid); border-radius: 0; box-shadow: none; opacity: 1; }
-html.brief-print .brief-head { grid-template-columns: minmax(0, 1fr) auto; padding-top: 3mm; padding-bottom: 2.5mm; }
-html.brief-print .brief-head h1 { font-size: 2.3rem; margin-bottom: 1mm; }
-html.brief-print .brief-sub { font-size: 1rem; }
+html.brief-print .wrapper .container-xxl.brief-page { padding: 0 !important; }
+html.brief-print .brief-page > .wrap { padding: 0; max-width: none; margin: 0; }
+html.brief-print .brief-doc { display: block; width: 186mm; max-width: none; margin: 0; padding: 0; background: none; border: 0; border-top: 4px solid var(--color-primary-solid); border-radius: 0; box-shadow: none; opacity: 1; }
+html.brief-print .brief-proto { padding: 0.15rem 0.6rem; }
+html.brief-print .brief-head { grid-template-columns: minmax(0, 1fr) auto; padding-top: 2.5mm; padding-bottom: 2mm; gap: 1mm 6mm; }
+html.brief-print .brief-head h1 { font-size: 2.2rem; margin-bottom: 0.8mm; }
+html.brief-print .brief-sub { font-size: 0.92rem; max-width: none; line-height: 1.35; }
 html.brief-print .brief-head-side { flex-direction: column; align-items: flex-end; text-align: right; order: 0; gap: 2mm; }
-html.brief-print .brief-logo { height: 34px; }
-html.brief-print .brief-facts { display: flex; margin-top: 2mm; gap: 1mm 6mm; font-size: 0.85rem; }
-html.brief-print .brief-sec { padding-top: 3.5mm; }
-html.brief-print .brief-sec + .brief-sec { margin-top: 0; }
-html.brief-print .brief-h2 { font-size: 1.35rem; margin-bottom: 2mm; }
-html.brief-print .sec-n { width: 1.4rem; height: 1.4rem; font-size: 0.8rem; }
-html.brief-print .key-messages { gap: 1.6mm; max-width: none; margin-bottom: 2.5mm; }
-html.brief-print .key-messages li { font-size: 0.98rem; line-height: 1.42; padding-left: 2rem; }
-html.brief-print .key-messages li::before { width: 1.35rem; height: 1.35rem; font-size: 0.8rem; }
-html.brief-print .brief-caveat { font-size: 0.82rem; padding: 1.5mm 3mm; }
-html.brief-print .brief-intro-p { font-size: 0.9rem; margin-bottom: 2.5mm; }
-html.brief-print .brief-caveat, html.brief-print .brief-doc .fig-foot, html.brief-print .methods-list, html.brief-print .brief-cite { max-width: none; }
-html.brief-print .dz-grid, html.brief-print .sm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5mm 4mm; }
-html.brief-print .dz-card { grid-row: span 7; display: grid; }
-html.brief-print .dz-head { padding: 1.5mm 3mm; }
-html.brief-print .dz-head h3 { font-size: 1.15rem; }
-html.brief-print .dz-row { padding: 1.4mm 3mm; }
-html.brief-print .dz-row dt { font-size: 0.68rem; margin-bottom: 0.3mm; }
-html.brief-print .dz-value { font-size: 1.1rem; }
-html.brief-print .dz-big { font-size: 1.75rem; margin: 0.5mm 0 !important; }
-html.brief-print .dz-sub { font-size: 0.8rem; line-height: 1.35; }
-html.brief-print .dz-unit { font-size: 0.8rem; }
-html.brief-print .context-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 3mm 6mm; }
-html.brief-print .brief-doc .fig-row { margin-bottom: 3mm; }
-html.brief-print .brief-doc .fig-head { margin-bottom: 1mm; }
-html.brief-print .brief-doc .fig-title { font-size: 1.02rem; }
-html.brief-print .brief-doc .fig-foot { font-size: 0.8rem; margin-top: 1mm; }
-html.brief-print .brief-doc .fig-foot p { margin-bottom: 0.8mm; line-height: 1.4; }
-html.brief-print .sm-title { font-size: 0.85rem; margin-bottom: 0; }
-html.brief-print .legend { font-size: 0.78rem; }
-html.brief-print .chart-weekly { height: 36mm; }
-html.brief-print .chart-yearly, html.brief-print .chart-profile, html.brief-print .chart-drift { height: 31mm; }
-html.brief-print .chart-cov { height: 46mm; }
-html.brief-print .chart-cases { height: 16mm; }
-html.brief-print .cases-stack { gap: 0.5mm; }
-html.brief-print .chart text, html.brief-print .brief-svg text { font-size: 9.5px; }
-html.brief-print .chart text[id^="label"] { font-size: 9.5px !important; }
-html.brief-print .chart .strip-label { font-size: 10.5px; }
-html.brief-print .chart .strip-sel { font-size: 9.5px; }
-html.brief-print .methods-list { display: block; columns: 2; column-gap: 7mm; font-size: 0.78rem; line-height: 1.4; padding-left: 1rem; margin-bottom: 2mm; }
-html.brief-print .methods-list li { margin-bottom: 1mm; }
-html.brief-print .brief-cite { font-size: 0.78rem; padding-top: 1.5mm; }
+html.brief-print .brief-logo { height: 32px; }
+html.brief-print .brief-facts { display: flex; flex-wrap: nowrap; justify-content: space-between; margin-top: 1.5mm; gap: 1mm 4mm; font-size: 0.8rem; }
+html.brief-print .brief-facts dt { font-size: 0.64rem; }
+html.brief-print .brief-sec { padding-top: 2.5mm; }
+html.brief-print .brief-sec + .brief-sec { margin-top: 2mm; }
+html.brief-print .brief-h2 { font-size: 1.25rem; margin-bottom: 1.5mm; }
+html.brief-print .brief-h3 { font-size: 1rem; margin: 2mm 0 1.2mm; }
+html.brief-print .sec-n { width: 1.35rem; height: 1.35rem; font-size: 0.78rem; }
+html.brief-print .brief-tag { font-size: 0.64rem; padding: 0.2rem 0.4rem; }
+html.brief-print .brief-situation { font-size: 0.94rem; line-height: 1.4; max-width: none; margin-bottom: 2mm; }
+html.brief-print .brief-pill { font-size: 0.82rem; padding: 0.2rem 0.5rem; }
+html.brief-print .brief-now { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 2.5mm; }
+html.brief-print .brief-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5mm; }
+html.brief-print .brief-now .tile { padding: 1.6mm 2.5mm; gap: 0.3mm; background: none; border-radius: 0; }
+html.brief-print .brief-tiles .tile-value { font-size: 1.8rem; margin-top: 0.8mm !important; }
+html.brief-print .brief-now .tile dt, html.brief-print .chance-tile .tile-label { font-size: 0.66rem; }
+html.brief-print .brief-now .tile-ci, html.brief-print .brief-now .tile-sub { font-size: 0.76rem; line-height: 1.3; }
+html.brief-print .chance th, html.brief-print .chance td { padding-top: 0.4mm; padding-bottom: 0.4mm; }
+html.brief-print .chance thead th { font-size: 0.68rem; }
+html.brief-print .chance tbody th { font-size: 0.8rem; }
+html.brief-print .chance-v { font-size: 1.2rem; }
+html.brief-print .chance-bar { height: 3px; margin-top: 1px; }
+html.brief-print .key-messages { gap: 1.3mm; max-width: none; margin-bottom: 2mm; }
+html.brief-print .key-messages li { font-size: 0.92rem; line-height: 1.38; padding-left: 1.9rem; }
+html.brief-print .key-messages li::before { width: 1.3rem; height: 1.3rem; font-size: 0.78rem; }
+html.brief-print .brief-caveat { font-size: 0.78rem; padding: 1.2mm 2.5mm; border-radius: 0; line-height: 1.36; }
+html.brief-print .brief-intro-p { font-size: 0.84rem; line-height: 1.38; margin-bottom: 1.5mm; max-width: none; }
+html.brief-print .brief-caveat, html.brief-print .brief-doc .fig-foot, html.brief-print .methods-list, html.brief-print .brief-cite, html.brief-print .brief-plan p { max-width: none; }
+html.brief-print .fig-grid, html.brief-print .context-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2mm 6mm; margin-bottom: 2.5mm; }
+html.brief-print .context-grid { margin-bottom: 0; }
+html.brief-print .context-side { gap: 1.5mm; }
+html.brief-print .brief-doc .fig-row { margin-bottom: 2.5mm; }
+html.brief-print .fig-grid > .fig-row, html.brief-print .context-grid .fig-row, html.brief-print .brief-doc .fig-row:last-child { margin-bottom: 0; }
+html.brief-print .brief-doc .fig-head { margin-bottom: 0.6mm; gap: 0.4mm 3mm; }
+html.brief-print .brief-doc .fig-title { font-size: 0.95rem; }
+html.brief-print .brief-doc .fig-foot { font-size: 0.74rem; margin-top: 0.5mm; }
+html.brief-print .brief-doc .fig-foot p { margin-bottom: 0.4mm; line-height: 1.33; }
+html.brief-print .legend { font-size: 0.72rem; gap: 0.2mm 3mm; }
+html.brief-print .chart-brief { height: 28mm; }
+html.brief-print #fig-out-chart, html.brief-print #fig-reff-chart { height: 36mm; }
+html.brief-print .chart-inc { height: 32mm; }
+html.brief-print .chart-cov { height: 25mm; }
+html.brief-print .chart-cases { height: 15mm; }
+html.brief-print .chart-history { height: 38mm; }
+html.brief-print .chart-rows, html.brief-print .chart-exp { min-height: 0; }
+html.brief-print .chart text, html.brief-print .brief-svg text { font-size: 9px; }
+html.brief-print .chart text[id^="label"] { font-size: 9px !important; }
+html.brief-print .brief-svg .panel-title { font-size: 9px; }
+html.brief-print #fig-sens { margin-bottom: 2.5mm; }
+html.brief-print #fig-sens .brief-intro-p { font-size: 0.8rem; }
+html.brief-print .sens-table { font-size: 0.78rem; line-height: 1.25; }
+html.brief-print .sens-table th, html.brief-print .sens-table td { padding: 0.3mm 3mm 0.3mm 0; }
+html.brief-print .sens-table thead th { font-size: 0.7rem; }
+html.brief-print .sens-wrap { overflow: visible; }
+html.brief-print .exp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3mm; }
+html.brief-print .exp-card { background: none; }
+html.brief-print .exp-card .card-header { padding: 1mm 2.5mm; min-height: 0; }
+html.brief-print .exp-card .card-title { font-size: 1rem; }
+html.brief-print .exp-card .card-body { padding: 1.5mm 2.5mm; }
+html.brief-print .exp-facts { gap: 1mm; }
+html.brief-print .exp-facts dt { font-size: 0.64rem; margin-bottom: 0; }
+html.brief-print .exp-v { font-size: 1rem; }
+html.brief-print .exp-note, html.brief-print .exp-why { font-size: 0.75rem; line-height: 1.33; }
+html.brief-print .exp-why { margin-top: 1.2mm; padding-top: 1.2mm; }
+html.brief-print .brief-plan { background: none; border-radius: 0; font-size: 0.82rem; line-height: 1.38; }
+html.brief-print .brief-plan .card-body { padding: 1.5mm 3mm; }
+html.brief-print .brief-plan-title { font-size: 1rem; margin-bottom: 0.8mm; }
+html.brief-print .brief-plan-actions { margin-top: 0.6mm; }
+html.brief-print .brief-plan .brief-url { display: block; font-weight: var(--fw-medium); }
+html.brief-print .brief-methods .brief-h2 { font-size: 1.05rem; }
+html.brief-print .methods-list { display: block; columns: 2; column-gap: 7mm; font-size: 0.74rem; line-height: 1.36; padding-left: 1rem; margin-bottom: 1.5mm; }
+html.brief-print .methods-list li { margin-bottom: 0.7mm; }
+html.brief-print .brief-cite { font-size: 0.74rem; padding-top: 1.2mm; }
+html.brief-print .key-box { width: 9px; height: 9px; }
+html.brief-print .key { width: 14px; }
+html.brief-print .key-box, html.brief-print .key-dot { width: 9px; }
+html.brief-print .key-dot { height: 9px; }
+html.brief-print .key-ci { width: 2px; height: 10px; }
 @media print {
   body[data-page="briefs"] .logo-strip, .brief-intro, details.table-view, .brief-doc .no-print { display: none !important; }
   body[data-page="briefs"] { background: #fff; }
+  body[data-page="briefs"] .wrapper, body[data-page="briefs"] .wrapper > .body { display: block !important; }
   .brief-doc { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .brief-sec { break-inside: auto; }
-  .brief-h2, .fig-head { break-after: avoid; page-break-after: avoid; }
-  .fig-row, .dz-card, .dz-grid, .key-messages li, .brief-caveat, .methods-list li, .sm, .context-grid > * { break-inside: avoid; page-break-inside: avoid; }
+  .brief-h2, .brief-h3, .fig-head, .brief-intro-p { break-after: avoid; page-break-after: avoid; }
+  .fig-row, .exp-card, .exp-grid, .brief-now, .key-messages li, .brief-caveat, .brief-plan, .methods-list li, .context-side, .brief-situation { break-inside: avoid; page-break-inside: avoid; }
   .brief-doc a { color: inherit; text-decoration: none; }
-}
-.chart .strip-top { fill: var(--text-muted); font-size: 11px; }
-html.brief-print .chart .strip-top { font-size: 8.5px; }
-html.brief-print .dz-link { display: none; }
-html.brief-print .dz-card { grid-row: span 6; }
-html.brief-print .dz-card > dl:last-of-type { border-bottom: 0; }
-html.brief-print .key-box { width: 9px; height: 9px; }
-html.brief-print .key { width: 14px; }
-html.brief-print .key-box, html.brief-print .key-sel, html.brief-print .key-ring { width: 9px; }
-html.brief-print .key-ci { width: 2px; height: 10px; }
-@media (max-width: 640px) {
-  .key-messages li { font-size: var(--fs-base); padding-left: 2.25rem; }
-  .brief-h2 { font-size: var(--fs-lg); }
 }

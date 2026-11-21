@@ -1,164 +1,225 @@
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" data-coreui-theme="light">
 <head>
 <!--#head-->
 <title>Country briefs · JICVP</title>
-<meta name="description" content="Situation-report style briefs on measles, diphtheria and pertussis when routine immunisation is disrupted: extra infections, who they fall on, when they arrive and what keeping half of routine immunisation saves.">
+<meta name="description" content="Printable briefs for 13 settings: how exposed each is to measles now, how soon outbreaks could follow if routine immunisation is disrupted, who would be affected, and how sure the model is. Diphtheria and pertussis are shown as experimental results.">
 <script type="module" src="js/briefs.js"></script>
 </head>
 <body data-page="briefs">
 <!--#header-->
-<main id="main" class="brief-page">
+<main id="main" class="container-xxl brief-page">
   <div class="wrap">
     <div class="brief-intro no-print">
       <div class="brief-intro-text">
-        <p class="kicker">Country briefs</p>
-        <p class="brief-lede">A printable brief for each of the 13 settings: what the model suggests happens to measles, diphtheria and pertussis over the next five years if routine immunisation stops, is halved or is maintained.</p>
+        <p class="h1 fs-2 mb-2">Country briefs</p>
+        <p class="brief-lede">A printable brief for each of the <span data-brief="n">13</span> settings. It answers four questions for one country: how exposed is it to measles now, how soon could outbreaks follow if routine immunisation is disrupted, who would be affected, and how sure are we. Diphtheria and pertussis follow as experimental results.</p>
       </div>
       <form class="brief-toolbar" id="brief-toolbar">
-        <div class="field brief-country-field">
-          <div class="field-head"><label for="brief-country-select">Country</label></div>
-          <select class="select" id="brief-country-select" name="c"><option>Loading…</option></select>
+        <div class="field-container brief-country-field">
+          <div class="field-label"><span class="form-icon"><!--icon:cilGlobeAlt parameter-icon text-muted--></span><label class="form-label" for="brief-country-select">Country</label></div>
+          <select class="form-select form-select-lg" id="brief-country-select" name="c"><option>Loading…</option></select>
         </div>
         <div class="brief-actions">
-          <button class="btn btn-primary" type="button" id="brief-print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>Print / save as PDF</button>
-          <button class="btn" type="button" id="brief-csv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v3h16v-3"/></svg>Download brief data (CSV)</button>
+          <button class="btn btn-primary btn-lg" type="button" id="brief-print"><!--icon:cilPrint me-2-->Print / save as PDF</button>
+          <button class="btn btn-outline-primary btn-lg" type="button" id="brief-csv"><!--icon:cilCloudDownload me-2-->Download brief data (CSV)</button>
         </div>
       </form>
       <p class="status-line" id="brief-status" aria-live="polite"></p>
     </div>
 
-    <article class="brief-doc" id="brief" aria-labelledby="brief-country" aria-busy="true">
+    <article class="card brief-doc" id="brief" aria-labelledby="brief-country" aria-busy="true">
       <header class="brief-head">
         <div class="brief-head-main">
-          <p class="brief-kicker">JICVP country brief</p>
+          <p class="kicker brief-kicker">JICVP country brief</p>
           <h1 id="brief-country"><span class="skeleton sk-title"></span></h1>
-          <p class="brief-sub">Measles, diphtheria and pertussis over the next five years if routine immunisation is disrupted</p>
+          <p class="brief-sub">Measles, diphtheria and pertussis if routine immunisation is disrupted: how exposed the country is now, how soon outbreaks could follow, who would be affected and how sure we are</p>
         </div>
         <div class="brief-head-side">
           <img class="brief-logo brief-logo-light" src="assets/logos/imperial-jameel-lockup.png" alt="Imperial College London, Jameel Institute" width="141" height="40">
           <img class="brief-logo brief-logo-dark" src="assets/logos/imperial-jameel-lockup-white.png" alt="" width="141" height="40">
-          <p class="brief-proto"><strong>Prototype</strong> · planning scenarios, not forecasts</p>
+          <p class="alert alert-warning brief-proto"><strong>Prototype</strong> · planning scenarios, not forecasts</p>
         </div>
         <dl class="brief-facts" id="brief-facts"></dl>
       </header>
 
-      <section class="brief-sec" aria-labelledby="sec-messages">
-        <h2 class="brief-h2" id="sec-messages"><span class="sec-n" aria-hidden="true">1</span>Key messages</h2>
-        <ol class="key-messages" id="brief-messages"><li class="skeleton sk-line"></li><li class="skeleton sk-line"></li><li class="skeleton sk-line"></li></ol>
-        <p class="brief-caveat">These are <strong>model infections</strong>, including reinfections, not reported cases, and deaths are not modelled. Starting immunity is reconstructed from reported cases and vaccination coverage and probably overstates how many people are susceptible, so treat absolute numbers with caution and focus on the differences between scenarios.</p>
+      <!-- ============================================================ 1. measles: situation and key messages -->
+      <section class="brief-sec" aria-labelledby="sec-measles">
+        <h2 class="brief-h2" id="sec-measles"><span class="sec-n" aria-hidden="true">1</span><span>Measles: where things stand <span class="brief-tag" title="The measles reconstruction has been compared with one independent estimate: the UK Health Security Agency's 2023 risk assessment for England. Nothing is fitted to it.">One benchmark: UK</span></span></h2>
+        <p class="brief-situation" id="brief-situation"><span class="skeleton sk-line"></span></p>
+        <div class="brief-now">
+          <dl class="tiles brief-tiles" id="brief-tiles"><div class="tile skeleton sk-tile"></div><div class="tile skeleton sk-tile"></div></dl>
+          <div class="tile chance-tile" id="brief-chance"><div class="skeleton sk-tile"></div></div>
+        </div>
+        <h3 class="brief-h3" id="sec-messages">Key messages</h3>
+        <ol class="key-messages" id="brief-messages" aria-labelledby="sec-messages"><li class="skeleton sk-line"></li><li class="skeleton sk-line"></li><li class="skeleton sk-line"></li></ol>
+        <p class="alert alert-warning brief-caveat"><strong>Read with care.</strong> These are <strong>model infections</strong>, not reported cases, and deaths are not modelled. The model treats the country as one well-mixed population: real outbreaks start in pockets of low immunity, so they can be smaller and more local than a national run suggests, and arrive sooner in those pockets. Ranges hold the middle 95% of <span data-brief="runs">200</span> model runs, which differ in how transmissible measles is (R<sub>0</sub> <span data-brief="r0">12 to 18</span>), in how far coverage data are trusted, in where the country is in its epidemic cycle, and by chance. They are not forecasts.</p>
       </section>
 
-      <section class="brief-sec" aria-labelledby="sec-summary">
-        <h2 class="brief-h2" id="sec-summary"><span class="sec-n" aria-hidden="true">2</span>Disease summary</h2>
-        <p class="brief-intro-p">Three scenarios for routine immunisation over five years, each with 10 infections introduced at the start: <span class="sc-key"><i class="key" style="background:var(--sc-baseline)"></i>maintained at pre-crisis levels</span>, <span class="sc-key"><i class="key key-dash" style="border-top-color:var(--sc-custom)"></i>halved</span> and <span class="sc-key"><i class="key" style="background:var(--sc-disruption)"></i>stopped</span>.</p>
-        <div class="dz-grid" id="brief-cards"><div class="skeleton sk-card"></div><div class="skeleton sk-card"></div><div class="skeleton sk-card"></div></div>
-      </section>
-
-      <section class="brief-sec fig-row" id="fig-rank" aria-labelledby="fig-rank-title">
-        <h2 class="brief-h2" id="sec-rank"><span class="sec-n" aria-hidden="true">3</span>Where stopping routine immunisation costs most</h2>
-        <div class="fig-head">
-          <h3 class="fig-title" id="fig-rank-title">Extra infections per 100,000 people over five years if routine immunisation stops, all 13 settings</h3>
-          <ul class="legend" id="fig-rank-legend"></ul>
-        </div>
-        <div class="chart chart-strip" id="fig-rank-chart" role="img" aria-labelledby="fig-rank-title" aria-describedby="fig-rank-read"></div>
-        <div class="fig-foot">
-          <p class="how-to-read" id="fig-rank-read"><strong>How to read:</strong> each dot is one setting; further right means stopping routine immunisation adds more infections per head compared with maintaining it. The large dot is <span data-brief="country">this country</span>, with its 95% interval.</p>
-          <p class="method-aside">This ranking replaces the earlier planner's 0–100 “risk score”, which added up susceptibility, R0 and outbreak speed with fixed weights. Here the ranking rests on one modelled quantity that can be checked: extra infections per 100,000 people, stopped minus maintained, paired run by run. It ranks the modelled consequence of stopping routine immunisation, not the chance of an outbreak, and it does not weigh severity.</p>
-          <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-rank-table"></div></details>
-        </div>
-      </section>
-
-      <section class="brief-sec" aria-labelledby="sec-dynamics">
-        <h2 class="brief-h2" id="sec-dynamics"><span class="sec-n" aria-hidden="true">4</span>How the next five years could unfold</h2>
-
-        <div class="fig-row" id="fig-weekly">
-          <div class="fig-head">
-            <h3 class="fig-title" id="fig-weekly-title">New infections per week</h3>
-            <ul class="legend" id="fig-weekly-legend"></ul>
-            <label class="switch no-print"><input type="checkbox" id="fig-weekly-linear"> Linear scale</label>
-          </div>
-          <div class="sm-grid" id="fig-weekly-panels"></div>
-          <div class="fig-foot">
-            <p class="how-to-read" id="fig-weekly-read"><strong>How to read:</strong> lines are medians and bands are 95% intervals across 100 runs; the x-axis is years from the start. <span id="fig-weekly-scale">The y-axis is logarithmic (each gridline is ten times the one below) and shared across diseases, so both the first wave and later resurgences are visible.</span></p>
-            <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-weekly-table"></div></details>
-          </div>
-        </div>
-
-        <div class="fig-row" id="fig-yearly">
-          <div class="fig-head">
-            <h3 class="fig-title" id="fig-yearly-title">Extra infections each year, compared with maintaining routine immunisation</h3>
-            <ul class="legend" id="fig-yearly-legend"></ul>
-          </div>
-          <div class="sm-grid" id="fig-yearly-panels"></div>
-          <div class="fig-foot">
-            <p class="how-to-read" id="fig-yearly-read"><strong>How to read:</strong> bars are the median difference in infections in each year, taken run by run, with 95% intervals; each disease has its own scale. Bars below zero are years with fewer infections than if routine immunisation were maintained, usually because a bigger wave the year before left fewer people susceptible.</p>
-            <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-yearly-table"></div></details>
-          </div>
-        </div>
-      </section>
-
-      <section class="brief-sec" aria-labelledby="sec-immunity">
-        <h2 class="brief-h2" id="sec-immunity"><span class="sec-n" aria-hidden="true">5</span>Immunity now and how it drifts</h2>
-
-        <div class="fig-row" id="fig-profile">
-          <div class="fig-head">
-            <h3 class="fig-title" id="fig-profile-title">Immunity by age at the start</h3>
-            <ul class="legend" id="fig-profile-legend"></ul>
-          </div>
-          <div class="sm-grid" id="fig-profile-panels"></div>
-          <div class="fig-foot">
-            <p class="how-to-read" id="fig-profile-read"><strong>How to read:</strong> each bar is one age group, split by immune status (model reconstruction). “Susceptible” includes vaccinated people the vaccine does not protect. The dashed line marks 1/R0, the share susceptible above which an introduction can spread in a well-mixed population; it is a reference for the whole population, not a threshold for each age group.</p>
-            <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-profile-table"></div></details>
-          </div>
-        </div>
-
-        <div class="fig-row" id="fig-drift">
-          <div class="fig-head">
-            <h3 class="fig-title" id="fig-drift-title"><span id="fig-drift-measure">Effective susceptibility</span> if there is no outbreak</h3>
-            <ul class="legend" id="fig-drift-legend"></ul>
-            <div class="seg seg-sm no-print" role="radiogroup" aria-label="Measure">
-              <label><input type="radio" name="drift" value="susc" checked>Susceptible</label>
-              <label><input type="radio" name="drift" value="vacc">Vaccinated</label>
+      <!-- ============================================================ 2. how soon -->
+      <section class="brief-sec" aria-labelledby="sec-soon">
+        <h2 class="brief-h2" id="sec-soon"><span class="sec-n" aria-hidden="true">2</span>How soon outbreaks could follow</h2>
+        <p class="brief-intro-p">Three scenarios for routine immunisation over the next <span data-brief="years">five</span> years, each with <span data-brief="intro">10 infections introduced a year</span>: <span class="sc-key"><i class="key" style="background:var(--sc-baseline)"></i>maintained at the latest reported coverage</span>, <span class="sc-key"><i class="key key-dash" style="border-top-color:var(--sc-custom)"></i>halved</span> and <span class="sc-key"><i class="key" style="background:var(--sc-disruption)"></i>stopped</span>.</p>
+        <div class="fig-grid">
+          <div class="fig-row" id="fig-out">
+            <div class="fig-head">
+              <h3 class="fig-title" id="fig-out-title">Chance that a large measles outbreak has happened</h3>
+              <ul class="legend" id="fig-out-legend"></ul>
+            </div>
+            <div class="chart chart-brief" id="fig-out-chart" role="img" aria-labelledby="fig-out-title fig-out-caption"></div>
+            <div class="fig-foot">
+              <p class="fig-caption" id="fig-out-caption"></p>
+              <p class="how-to-read"><strong>How to read this chart:</strong> the share of model runs that have had a large outbreak (more than 1 in 100 people infected within 12 months) by each month. An early climb means outbreaks follow quickly; the gap between lines is what routine immunisation changes.</p>
+              <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-out-table"></div></details>
             </div>
           </div>
-          <div class="sm-grid" id="fig-drift-panels"></div>
+          <div class="fig-row" id="fig-reff">
+            <div class="fig-head">
+              <h3 class="fig-title" id="fig-reff-title">Reproduction number (R) over time</h3>
+              <ul class="legend" id="fig-reff-legend"></ul>
+            </div>
+            <div class="chart chart-brief" id="fig-reff-chart" role="img" aria-labelledby="fig-reff-title fig-reff-caption"></div>
+            <div class="fig-foot">
+              <p class="fig-caption" id="fig-reff-caption"></p>
+              <p class="how-to-read"><strong>How to read this chart:</strong> lines are the middle of the runs and bands hold 95% of them. Above the dashed line an outbreak can grow. R rises as children are born and go unvaccinated, and falls when an outbreak leaves people immune.</p>
+              <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-reff-table"></div></details>
+            </div>
+          </div>
+        </div>
+        <div class="fig-row" id="fig-inc">
+          <div class="fig-head">
+            <h3 class="fig-title" id="fig-inc-title">New measles infections per week: possible futures</h3>
+            <ul class="legend" id="fig-inc-legend"></ul>
+            <div class="form-check form-switch form-switch-sm no-print"><input class="form-check-input" type="checkbox" role="switch" id="fig-inc-log"><label class="form-check-label" for="fig-inc-log">Log scale</label></div>
+          </div>
+          <div class="chart chart-inc" id="fig-inc-chart" role="img" aria-labelledby="fig-inc-title fig-inc-caption"></div>
           <div class="fig-foot">
-            <p class="how-to-read" id="fig-drift-read"></p>
-            <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-drift-table"></div></details>
+            <p class="fig-caption" id="fig-inc-caption"></p>
+            <p class="how-to-read"><strong>How to read this chart:</strong> thin lines are single model runs, each one possible future. The thick line is the middle of the runs in each week; the darker band holds half of runs and the paler band 95%. No real epidemic follows the middle line: the timing and height of the peak differ from run to run.</p>
+            <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-inc-table"></div></details>
           </div>
         </div>
       </section>
 
-      <section class="brief-sec" aria-labelledby="sec-context">
-        <h2 class="brief-h2" id="sec-context"><span class="sec-n" aria-hidden="true">6</span>Before the crisis: coverage and reported cases</h2>
+      <!-- ============================================================ 3. who -->
+      <section class="brief-sec" aria-labelledby="sec-who">
+        <h2 class="brief-h2" id="sec-who"><span class="sec-n" aria-hidden="true">3</span>Who would be affected</h2>
+        <div class="fig-grid">
+          <div class="fig-row" id="fig-profile">
+            <div class="fig-head">
+              <h3 class="fig-title" id="fig-profile-title">Immunity to measles today, by age</h3>
+              <ul class="legend" id="fig-profile-legend"></ul>
+            </div>
+            <div class="chart chart-brief" id="fig-profile-chart" role="img" aria-labelledby="fig-profile-title fig-profile-caption"></div>
+            <div class="fig-foot">
+              <p class="fig-caption" id="fig-profile-caption"></p>
+              <p class="how-to-read"><strong>How to read this chart:</strong> each bar is one age group, split by immune status and averaged over the runs' starting points. The two red shades together are the people who can still be infected.</p>
+              <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-profile-table"></div></details>
+            </div>
+          </div>
+          <div class="fig-row" id="fig-age">
+            <div class="fig-head">
+              <h3 class="fig-title" id="fig-age-title">Measles infections over <span data-brief="years">five</span> years, by age</h3>
+              <ul class="legend" id="fig-age-legend"></ul>
+            </div>
+            <div class="chart chart-brief" id="fig-age-chart" role="img" aria-labelledby="fig-age-title fig-age-caption"></div>
+            <div class="fig-foot">
+              <p class="fig-caption" id="fig-age-caption"></p>
+              <p class="how-to-read"><strong>How to read this chart:</strong> bars are the middle run for each age group and whiskers hold 95% of runs. Lost vaccination shows first in the youngest children; older groups are infected where earlier gaps in immunity remain.</p>
+              <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-age-table"></div></details>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ 4. how sure -->
+      <section class="brief-sec" aria-labelledby="sec-sure">
+        <h2 class="brief-h2" id="sec-sure"><span class="sec-n" aria-hidden="true">4</span>How sure are we</h2>
+        <div class="fig-row" id="fig-sens">
+          <div class="fig-head"><h3 class="fig-title" id="fig-sens-title">What drives the range</h3></div>
+          <p class="brief-intro-p" id="fig-sens-intro"></p>
+          <div class="mx-table-wrap sens-wrap" id="fig-sens-table" role="region" aria-labelledby="fig-sens-title" tabindex="0"></div>
+          <p class="sens-hint no-print">Swipe sideways to see every column.</p>
+        </div>
         <div class="context-grid">
-          <div class="fig-row" id="fig-coverage">
-            <div class="fig-head">
-              <h3 class="fig-title" id="fig-coverage-title">Routine vaccination coverage (WUENIC)</h3>
-              <ul class="legend" id="fig-coverage-legend"></ul>
+          <div class="context-side">
+            <div class="fig-row" id="fig-coverage">
+              <div class="fig-head">
+                <h3 class="fig-title" id="fig-coverage-title">The data behind the start: vaccination coverage</h3>
+                <ul class="legend" id="fig-coverage-legend"></ul>
+              </div>
+              <div class="chart chart-cov" id="fig-coverage-chart" role="img" aria-labelledby="fig-coverage-title" aria-describedby="fig-coverage-read"></div>
+              <div class="fig-foot">
+                <p class="how-to-read" id="fig-coverage-read"><strong>How to read this chart:</strong> WHO/UNICEF estimates of national coverage (WUENIC), % of the target age group, for measles-containing vaccine (MCV) and diphtheria, tetanus and pertussis vaccine (DTP). Each run takes the odds of a child being vaccinated as between half and twice what these figures imply.</p>
+                <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-coverage-table"></div></details>
+              </div>
             </div>
-            <div class="chart chart-cov" id="fig-coverage-chart" role="img" aria-labelledby="fig-coverage-title" aria-describedby="fig-coverage-read"></div>
-            <div class="fig-foot">
-              <p class="how-to-read" id="fig-coverage-read"><strong>How to read:</strong> WHO/UNICEF estimates of national immunisation coverage, % of the target age group. MCV: measles-containing vaccine; DTP: diphtheria, tetanus and pertussis-containing vaccine.</p>
-              <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-coverage-table"></div></details>
+            <div class="fig-row" id="fig-cases">
+              <div class="fig-head"><h3 class="fig-title" id="fig-cases-title">Measles cases reported to WHO per year</h3></div>
+              <div class="chart chart-cases" id="fig-cases-chart" role="img" aria-labelledby="fig-cases-title" aria-describedby="fig-cases-read"></div>
+              <div class="fig-foot">
+                <p class="how-to-read" id="fig-cases-read"><strong>How to read this chart:</strong> years without a bar had no cases or no report. The model takes measles to have circulated in years with 2 or more reported cases per million people.</p>
+                <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-cases-table"></div></details>
+              </div>
             </div>
           </div>
-          <div class="fig-row" id="fig-cases">
+          <div class="fig-row" id="fig-history">
             <div class="fig-head">
-              <h3 class="fig-title" id="fig-cases-title">Reported cases per year (WHO)</h3>
+              <h3 class="fig-title" id="fig-history-title">What the model makes of them: infections against reported cases</h3>
+              <ul class="legend" id="fig-history-legend"></ul>
             </div>
-            <div class="cases-stack" id="fig-cases-panels"></div>
+            <div class="chart chart-history" id="fig-history-chart" role="img" aria-labelledby="fig-history-title fig-history-caption"></div>
             <div class="fig-foot">
-              <p class="how-to-read" id="fig-cases-read"><strong>How to read:</strong> cases reported to WHO; each disease has its own scale. Years without a bar had no cases or no report (see the table). Reported cases are far fewer than infections.</p>
-              <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-cases-table"></div></details>
+              <p class="fig-caption" id="fig-history-caption"></p>
+              <p class="how-to-read"><strong>How to read this chart:</strong> measles infections per year in the model's reconstruction of the past, and cases reported to WHO. The scale is logarithmic (each gridline is ten times the one below), so the gap between the line and the dots is the share of infections reported. Years with no reported cases have no dot. A line flat at about 10 means no measles circulating in the model.</p>
+              <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-history-table"></div></details>
             </div>
           </div>
         </div>
       </section>
 
+      <!-- ============================================================ 5. among the 13 -->
+      <section class="brief-sec" aria-labelledby="sec-among">
+        <h2 class="brief-h2" id="sec-among"><span class="sec-n" aria-hidden="true">5</span><span>Where <span data-brief="country-in">this country</span> sits among the <span data-brief="n">13</span> settings</span></h2>
+        <div class="fig-row" id="fig-among">
+          <div class="fig-head">
+            <h3 class="fig-title" id="fig-among-title">Measles: R today, and the chance of a large outbreak within two years</h3>
+            <ul class="legend" id="fig-among-legend"></ul>
+          </div>
+          <div class="chart chart-rows" id="fig-among-chart" role="img" aria-labelledby="fig-among-title fig-among-caption"></div>
+          <div class="fig-foot">
+            <p class="fig-caption" id="fig-among-caption"></p>
+            <p class="how-to-read"><strong>How to read this chart:</strong> each row is a setting, ordered by R today. Left: the dot is the middle run, the thick bar holds half of runs and the thin line 95%; right of the dashed line an outbreak can already grow (the scale doubles at each gridline). Right: the share of runs with a large outbreak within two years if routine immunisation is maintained and if it stops; a long line between the dots is a setting where routine immunisation is doing most to hold measles back. This comparison replaces the earlier ranking by extra infections per 100,000 people: whether and when an outbreak happens is a steadier measure than totals.</p>
+            <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="fig-among-table"></div></details>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ 6. experimental diseases -->
+      <section class="brief-sec" aria-labelledby="sec-exp">
+        <h2 class="brief-h2" id="sec-exp"><span class="sec-n" aria-hidden="true">6</span><span>Diphtheria and pertussis <span class="brief-tag brief-tag-exp">Experimental</span></span></h2>
+        <p class="brief-intro-p">The same model and scenarios, but with no independent check at all (measles has one, for the United Kingdom). Read these for the direction and rough size of the effect on young children, not for whether or when an outbreak happens.</p>
+        <div class="exp-grid" id="brief-exp"><div class="skeleton sk-card"></div><div class="skeleton sk-card"></div></div>
+        <div class="fig-foot">
+          <p class="how-to-read"><strong>How to read these charts:</strong> the dot is the middle run, the thick bar holds half of runs and the thin line 95%; maintained and stopped share one scale.</p>
+          <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" id="brief-exp-table"></div></details>
+        </div>
+      </section>
+
+      <!-- ============================================================ plan for your own population -->
+      <section class="brief-sec brief-plan-sec" aria-labelledby="sec-plan">
+        <aside class="card brief-plan">
+          <div class="card-body">
+            <h2 class="brief-plan-title" id="sec-plan"><!--icon:cilPeople icon-lg me-2-->Plan for your own population</h2>
+            <p id="brief-plan-text"></p>
+            <p class="brief-plan-actions"><a class="btn btn-primary no-print" id="brief-plan-link" href="explore.html">Open the scenario explorer<!--icon:cilArrowRight ms-2--></a><span class="brief-url" id="brief-plan-url"></span></p>
+          </div>
+        </aside>
+      </section>
+
+      <!-- ============================================================ methods and limits -->
       <section class="brief-sec brief-methods" aria-labelledby="sec-methods">
-        <h2 class="brief-h2" id="sec-methods"><span class="sec-n" aria-hidden="true">7</span>Methods and assumptions</h2>
+        <h2 class="brief-h2" id="sec-methods">Methods and limits</h2>
         <ul class="methods-list" id="brief-methods"></ul>
         <p class="brief-cite" id="brief-cite"></p>
       </section>
@@ -166,6 +227,6 @@
   </div>
 </main>
 <!--#footer-->
-<noscript><p class="wrap">This page needs JavaScript for its charts.</p></noscript>
+<noscript><p class="container-xxl">This page needs JavaScript for its charts.</p></noscript>
 </body>
 </html>
