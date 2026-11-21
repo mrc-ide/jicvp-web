@@ -30,8 +30,9 @@ transmission on in the years the disease was reported circulating, vaccination r
 coverage, every dose given at the right age, vaccine protection in the strata the model means, no waning of measles
 vaccine protection. It does this for an ensemble of "worlds" per country and disease that differ in R0, in how far
 coverage data are trusted and by chance (`scripts/reconstruct.mjs`), and every model run draws one, so ranges on the
-site carry those uncertainties. For the UK it gives a measles reproduction number of 0.86 (0.57 to 0.95); UKHSA's
-2023 risk assessment has 0.45 to 0.90 for England.
+site carry those uncertainties. For the UK it gives a measles reproduction number of 0.95 (0.62 to 1.09); UKHSA's
+2023 risk assessment has 0.45 to 0.90 across England (0.92 to 1.6 in London), so the two overlap and ours is a
+little higher in the middle.
 
 ## What's where
 

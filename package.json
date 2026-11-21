@@ -1,6 +1,6 @@
 {
   "name": "jicvp-web",
-  "version": "2.1.0-alpha.1",
+  "version": "2.1.0",
   "description": "Jameel Institute Crisis Vaccination Planner: static site running the PREVAIL odin model in the browser via Skadi",
   "private": true,
   "type": "module",

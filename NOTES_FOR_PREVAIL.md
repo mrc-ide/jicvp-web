@@ -9,7 +9,8 @@ work round them are mine and need the authors' review.
 The symptom: the shipped inputs gave an effective reproduction number at the start of 2.4 to 8 for measles in every
 setting (United Kingdom 8.0, with 34% of people susceptible), about 3 for diphtheria and about 10 for pertussis, so
 any introduction gave a very large epidemic within weeks whatever happened to vaccination. With the inputs rebuilt
-the UK comes out at 0.86 (0.57 to 0.95), which is where UKHSA's 2023 risk assessment puts England (0.45 to 0.90).
+the UK comes out at 0.95 (0.62 to 1.09), which overlaps UKHSA's 2023 risk assessment for England (0.45 to 0.90
+across England; 0.48 to 0.83 outside London, 0.92 to 1.6 in London) with its middle a little higher.
 
 ## Inputs
 
@@ -62,7 +63,11 @@ the UK comes out at 0.86 (0.57 to 0.95), which is where UKHSA's 2023 risk assess
    thousands of infections a year. Here measles vaccine protection does not wane (`VACCINE_WANES`); estimates for
    England are about 0.04% a year (Robert et al., Lancet Public Health 2024).
 
-7. **`population` (and so `population_final`) is in thousands**; the state is in people. Fine, but easy to trip on.
+7. **No births in the last year.** The historical parameter sets have zero `crude_birth`, `crude_death`,
+   `repro_weight` and migration for 2024 and 2025 (UN WPP ends in 2023), so a history run to the start of 2025 has a
+   year with no births: the 0-4 group ends up about a fifth too small and over-vaccinated, and R at the start is too
+   low (UK 0.86 instead of 0.95). Here the last year with data is carried forward. Also, `population` is in
+   thousands while the state is in people: fine, but easy to trip on.
 
 8. **SIA data are thin** for these settings (e.g. Afghanistan measles: five years, coverage up to 9% except 1994),
    and Haiti's and others' follow-up campaigns, which is how the Americas eliminated measles, look under-represented.

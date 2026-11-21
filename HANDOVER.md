@@ -18,8 +18,9 @@ every setting whatever happened to vaccination. v2.1 fixes that at the source an
   given at the wrong ages or not at all, protection values in the wrong strata. All listed, with code pointers, in
   [NOTES_FOR_PREVAIL.md](NOTES_FOR_PREVAIL.md). The site now re-runs the 1950-2025 history itself with the model
   unchanged and the inputs rebuilt (`scripts/history.mjs`, `scripts/reconstruct.mjs`).
-* **One benchmark.** UK measles: R = 0.86 (0.57 to 0.95), 6.4% susceptible, against UKHSA's 2023 risk assessment for
-  England (R 0.45 to 0.90; 2.5 to 3.6% susceptible outside London, 4 to 6.4% in London). The shipped inputs had 8.0
+* **One benchmark.** UK measles: R = 0.95 (0.62 to 1.09), 6.8% susceptible, against UKHSA's 2023 risk assessment for
+  England (R 0.45 to 0.90, 0.92 to 1.6 in London; 2.5 to 3.6% susceptible outside London, 4 to 6.4% in London):
+  overlapping, ours a little higher in the middle and with more susceptible adults. The shipped inputs had 8.0
   and 34%.
 * **Uncertainty built in.** 70 / 30 / 40 "worlds" per country for measles / diphtheria / pertussis, differing in R0
   (PREVAIL's own table's range), in how far coverage data are trusted (odds of vaccination x 0.5 to 2; x2 is
@@ -38,11 +39,12 @@ every setting whatever happened to vaccination. v2.1 fixes that at the source an
 
 ## What the corrected picture says (measles)
 
-R today, range across worlds: Afghanistan 0.81, Burkina Faso 0.84, DRC 0.84, Chad 0.70, Somalia 0.86, Sudan 0.73
-(to 1.02), UK 0.86, Palestine 0.79: circulating or protected for now. Haiti 2.8 (1.8 to 4.2; no measles since 2001),
-PNG 2.3, Guatemala 1.24, Venezuela 1.22, Myanmar 1.17: transmission interrupted and gaps open. If routine
-immunisation stops in Palestine: nothing in year 1, a large outbreak in about 1 run in 4 by year 2 and nearly all by
-year 3; maintained, 17% within 5 years.
+R today, middle of the worlds (range): where measles circulates it sits round 1, as it should (DRC 1.05, Afghanistan
+1.01, Chad 1.01, Sudan 0.95, Somalia 1.32). UK 0.95 (0.62 to 1.09), Burkina Faso 0.92, Palestine 0.88 (0.59 to 1.10):
+just below 1 in most worlds. Haiti 3.0 (1.9 to 4.3; no measles since 2001), PNG 2.5, Venezuela 1.49, Guatemala 1.35,
+Myanmar 1.34: transmission interrupted and gaps open. If routine immunisation stops in Palestine: almost nothing in
+year 1, a large outbreak in more than half of runs by the end of year 2 and nearly all by year 3 (typically after
+2.0 years, 1.2 to 2.9); maintained, about 1 run in 5 within 5 years.
 
 ## Open questions, most important first
 
@@ -51,8 +53,9 @@ year 3; maintained, 17% within 5 years.
    mean of DTP1 and DTP3; which table row each dose uses; no measles vaccine waning; SIAs as an annual rate;
    importations as reported cases with a floor of 10 a year. Ideally these become fixes in PREVAIL's pipeline and
    the site goes back to consuming PREVAIL's outputs.
-2. **One benchmark is not a calibration.** Nothing is fitted to serosurveys or to observed outbreaks. Haiti and PNG
-   at R of 2.3 to 2.8 depend on thin SIA data (their follow-up campaigns look under-represented) and on low
+2. **One benchmark is not a calibration.** Nothing is fitted to serosurveys or to observed outbreaks, and the UK
+   agreement is on R, not on who is susceptible (the site has more susceptible adults than UKHSA). Haiti and PNG
+   at R of 2.5 to 3.0 depend on thin SIA data (their follow-up campaigns look under-represented) and on low
    importation in reality; worth a sanity check against PAHO/WHO risk assessments.
 3. **Diphtheria and pertussis are experimental** and labelled so. No boosters; infections include symptomless ones;
    diphtheria spreads in the model in the UK at R0 of 3 or 4. The diphtheria R0 range (2 to 4) follows PREVAIL's
