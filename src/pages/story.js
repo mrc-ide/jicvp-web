@@ -1,10 +1,10 @@
-// Landing page: hero map, at-a-glance tiles, and the scrollytelling story (sticky figure + step cards). Each step's
-// figure is a declarative state from src/story/steps.js; an IntersectionObserver picks the active step and the figure
-// cross-fades to it. Charts redraw on theme change and on resize (charts.js / bars.js observers).
+// Landing page: the opening panel over the globe, at-a-glance tiles and map, and the scrollytelling story (sticky
+// figure + step cards). Each step's figure is a declarative state from src/story/steps.js; an IntersectionObserver
+// picks the active step and the figure cross-fades to it. Charts redraw on theme change and on resize.
 import { $, $$, esc, initPage, onRedraw, setFact } from "../common.js";
-import { setLegend, renderTable } from "../charts.js";
+import { renderTable } from "../charts.js";
 import { hideTip } from "../story/bars.js";
-import { STEPS, ISO, DISEASE, loadStoryData, storyState, facts } from "../story/steps.js";
+import { ISO, DISEASE, loadStoryData, storyState } from "../story/steps.js";
 import { setupHeroMap } from "../story/hero.js";
 
 initPage("story");
@@ -18,6 +18,16 @@ let D = null;
 let current = null;
 let token = 0;
 
+/** items: [{label, color: "--var", kind}]; kinds as charts.js setLegend (line, dash, band, dot, box) plus the story's
+ *  own (thick, thin, ring, tick, whisker: story.css) */
+function setLegend(el, items) {
+  el.innerHTML = items.map((it) => {
+    const kind = it.kind ?? "line";
+    const style = kind === "dash" || kind === "ring" ? `border-color:var(${it.color})` : `background:var(${it.color})`;
+    return `<li><i class="key key-${kind}" style="${style}"></i>${esc(it.label)}</li>`;
+  }).join("");
+}
+
 // ------------------------------------------------------------------ figure
 async function showStep(step, { force = false } = {}) {
   if (!D || (step === current && !force)) return;
@@ -25,9 +35,9 @@ async function showStep(step, { force = false } = {}) {
   current = step;
   const my = ++token;
   $$(".st-step").forEach((el) => el.classList.toggle("is-active", el.dataset.step === step));
-  $$("#story-pips button").forEach((b) => b.setAttribute("aria-current", String(b.dataset.step === step)));
+  $$("#story-pips button").forEach((b) => b.setAttribute("aria-current", String(b.dataset.go === step)));
   const fig = $("#story-figure");
-  fig.dataset.step = step;
+  fig.dataset.shown = step; // not data-step: that attribute is the step cards' alone, so [data-step] finds only them
   const st = storyState(step, D);
   if (!st) return;
   hideTip();
@@ -45,8 +55,11 @@ async function showStep(step, { force = false } = {}) {
   chart.classList.toggle("is-static", force);
   const L = layers();
   for (const [k, el] of Object.entries(L.el)) el.classList.toggle("is-on", k === st.layer);
-  const target = st.layer === "hist" ? L.hist : L.el[st.layer];
-  if (st.panels) L.titles.forEach((t, i) => (t.textContent = st.panels[i] ?? ""));
+  const target = st.layer === "duo" ? L.duo : L.el[st.layer];
+  if (st.layer === "duo") {
+    L.titles.forEach((t, i) => (t.textContent = st.panels?.[i] ?? ""));
+    L.panels.forEach((p, i) => p.style.setProperty("--f", String(st.split?.[i] ?? 1)));
+  }
   try { st.draw(target); } catch (e) {
     console.error(e);
     L.el.svg.innerHTML = `<p class="chart-error">This chart could not be drawn. The numbers are in the table with this step.</p>`;
@@ -57,18 +70,19 @@ async function showStep(step, { force = false } = {}) {
   if (!window.__storyReady) window.__storyReady = true;
 }
 
-// The figure keeps three persistent chart layers of identical size (line charts, SVG bar charts, and the two-panel
-// history chart) and shows one. Charts are never drawn into elements that are later removed or resized to zero,
-// which keeps the shared chart observers (charts.js) from redrawing into detached or hidden elements.
+// The figure keeps three persistent chart layers of identical size (line charts, SVG bar and row charts, and a
+// two-panel layer for the steps that set two measures on one time axis) and shows one. Charts are never drawn into
+// elements that are later removed or resized to zero, which keeps the shared chart observers (charts.js) from
+// redrawing into detached or hidden elements.
 let LAYERS = null;
 function layers() {
   if (LAYERS) return LAYERS;
   const c = $("#story-chart");
   c.innerHTML = `<div class="st-layer" data-layer="line"></div><div class="st-layer" data-layer="svg"></div>`
-    + `<div class="st-layer st-panels" data-layer="hist"><div class="st-panel"><p class="st-panel-title"></p><div class="st-panel-chart" data-p="top"></div></div>`
-    + `<div class="st-panel st-panel-sm"><p class="st-panel-title"></p><div class="st-panel-chart" data-p="bottom"></div></div></div>`;
+    + `<div class="st-layer st-panels" data-layer="duo"><div class="st-panel"><p class="st-panel-title"></p><div class="st-panel-chart" data-p="top"></div></div>`
+    + `<div class="st-panel"><p class="st-panel-title"></p><div class="st-panel-chart" data-p="bottom"></div></div></div>`;
   const el = Object.fromEntries($$(".st-layer", c).map((e) => [e.dataset.layer, e]));
-  LAYERS = { el, hist: { top: $('[data-p="top"]', c), bottom: $('[data-p="bottom"]', c) }, titles: $$(".st-panel-title", c) };
+  LAYERS = { el, duo: { top: $('[data-p="top"]', c), bottom: $('[data-p="bottom"]', c) }, titles: $$(".st-panel-title", c), panels: $$(".st-panel", c) };
   // our SVG charts do not watch their size, so redraw the current step (without animation) when the figure resizes
   let w = c.clientWidth, h = c.clientHeight, t = null;
   new ResizeObserver(() => {
@@ -99,14 +113,14 @@ function buildSteps() {
   const pips = $("#story-pips");
   pips.innerHTML = steps.map((s, i) => {
     const h = s.querySelector("h3")?.textContent ?? `Step ${i + 1}`;
-    return `<li><button type="button" data-step="${s.dataset.step}" aria-label="Step ${i + 1} of ${steps.length}: ${esc(h)}" title="${esc(h)}"><span>${i + 1}</span></button></li>`;
+    return `<li><button type="button" data-go="${s.dataset.step}" aria-label="Step ${i + 1} of ${steps.length}: ${esc(h)}" title="${esc(h)}"><span>${i + 1}</span></button></li>`;
   }).join("");
   pips.addEventListener("click", (ev) => {
-    const b = ev.target.closest("button[data-step]");
+    const b = ev.target.closest("button[data-go]");
     if (!b) return;
-    const target = $(`.st-step[data-step="${b.dataset.step}"]`);
+    const target = $(`.st-step[data-step="${b.dataset.go}"]`);
     target?.scrollIntoView({ behavior: reduced.matches ? "auto" : "smooth", block: "center" });
-    showStep(b.dataset.step);
+    showStep(b.dataset.go);
   });
   steps.forEach((s, i) => {
     s.querySelector(".st-step-num").textContent = `${i + 1} of ${steps.length}`;
@@ -145,8 +159,7 @@ function setupObserver() {
 
 // ------------------------------------------------------------------ hero and facts
 function fillFacts() {
-  const f = facts(D);
-  for (const [k, v] of Object.entries(f)) setFact(k, v);
+  for (const [k, v] of Object.entries(D.f)) setFact(k, v);
   // the list of settings under the map
   const list = $("#st-map-list");
   if (list) {

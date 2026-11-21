@@ -1,7 +1,7 @@
-// Story-page bar and dot charts in plain SVG. Page-local because the story needs things the shared drawBars() does not
-// do: negative values (differences from baseline), 4px rounded data ends with a 2px surface gap between stacked
-// segments, per-bar markers (thresholds, effective susceptibility), highlighted bands, a dot plot, and an entrance
-// animation (bars grow from the zero line, dots slide out from zero) for the scrolly transitions.
+// Story-page bar and row charts in plain SVG. Page-local because the story needs things the shared drawBars() does not
+// do: 4px rounded data ends with a 2px surface gap between stacked segments, whiskers, highlighted bands, and row
+// charts on a shared axis (ranges with a reference line, before-and-after pairs, one dot per model run), with an
+// entrance animation (bars grow from the zero line, rows fade in one after another) for the scrolly transitions.
 // Colours are token names ("--sc-disruption"), resolved at draw time, so a redraw picks up the theme.
 import { esc } from "../common.js";
 
@@ -71,7 +71,7 @@ export const hideTip = () => { if (tipEl) tipEl.hidden = true; };
 
 function svgRoot(el) {
   el.innerHTML = "";
-  const W = Math.max(el.clientWidth, 260), H = Math.max(el.clientHeight, 180);
+  const W = Math.max(el.clientWidth, 260), H = Math.max(el.clientHeight, 96);
   const svg = node("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, "aria-hidden": "true", class: "st-svg" }, el);
   return { svg, W, H };
 }
@@ -214,7 +214,7 @@ export function drawBarChart(el, spec) {
       });
     }
     // category label (thinned when the bands are too narrow for them)
-    const every = spec.labelEvery ?? (V ? Math.max(1, Math.ceil(33 / band)) : 1);
+    const every = spec.labelEvery ?? (V ? Math.max(1, Math.ceil(42 / band)) : 1);
     if (i % every === 0) {
       const s = spec.catFormat ? spec.catFormat(c, i) : c;
       const cls = `st-cat${spec.emphasis?.includes(i) ? " st-cat-em" : ""}`;
@@ -260,53 +260,102 @@ export function drawBarChart(el, spec) {
 }
 
 /**
- * Dot plot: one row per category, a dot per series with an optional interval line.
- * spec: { categories, series: [{label, color, values, lo?, hi?}], format, axisLabel, tooltip: (i) => html,
- *         emphasis: [row index], domain }
+ * Row chart: one row per setting (or group of runs) on a shared value axis, rows optionally grouped under header rows.
+ * A row carries one kind of mark:
+ *   range: {lo, q1, med, q3, hi}   a thin line for lo-hi, a thick bar for q1-q3 and a dot at the middle
+ *   pair:  {from, to}              a ring at `from`, a dot at `to`, joined by a line (a ring around the dot if equal)
+ *   dots:  [{values, color, ring}] one small jittered dot (or ring) per value; `tick` marks one value with a short line
+ * spec: {
+ *   rows: [{ header, narrowHeader } | { label, narrowLabel, emphasis, range | pair | dots, tick }],
+ *   color (range marks), fromColor, toColor (pairs), domain: [a, b], log, ticks, narrowTicks, format, axisLabel,
+ *   ref: { x, label } (a dashed reference line, labelled on the axis), labelWidth: [narrow, wide],
+ *   tooltip: (row, index) => html
+ * }
  */
-export function drawDotPlot(el, spec) {
+export function drawRowChart(el, spec) {
   const { svg, W, H } = svgRoot(el);
-  const cats = spec.categories, n = cats.length, ser = spec.series;
   const narrow = W < 520;
+  const rows = spec.rows;
   const fmt = spec.format ?? ((v) => `${v}`);
-  let hi = 0;
-  ser.forEach((s) => s.values.forEach((v, i) => { hi = Math.max(hi, v ?? 0, s.hi?.[i] ?? 0); }));
-  const ticks = niceTicks(spec.domain?.[0] ?? 0, spec.domain?.[1] ?? hi, narrow ? 4 : 5);
-  const d0 = ticks[0], d1 = ticks[ticks.length - 1];
-  const m = { l: narrow ? 104 : 150, r: 16, t: 8, b: 40 };
+  const [d0, d1] = spec.domain;
+  const ticks = (narrow && spec.narrowTicks) || spec.ticks || niceTicks(d0, d1, narrow ? 4 : 5);
+  const m = { l: spec.labelWidth?.[narrow ? 0 : 1] ?? (narrow ? 104 : 150), r: 18, t: 2, b: spec.axisLabel ? 40 : 24 };
   const pw = W - m.l - m.r, ph = H - m.t - m.b;
-  const xp = (v) => m.l + (pw * (v - d0)) / (d1 - d0);
-  const band = ph / n;
+  const sc = spec.log ? Math.log : (v) => v;
+  const xp = (v) => m.l + (pw * (sc(Math.max(d0, Math.min(d1, v))) - sc(d0))) / (sc(d1) - sc(d0));
+  // row slots; header rows are a little shorter than data rows
+  const weight = (r) => (r.header != null ? 0.8 : 1);
+  const unit = ph / rows.reduce((a, r) => a + weight(r), 0);
+  let y = m.t;
+  const slots = rows.map((r) => { const h = unit * weight(r), s = { y, h, cy: y + h / 2 }; y += h; return s; });
+  // gridlines and the reference line are drawn over the data rows only, so they never run through a header
+  const blocks = [];
+  rows.forEach((r, i) => {
+    if (r.header != null) return;
+    const last = blocks[blocks.length - 1];
+    if (last && last.to === i - 1) last.to = i; else blocks.push({ from: i, to: i });
+  });
   const gGrid = node("g", { class: "st-grid" }, svg);
+  rows.forEach((r, i) => {
+    if (r.emphasis) node("rect", { x: 0, y: r1(slots[i].y), width: W, height: r1(slots[i].h), rx: 4, fill: cssv("--chart-band-neutral") }, gGrid);
+  });
+  blocks.forEach((b) => {
+    const y0 = slots[b.from].y, y1 = slots[b.to].y + slots[b.to].h;
+    ticks.forEach((t) => {
+      if (spec.ref && Math.abs(t - spec.ref.x) < 1e-9) return;
+      node("line", { x1: r1(xp(t)), x2: r1(xp(t)), y1: r1(y0), y2: r1(y1), stroke: cssv("--chart-grid") }, gGrid);
+    });
+    if (spec.ref) node("line", { x1: r1(xp(spec.ref.x)), x2: r1(xp(spec.ref.x)), y1: r1(y0), y2: r1(y1), stroke: cssv("--chart-threshold"), "stroke-width": 1.5, "stroke-dasharray": "4 3" }, gGrid);
+    node("line", { x1: m.l, x2: m.l, y1: r1(y0), y2: r1(y1), stroke: cssv("--chart-axis") }, gGrid);
+  });
   ticks.forEach((t) => {
-    node("line", { x1: r1(xp(t)), x2: r1(xp(t)), y1: m.t, y2: H - m.b, stroke: cssv("--chart-grid") }, gGrid);
-    text(gGrid, { x: r1(xp(t)), y: H - m.b + 18, "text-anchor": "middle", class: "st-tick" }, fmt(t));
+    const isRef = spec.ref && Math.abs(t - spec.ref.x) < 1e-9;
+    text(gGrid, { x: r1(xp(t)), y: H - m.b + 16, "text-anchor": "middle", class: isRef ? "st-tick st-tick-ref" : "st-tick" }, isRef ? spec.ref.label : fmt(t));
   });
-  if (spec.axisLabel) text(svg, { x: W - m.r, y: H - 4, "text-anchor": "end", class: "st-axis-title" }, spec.axisLabel);
-  const rad = Math.max(3.5, Math.min(6, band / 4));
-  cats.forEach((c, i) => {
-    const cy = m.t + i * band + band / 2;
-    if (spec.emphasis?.includes(i)) node("rect", { x: 0, y: r1(cy - band / 2), width: W, height: r1(band), rx: 4, fill: cssv("--chart-band-neutral") }, gGrid);
-    node("line", { x1: m.l, x2: W - m.r, y1: r1(cy), y2: r1(cy), stroke: cssv("--chart-grid"), "stroke-dasharray": "2 3" }, gGrid);
-    text(svg, { x: m.l - 10, y: r1(cy + 4), "text-anchor": "end", class: `st-cat${spec.emphasis?.includes(i) ? " st-cat-em" : ""}` }, spec.catFormat ? spec.catFormat(c, i, narrow) : c);
-    const row = node("g", { class: "st-dotrow" }, svg);
-    row.style.setProperty("--d", `${Math.round((i * 420) / n)}ms`);
-    ser.forEach((s) => {
-      const v = s.values[i];
-      if (v == null) return;
-      const g = node("g", { class: "st-slide" }, row);
-      g.style.setProperty("--dx", `${r1(xp(d0) - xp(v))}px`);
-      if (s.lo && s.hi) node("line", { x1: r1(xp(s.lo[i])), x2: r1(xp(s.hi[i])), y1: r1(cy), y2: r1(cy), stroke: cssv(s.color), "stroke-width": 2.5, "stroke-opacity": 0.45, "stroke-linecap": "round" }, g);
-      node("circle", { cx: r1(xp(v)), cy: r1(cy), r: rad, fill: cssv(s.color), stroke: cssv("--chart-surface"), "stroke-width": 1.5 }, g);
-    });
+  if (spec.ref && !ticks.some((t) => Math.abs(t - spec.ref.x) < 1e-9)) text(gGrid, { x: r1(xp(spec.ref.x)), y: H - m.b + 16, "text-anchor": "middle", class: "st-tick st-tick-ref" }, spec.ref.label);
+  if (spec.axisLabel) text(svg, { x: r1(m.l + pw / 2), y: H - 5, "text-anchor": "middle", class: "st-axis-title" }, spec.axisLabel);
+
+  const nData = rows.filter((r) => r.header == null).length;
+  let k = 0;
+  rows.forEach((r, i) => {
+    const { cy, h } = slots[i];
+    if (r.header != null) {
+      text(svg, { x: 0, y: r1(slots[i].y + h - Math.max(4, h * 0.22)), class: "st-rowhead" }, (narrow && r.narrowHeader) || r.header);
+      return;
+    }
+    text(svg, { x: m.l - 10, y: r1(cy + 4), "text-anchor": "end", class: `st-cat${r.emphasis ? " st-cat-em" : ""}` }, (narrow && r.narrowLabel) || r.label);
+    const g = node("g", { class: "st-slide" }, svg);
+    g.style.setProperty("--dx", "-10px");
+    g.style.setProperty("--d", `${Math.round((k++ * 420) / Math.max(nData, 1))}ms`);
+    if (r.range) {
+      const q = r.range, c = cssv(spec.color);
+      node("line", { x1: m.l, x2: W - m.r, y1: r1(cy), y2: r1(cy), stroke: cssv("--chart-grid") }, g);
+      node("line", { x1: r1(xp(q.lo)), x2: r1(xp(q.hi)), y1: r1(cy), y2: r1(cy), stroke: c, "stroke-width": 2, "stroke-opacity": 0.5, "stroke-linecap": "round" }, g);
+      node("line", { x1: r1(xp(q.q1)), x2: r1(xp(q.q3)), y1: r1(cy), y2: r1(cy), stroke: c, "stroke-width": Math.max(5, Math.min(8, h * 0.34)), "stroke-opacity": 0.55 }, g);
+      node("circle", { cx: r1(xp(q.med)), cy: r1(cy), r: Math.max(3.5, Math.min(5, h / 4.5)), fill: c, stroke: cssv("--chart-surface"), "stroke-width": 1.5 }, g);
+    } else if (r.pair) {
+      const a = xp(r.pair.from), b = xp(r.pair.to), rad = Math.max(3.2, Math.min(4.5, h / 5));
+      node("line", { x1: m.l, x2: W - m.r, y1: r1(cy), y2: r1(cy), stroke: cssv("--chart-grid") }, g);
+      if (Math.abs(b - a) > 1) node("line", { x1: r1(a), x2: r1(b), y1: r1(cy), y2: r1(cy), stroke: cssv(spec.toColor), "stroke-width": 2, "stroke-opacity": 0.4 }, g);
+      node("circle", { cx: r1(a), cy: r1(cy), r: r1(rad + 2.2), fill: cssv("--chart-surface"), stroke: cssv(spec.fromColor), "stroke-width": 2 }, g);
+      node("circle", { cx: r1(b), cy: r1(cy), r: r1(rad), fill: cssv(spec.toColor) }, g);
+    } else if (r.dots) {
+      const spread = Math.min(h * 0.62, 44), rad = narrow ? 2.4 : 3;
+      r.dots.forEach((set) => {
+        const c = cssv(set.color);
+        set.values.forEach((v, j) => {
+          const dy = (((j + 1) * 0.618034) % 1 - 0.5) * spread; // an even, repeatable scatter across the row
+          if (set.ring) node("circle", { cx: r1(xp(v)), cy: r1(cy + dy), r: rad + 0.6, fill: "none", stroke: c, "stroke-width": 1.4, "stroke-opacity": 0.85 }, g);
+          else node("circle", { cx: r1(xp(v)), cy: r1(cy + dy), r: rad, fill: c, "fill-opacity": 0.6 }, g);
+        });
+      });
+      if (r.tick != null) node("line", { x1: r1(xp(r.tick)), x2: r1(xp(r.tick)), y1: r1(cy - spread / 2 - 3), y2: r1(cy + spread / 2 + 3), stroke: cssv("--chart-ink"), "stroke-width": 2.5, "stroke-linecap": "round" }, g);
+    }
+    if (spec.tooltip) {
+      const hitRect = node("rect", { x: 0, y: r1(slots[i].y), width: W, height: r1(h), class: "st-hit" }, svg);
+      hit(hitRect, () => spec.tooltip(r, i));
+    }
   });
-  node("line", { x1: m.l, x2: m.l, y1: m.t, y2: H - m.b, stroke: cssv("--chart-axis") }, svg);
-  if (spec.tooltip) {
-    cats.forEach((_, i) => {
-      const r = node("rect", { x: 0, y: r1(m.t + i * band), width: W, height: r1(band), class: "st-hit" }, svg);
-      hit(r, () => spec.tooltip(i));
-    });
-  }
   return svg;
 }
 

@@ -9,7 +9,7 @@ export async function setupHeroMap(root, { focusIso, focusLabel, briefHref }) {
   if (!root) return;
   let svgText;
   try {
-    const r = await fetch(`${BASE}assets/story/worldmap.svg`);
+    const r = await fetch(`${BASE}${root.dataset.map ?? "assets/story/worldmap.svg"}`); // data-map="assets/story/globe.svg" shows the globe instead
     if (!r.ok) return;
     svgText = await r.text();
   } catch { return; }
