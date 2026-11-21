@@ -28,6 +28,14 @@ if (!existsSync(join(store, "model.json")) || !existsSync(join(root, "build/mode
   throw new Error("no build/stores/prevail/model.json, build/model.opt.json or build/model.wasm: run the Skadi build (npm run skadi) and npm run wasm first");
 }
 
+// the Skadi builder copies the store into build/; if the store has changed since (scripts/reconstruct.mjs rewrites
+// the form assets), the copies are stale and the page would run the model on old parameters
+for (const f of readdirSync(join(root, "stores/prevail/formAssets"))) {
+  const a = JSON.stringify(JSON.parse(read(`stores/prevail/formAssets/${f}`)));
+  const b = existsSync(join(store, "formAssets", f)) ? JSON.stringify(JSON.parse(readFileSync(join(store, "formAssets", f), "utf8"))) : null;
+  if (a !== b) throw new Error(`build/stores/prevail/formAssets/${f} is not the current store's: run the Skadi build again (npm run skadi && npm run wasm)`);
+}
+
 const pkg = JSON.parse(read("package.json"));
 const ver = (p) => JSON.parse(read(`node_modules/${p}/package.json`)).version;
 let sha = process.env.GITHUB_SHA;

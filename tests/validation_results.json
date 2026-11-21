@@ -1,8 +1,8 @@
 {
   "pass": true,
   "summary": "32/32 checks passed: 140,160 daily infection counts identical to PREVAIL in R (dust2), 4 settings, both the Skadi build and the served build, from R's and the site's own parameters",
-  "date": "2026-11-20",
-  "seconds": 121.544,
+  "date": "2026-11-21",
+  "seconds": 231.518,
   "references": [
     "AFG_diphtheria_4",
     "GBR_pertussis_12",

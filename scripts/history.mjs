@@ -41,6 +41,8 @@
 //     (equivalently every vaccination rate). 1 takes coverage data at face value; 2 halves the unvaccinated share at
 //     high coverage (the UKHSA 2023 measles risk assessment's "50% of those recorded as unvaccinated are
 //     vaccinated"); 0.5 doubles it (over-reported coverage).
+//  7. The last year has births. PREVAIL's historical sets have no births, deaths or migration after the last UN WPP
+//     year (2023); the final year with data is carried forward (see the code).
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
@@ -170,6 +172,18 @@ export function historyParams(iso, disease, opts, raw = loadRaw(iso, disease)) {
     const off = H.transmission_off_day;
     if (off == null) { p.R0 = [opts.R0]; p.tt_R0 = [0]; p.no_R0_changes = 1; } else { p.R0 = [opts.R0, 0]; p.tt_R0 = [0, off]; p.no_R0_changes = 2; }
     return { params: p, days: nYears * 365, info: null };
+  }
+  // 0. demography for the final year. PREVAIL's historical sets end with the last UN WPP year (2023): births,
+  //    deaths, the reproductive-age weights and migration are all zero for 2024, so a history run to the start of
+  //    2025 has a year with no births (the 0-4 group ends up about a fifth too small and over-vaccinated). Carry the
+  //    last year with data forward.
+  for (const [name, per] of [["crude_birth", nAge], ["crude_death", nAge], ["repro_weight", nAge], ["migration_in_number", n3], ["migration_distribution_values", 6]]) {
+    const a = p[name].slice(), n = a.length / per;
+    const empty = (k) => { for (let e = 0; e < per; e++) if (a[k * per + e] !== 0) return false; return true; };
+    let last = n - 1;
+    while (last > 0 && empty(last)) last--;
+    for (let k = last + 1; k < n; k++) for (let e = 0; e < per; e++) a[k * per + e] = a[last * per + e];
+    p[name] = a;
   }
   // 1. transmission on in the years the disease was circulating
   const pop = H.population_final, popTot = pop.reduce((a, b) => a + b, 0);

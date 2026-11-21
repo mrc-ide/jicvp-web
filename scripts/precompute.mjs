@@ -100,7 +100,7 @@ if (isWorker) {
           inc: band(S.inc), incU5: band3(S.incU5), reff: band3(S.reff), susc: band3(S.susc), vacc: band3(S.vacc),
           total: rq(S.total), per100k: rq(S.per100k), under5: rq(S.under5), peak: rq3(S.peak),
           byYear: S.byYear.map((q) => rq(q)), byAge: S.byAge.map((q) => rq3(q)),
-          // share of runs in which more than 0.1% / 1% of the population has been infected since the start
+          // share of runs that have had more than 0.1% / 1% of the population infected within 12 months, by then
           p1k: { byYear: yearEnds.map((w) => r(S.p1k[w], 3)), monthly: monthly(S.p1k) },
           p100: { byYear: yearEnds.map((w) => r(S.p100[w], 3)), monthly: monthly(S.p100) },
           first: Object.fromEntries(Object.entries(S.first).map(([k, v]) => [k, { share: r(v.share, 3), ...(v.share ? { lo: r(v.lo), med: r(v.med), hi: r(v.hi) } : {}) }])),

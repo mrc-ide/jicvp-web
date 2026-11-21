@@ -324,17 +324,28 @@ function when(days) {
 function renderHeadline() {
   const s = shown, v = vm, y = s.y;
   const pS = v.scn.pOut.at(-1), pC = v.cmp.pOut.at(-1);
-  const endemic = v.cmp.pOut[Math.min(12, v.cmp.pOut.length - 1)] >= 0.9; // already past the mark within a year whatever is done
+  // when nearly every run has a large outbreak in both scenarios the chance of one says nothing: lead with the
+  // difference between them instead
+  const endemic = pS >= 0.9 && pC >= 0.9;
   const place = s.pop ? `a population of ${int(s.pop)} in ${inPlace(s)}` : inPlace(s);
   const dis = disease(s).label.toLowerCase();
   const d = v.diff.total, same = Math.abs(d.lo) < 0.5 && Math.abs(d.hi) < 0.5;
   const diffTxt = same ? "the same as" : d.lo > 0 ? `<strong>${compact(d.med)} more</strong> (${range(d)}) than` : d.hi < 0 ? `<strong>${compact(-d.med)} fewer</strong> (${compact(-d.hi)} to ${compact(-d.lo)}) than` : `between ${compact(Math.abs(d.lo))} fewer and ${compact(d.hi)} more than`;
+  const withTxt = `${esc(describeCov(s.cov))}${s.camp ? " and a catch-up campaign" : ""}`;
+  const half = (p) => { const m = p.findIndex((q) => q >= 0.5); return m < 0 ? null : m; };
   let html;
   if (endemic) {
-    html = `${esc(disease(s).label)} is already spreading in this picture of ${esc(place)}, so infections continue whatever is done. With ${esc(describeCov(s.cov))}${s.camp ? " and a catch-up campaign" : ""}, the model has ${range(v.scn.total)} infections over ${y} year${y > 1 ? "s" : ""}, ${diffTxt} ${cmpIf(s)}. Among children under five: <strong>${range(v.scn.under5)}</strong>, against ${range(v.cmp.under5)}.`;
+    const why = inputs?.circulating?.now
+      ? `${esc(disease(s).label)} is circulating in this picture of ${esc(place)}, so large outbreaks happen in nearly every model run whatever is done to routine immunisation.`
+      : v.now.pReffAbove1 >= 0.5
+        ? `In this picture of ${esc(place)} the reproduction number is already above 1 in most model runs, so introductions are enough for a large ${esc(dis)} outbreak whatever is done to routine immunisation.`
+        : `A large ${esc(dis)} outbreak happens in ${esc(place)} within ${y} year${y > 1 ? "s" : ""} in nearly every model run in both scenarios.`;
+    const hS = half(v.scn.pOut), hC = half(v.cmp.pOut);
+    const timing = hS != null && hC != null && hS !== hC ? ` Half of runs have had one by month ${hS}, against month ${hC} ${cmpIf(s)}.` : "";
+    html = `${why}${timing} With ${withTxt}, the model has ${range(v.scn.total)} infections over ${y} year${y > 1 ? "s" : ""}, ${diffTxt} ${cmpIf(s)}. Among children under five: <strong>${range(v.scn.under5)}</strong>, against ${range(v.cmp.under5)}.`;
   } else {
     const first = v.scn.first;
-    html = `With ${esc(describeCov(s.cov))}${s.camp ? " and a catch-up campaign" : ""}, a large ${esc(dis)} outbreak in ${esc(place)} happens within ${y} year${y > 1 ? "s" : ""} in <strong>${inTen(pS)}</strong> model runs, against ${inTen(pC)} ${cmpIf(s)}.` +
+    html = `With ${withTxt}, a large ${esc(dis)} outbreak in ${esc(place)} happens within ${y} year${y > 1 ? "s" : ""} in <strong>${inTen(pS)}</strong> model runs, against ${inTen(pC)} ${cmpIf(s)}.` +
       (first.share > 0.05 && first.med != null ? ` Where it happens, it has typically arrived after <strong>${when(first.med)}</strong> (between ${when(first.lo)} and ${when(first.hi)}).` : "") +
       ` Over the period the model has ${range(v.scn.total)} infections, ${diffTxt} ${cmpIf(s)}.`;
   }
@@ -352,7 +363,7 @@ function renderHeadline() {
     { label: "Reproduction number today", value: nice(now.med, 2), ci: `Range ${nice(now.lo, 2)} to ${nice(now.hi, 2)}`, sub: v.now.pReffAbove1 > 0 ? `above 1 in ${pct(v.now.pReffAbove1)} of runs: an outbreak can already grow` : "below 1 in every run: introductions fade out for now" },
   ];
   $("#ex-tiles").innerHTML = tiles.map((t) => `<div class="tile${t.hero ? " kpi-hero" : ""}"><dt>${esc(t.label)}</dt><dd class="tile-value">${esc(t.value)}${t.unit ? `<span class="unit">${esc(t.unit)}</span>` : ""}</dd><dd class="tile-ci">${esc(t.ci)}</dd>${t.delta ? `<dd class="tile-delta ${t.dcls}">${esc(t.delta)}</dd>` : ""}${t.sub ? `<dd class="tile-sub">${esc(t.sub)}</dd>` : ""}</div>`).join("");
-  $("#ex-defs").innerHTML = `A <em>large outbreak</em> means more than 1 in 100 people infected since the start${v.population ? ` (${compact(0.01 * v.population, 2)} people here)` : ""}. Ranges hold the middle 95% of ${v.n} model runs, which differ in R<sub>0</sub>, in how far coverage data are trusted, in where the setting is in its epidemic cycle, and by chance. They are not forecasts.`;
+  $("#ex-defs").innerHTML = `A <em>large outbreak</em> means more than 1 in 100 people infected within 12 months${v.population ? ` (${compact(0.01 * v.population, 2)} people here)` : ""}. Ranges hold the middle 95% of ${v.n} model runs, which differ in R<sub>0</sub>, in how far coverage data are trusted, in where the setting is in its epidemic cycle, and by chance. They are not forecasts.`;
 }
 
 const wkX = (w) => ((w + 0.5) * 7) / MONTH;
@@ -381,7 +392,7 @@ function drawOut() {
   $("#fig-out-caption").textContent = (hS == null ? `Fewer than half of runs have a large outbreak within ${s.y} year${s.y > 1 ? "s" : ""} in this scenario` : `In this scenario half of runs have had a large outbreak by month ${hS}`) +
     (hC == null ? `; fewer than half ever do ${cmpIf(s)}.` : hC === hS ? `, the same as ${cmpIf(s)}.` : `; ${cmpIf(s)}, by month ${hC}.`);
   renderTable(root.querySelector(".table-slot"), {
-    caption: "Share of model runs in which more than 1% of people have been infected since the start",
+    caption: "Share of model runs that have had more than 1% of people infected within 12 months, by each month",
     columns: [{ key: "m", label: "Month" }, { key: "c", label: cmpLabel() }, { key: "s", label: scnLabel() }],
     rows: v.scn.pOut.map((q, m) => ({ m, c: pct(v.cmp.pOut[m]), s: pct(q) })).filter((_, m) => m % 3 === 0),
   });

@@ -190,7 +190,9 @@ export function makeStepper(model, params, rng) {
  *   reff[k], susc[k], vacc[k]   at day 0 and at the end of every 4th week: effective reproduction number
  *              (src/reff.js), effective susceptibility (susceptibles weighted by 1 - vaccine protection, as a share
  *              of the population) and the share of people in a vaccinated stratum
- *   first      first day cumulative infections since the start reach 100, 0.1% and 1% of the population
+ *   first      n100: first day cumulative infections since the start reach 100; p1k, p100: first day on which
+ *              the infections of the last 12 months (or since the start, in year 1) pass 0.1% and 1% of the starting
+ *              population. Passing 1% in 12 months is what the site calls a large outbreak.
  *   total, population (at the start), R0
  */
 export function runParticle(model, params, days, rng) {
@@ -203,7 +205,8 @@ export function runParticle(model, params, days, rng) {
   const reff = new Float64Array(K), susc = new Float64Array(K), vacc = new Float64Array(K);
   const first = { n100: null, p1k: null, p100: null };
   const N = new Float64Array(nAge), S = new Float64Array(n3);
-  let cum = 0;
+  const ring = new Float64Array(YEAR); // daily infections of the last 12 months
+  let cum = 0, last12 = 0;
 
   const snapshot = (k) => {
     const st = sim.state;
@@ -242,9 +245,11 @@ export function runParticle(model, params, days, rng) {
     incU5[w] += u5;
     byYear[Math.floor((d - 1) / YEAR)] += today;
     cum += today;
+    last12 += today - ring[d % YEAR];
+    ring[d % YEAR] = today;
     if (first.n100 === null && cum >= 100) first.n100 = d;
-    if (first.p1k === null && cum >= 0.001 * population) first.p1k = d;
-    if (first.p100 === null && cum >= 0.01 * population) first.p100 = d;
+    if (first.p1k === null && last12 >= 0.001 * population) first.p1k = d;
+    if (first.p100 === null && last12 >= 0.01 * population) first.p100 = d;
     if (d % 28 === 0) snapshot(d / 28);
   }
   sim.done();

@@ -32,7 +32,8 @@ function seriesQ(runs, get) {
 
 /**
  * Summary of the runs of one scenario. Time series are quantiles across runs: weekly for infections (inc, incU5,
- * cum), every four weeks for reff, susc and vacc. Probabilities are shares of runs.
+ * cum), every four weeks for reff, susc and vacc. Probabilities are shares of runs: p100[w] is the share that have
+ * had a large outbreak (more than 1% of the starting population infected within 12 months) by the end of week w.
  */
 export function summariseRuns(runs) {
   const W = runs[0].inc.length;
@@ -43,8 +44,9 @@ export function summariseRuns(runs) {
     return c;
   });
   const n = runs.length;
-  // share of runs in which cumulative infections have passed a share of the population by each week
-  const pOver = (share) => Array.from({ length: W }, (_, w) => cumRuns.filter((c, i) => c[w] >= share * runs[i].population).length / n);
+  // share of runs that have had a 12-month period with more than a share of the population infected, by each week
+  // (runParticle records the first day that happens)
+  const pBy = (key) => Array.from({ length: W }, (_, w) => runs.filter((r) => r.first[key] !== null && r.first[key] <= 7 * (w + 1)).length / n);
   const firstQ = (key) => {
     const d = runs.map((r) => r.first[key]).filter((v) => v !== null);
     return { share: d.length / n, ...(d.length ? quantiles(d) : {}) };
@@ -59,8 +61,8 @@ export function summariseRuns(runs) {
     reff: seriesQ(runs, (r) => r.reff),
     susc: seriesQ(runs, (r) => r.susc),
     vacc: seriesQ(runs, (r) => r.vacc),
-    p1k: pOver(0.001),
-    p100: pOver(0.01),
+    p1k: pBy("p1k"),
+    p100: pBy("p100"),
     first: { n100: firstQ("n100"), p1k: firstQ("p1k"), p100: firstQ("p100") },
     reffStart: quantiles(runs.map((r) => r.reff[0])),
     pReffAbove1: runs.filter((r) => r.reff[0] > 1).length / n,
