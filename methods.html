@@ -1,19 +1,19 @@
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" data-coreui-theme="light">
 <head>
 <!--#head-->
 <title>Methods and about · JICVP</title>
-<meta name="description" content="How JICVP and the PREVAIL model work: model structure, data, assumptions, limitations, credits and citation.">
+<meta name="description" content="How JICVP and the PREVAIL model work: the model, how today's immunity is reconstructed, how uncertainty is treated, limitations, validation, credits and citation.">
 <script type="module" src="js/methods.js"></script>
 </head>
-<body data-page="methods">
+<body data-page="methods" data-globe="quiet">
 <!--#header-->
-<main id="main" class="mx-page">
+<main id="main" class="container-xxl mx-page">
   <div class="wrap">
     <header class="mx-head">
       <p class="kicker">Methods &amp; about</p>
       <h1>How JICVP works</h1>
-      <p class="lede">What the model does, the data and assumptions behind it, what it cannot tell you, and who made it.</p>
+      <p class="lead">What the model does, how today's immunity is reconstructed, how uncertainty is treated, what the site cannot tell you, and who made it.</p>
       <p class="mx-head-meta">Site v%%SITE_VERSION%% · PREVAIL %%PREVAIL_VERSION%% · built %%BUILD_DATE%%</p>
     </header>
 
@@ -23,30 +23,36 @@
         <ol></ol>
       </nav>
 
-      <article class="mx-body" id="mx-body">
-        <details class="mx-toc-inline no-print" id="mx-toc-inline" hidden>
-          <summary>On this page</summary>
-          <ol></ol>
-        </details>
+      <article class="mx-body about" id="mx-body">
+        <div class="accordion mx-toc-accordion no-print">
+          <details class="accordion-item mx-toc-inline" id="mx-toc-inline" hidden>
+            <summary class="accordion-button">On this page</summary>
+            <div class="accordion-body"><ol></ol></div>
+          </details>
+        </div>
 
         <!-- ================================================================== overview -->
         <section id="overview" aria-labelledby="h-overview">
           <h2 id="h-overview">Overview</h2>
           <p>The <strong>Jameel Institute Crisis Vaccination Planner (JICVP)</strong> is an interactive modelling tool for planning vaccination responses in humanitarian emergencies. When conflict or crisis disrupts routine immunisation, every birth cohort that goes unvaccinated widens the immunity gap, and the risk of outbreaks of vaccine-preventable diseases rises.</p>
-          <p>JICVP combines a stochastic model of disease transmission with each setting's pre-crisis demographic, immunisation and case data, so that users can:</p>
+          <p>JICVP combines a stochastic model of disease transmission with each setting's demographic, immunisation and case data, so that users can:</p>
           <ul>
-            <li>see how disrupted vaccination increases susceptibility over time;</li>
-            <li>compare the risk and size of outbreaks under different levels of routine vaccination;</li>
-            <li>assess the value of restoring vaccination, or of a reactive catch-up campaign, and how much its timing matters.</li>
+            <li>see how disrupted vaccination opens immunity gaps over time;</li>
+            <li>compare the chance and timing of large outbreaks, and infections in young children, under different levels of routine vaccination;</li>
+            <li>assess the value of restoring vaccination, or of a reactive catch-up campaign, and how much its timing matters;</li>
+            <li>do this for a whole country, or for a region, district or camp of a given size.</li>
           </ul>
-          <p>It covers <strong>measles, diphtheria and pertussis</strong> in 13 settings: Afghanistan, Burkina Faso, Chad, the Democratic Republic of the Congo, Guatemala, Haiti, Myanmar, Palestine, Papua New Guinea, Somalia, Sudan and Venezuela, with the United Kingdom for comparison. The model is <a href="#model">PREVAIL</a>, an open-source R package from the Jameel Institute, which this site runs in your browser.</p>
+          <p>It covers <strong>measles</strong>, with <strong>diphtheria and pertussis as experimental</strong> additions, in 13 settings: Afghanistan, Burkina Faso, Chad, the Democratic Republic of the Congo, Guatemala, Haiti, Myanmar, Palestine, Papua New Guinea, Somalia, Sudan and Venezuela, with the United Kingdom for comparison. The model is <a href="#model">PREVAIL</a>, an open-source R package from the Jameel Institute, which this site runs in your browser, starting from a picture of today's immunity that the site <a href="#starting-immunity">reconstructs itself</a>.</p>
+          <aside class="alert alert-info mx-callout">
+            <p><strong>What changed in version 2.1.</strong> The model's equations are PREVAIL's and are unchanged. The inputs that set today's immunity have been rebuilt for this site, because the inputs shipped with PREVAIL 0.1.0 gave implausible results, and every result now carries uncertainty about how transmissible the disease is and how far coverage data can be trusted. These changes are documented for the PREVAIL authors and have <strong>not yet been reviewed by them</strong>.</p>
+          </aside>
           <dl class="mx-glance" aria-label="JICVP at a glance">
             <div><dt>Model</dt><dd>PREVAIL %%PREVAIL_VERSION%%: stochastic, age-structured SEIR</dd></div>
-            <div><dt>Settings</dt><dd>13 countries and territories</dd></div>
-            <div><dt>Diseases</dt><dd>Measles, diphtheria, pertussis</dd></div>
-            <div><dt>Population</dt><dd>17 age groups × vaccination strata</dd></div>
+            <div><dt>Settings</dt><dd>13 countries and territories, or a custom population</dd></div>
+            <div><dt>Diseases</dt><dd>Measles; diphtheria and pertussis (experimental)</dd></div>
+            <div><dt>Starting immunity</dt><dd><span data-fact="worlds-range">30 to 70</span> reconstructed “worlds” per setting and disease</dd></div>
             <div><dt>Time</dt><dd>Daily steps, up to 5 years ahead</dd></div>
-            <div><dt>Runs</dt><dd>%%RUNS%% per precomputed scenario; 16 to 96 live</dd></div>
+            <div><dt>Runs</dt><dd>%%RUNS%% per precomputed scenario; 16 to 128 live</dd></div>
           </dl>
         </section>
 
@@ -55,12 +61,12 @@
           <h2 id="h-intended-use">Intended use</h2>
           <p>JICVP is a <strong>decision-support tool</strong> for planning vaccination responses in crisis settings. It does <strong>not</strong> provide real-time outbreak forecasts, and it does not predict current epidemiological outcomes. It is designed to help users:</p>
           <ul>
-            <li>understand <strong>outbreak risks</strong> under different disruption scenarios;</li>
+            <li>understand <strong>outbreak risks</strong> under different disruption scenarios, and how soon they arise;</li>
             <li>estimate the <strong>value of restoring vaccination</strong>, or of a catch-up campaign;</li>
             <li>support <strong>strategic decisions</strong> about timing, targeting and disease prioritisation where resources are limited.</li>
           </ul>
-          <aside class="callout callout-warn mx-callout">
-            <p><strong>A planning tool, not a forecast.</strong> Projections show what could happen under stated assumptions, starting from population immunity reconstructed from reported data. They are most useful for comparing options in the same setting. Absolute numbers of infections are likely to be overestimates (see <a href="#limitations">limitations</a>).</p>
+          <aside class="alert alert-warning mx-callout">
+            <p><strong>Ranges for planning, not forecasts.</strong> Results are ranges across many model runs. They show what could happen under stated assumptions, starting from immunity reconstructed from reported data that are themselves uncertain. A national run treats the country as one well-mixed population, so it is not a forecast for any one place. Use the ranges and the comparison between scenarios, not a single number (see <a href="#limitations">limitations</a>).</p>
           </aside>
           <p>The intended users are humanitarian health planners, ministries of health and immunisation programme staff, and analysts who prepare situation reports. JICVP is a <strong>prototype</strong>. We are working with stakeholders, including humanitarian partners, to guide its development so that it meets operational needs in the field.</p>
         </section>
@@ -68,30 +74,31 @@
         <!-- ================================================================== how to use -->
         <section id="using" aria-labelledby="h-using">
           <h2 id="h-using">How to use JICVP</h2>
-          <p>The site has three parts. All of them use the same model and the same inputs.</p>
+          <p>The site has three parts. All of them use the same model, the same reconstructed immunity and the same code.</p>
           <div class="mx-cards">
             <a class="card mx-card" href="./">
-              <span class="mx-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2Z"/><path d="M8 7h6M8 11h6"/></svg></span>
+              <span class="mx-card-icon" aria-hidden="true"><!--icon:cilBook icon-xl--></span>
               <span class="mx-card-title">Story</span>
-              <span class="mx-card-text">A guided introduction to why disrupted immunisation leads to outbreaks, and how quickly, using precomputed model results. Start here if you are new to JICVP.</span>
+              <span class="mx-card-text">A guided introduction to why disrupted immunisation leads to outbreaks, and how soon, told around one setting and then all 13, using precomputed national results. Start here if you are new to JICVP.</span>
             </a>
             <a class="card mx-card" href="explore.html">
-              <span class="mx-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M6 16l4-5 3 3 5-7"/><circle cx="18" cy="7" r="1"/></svg></span>
+              <span class="mx-card-icon" aria-hidden="true"><!--icon:cilChartLine icon-xl--></span>
               <span class="mx-card-title">Scenario explorer</span>
-              <span class="mx-card-text">Build your own scenario: setting, disease, R<sub>0</sub>, routine vaccination year by year, introduced infections and a catch-up campaign. The model runs live, many times, and is compared with a reference scenario.</span>
+              <span class="mx-card-text">Build your own scenario for a country, or for a region, district or camp of a given size: routine immunisation year by year, a catch-up campaign, introduced infections. The model runs live in your browser, and “Print brief” turns the scenario into a printable report.</span>
             </a>
             <a class="card mx-card" href="briefs.html">
-              <span class="mx-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></span>
+              <span class="mx-card-icon" aria-hidden="true"><!--icon:cilDescription icon-xl--></span>
               <span class="mx-card-title">Country briefs</span>
-              <span class="mx-card-text">One page per setting: starting immunity and projected infections for all three diseases with routine immunisation maintained, halved or stopped, from %%RUNS%% runs of each scenario.</span>
+              <span class="mx-card-text">One printable page per setting: immunity today and what the model has if routine immunisation is maintained, halved or stopped, from %%RUNS%% national runs of each scenario.</span>
             </a>
           </div>
           <h3>Reading the results</h3>
           <ul>
-            <li>Lines show the <strong>median</strong> across model runs. Shaded bands and “95% intervals” hold the middle 95% of runs.</li>
-            <li>Time is counted from the <strong>start of the scenario</strong> (month 0), which is the end of the historical reconstruction of immunity. It is not tied to a calendar date.</li>
-            <li>Numbers are model <strong>infections</strong>, including reinfections, not reported cases (see <a href="#outputs">outputs and definitions</a>).</li>
-            <li>Differences between scenarios are worked out <strong>run by run</strong>, so they are more precise than the gap between two medians.</li>
+            <li>Results are <strong>ranges</strong>. The “middle run” is the median across model runs; a range holds the middle 95% of runs, and a darker band the middle half. Thin lines, where drawn, are single runs: individual possible futures.</li>
+            <li>For measles the headline is the <strong>chance of a large outbreak and when it arrives</strong>, not a total. Where a disease already circulates, the site leads instead with the difference between scenarios and with infections in children under five (see <a href="#outputs">outputs and definitions</a>).</li>
+            <li>Time is counted from the <strong>start of the scenario</strong>, which is the end of the reconstructed history (the end of 2024). It is not a forecast for calendar dates.</li>
+            <li>Numbers are model <strong>infections</strong>, including mild and repeat infections, not reported cases.</li>
+            <li>Differences between scenarios are worked out <strong>run by run</strong>, on the same sampled assumptions and random numbers, never by subtracting one median from another.</li>
           </ul>
         </section>
 
@@ -99,10 +106,11 @@
         <section id="model" aria-labelledby="h-model">
           <h2 id="h-model">The PREVAIL model</h2>
           <p>JICVP is powered by <strong>PREVAIL</strong> (<em>PRojection of Epidemics and VAccination Impact under Lapses in coverage</em>), an R package developed at the Jameel Institute for modelling vaccine-preventable diseases where routine immunisation is disrupted or declining. Its transmission model is written in <a href="https://github.com/mrc-ide/odin2">odin2</a> and runs with dust2. Source code and documentation: <a href="https://github.com/jameel-institute/PREVAIL">github.com/jameel-institute/PREVAIL</a>.</p>
+          <p>This section describes the model's equations, which the site runs <strong>unchanged</strong>. What the site has changed is the inputs to the model's historical run, described under <a href="#starting-immunity">starting immunity</a>.</p>
           <p>PREVAIL is a generalisable, stochastic <strong>SEIR</strong> model (susceptible, exposed, infectious, recovered) with two extra compartments, for severe infection (<strong>Is</strong>) and for recovery with complications (<strong>Rc</strong>). The population is divided by age, vaccination status and risk group, and the model includes ageing, births and deaths, routine vaccination, waning immunity and maternal protection.</p>
 
           <h3 id="model-states">Infection states</h3>
-          <figure class="mx-figure" id="fig-infection">
+          <figure class="card mx-figure" id="fig-infection">
             <div class="mx-diagram" data-diagram="infection"></div>
             <figcaption>
               <strong>Figure 1. Infection states and flows.</strong> Each box exists separately for every age group, vaccination stratum and risk group. <i>p</i> is the proportion of infections that are severe. Background deaths remove people from every state and are not drawn.
@@ -119,7 +127,7 @@
                 <li><strong>E, exposed</strong>: infected but not yet infectious. After the incubation period they become infectious: a proportion <i>p</i> move to Is, the rest to I.</li>
                 <li><strong>I, infectious</strong>: transmit infection, then recover to R.</li>
                 <li><strong>Is, severe infectious</strong>: transmit infection, then recover to R or, for a proportion, to Rc.</li>
-                <li><strong>R, recovered</strong> and <strong>Rc, recovered with complications</strong>: immune. For diphtheria and pertussis, immunity after infection wanes and people return to S. Measles immunity is lifelong.</li>
+                <li><strong>R, recovered</strong> and <strong>Rc, recovered with complications</strong>: immune. For diphtheria and pertussis, immunity after infection wanes and people return to S. Measles immunity after infection is lifelong.</li>
                 <li><strong>Introduced infections</strong> move people directly from S to I on the day they are introduced.</li>
               </ul>
             </details>
@@ -127,12 +135,12 @@
           <p>In JICVP, severe infection and complications do not change transmission: Is has the same infectious period as I, and Rc behaves like R. These compartments matter only for outputs the site does not report (severity and deaths).</p>
 
           <h3 id="model-strata">Age, vaccination and risk</h3>
-          <p><strong>Age.</strong> There are 17 five-year age groups (0–4, 5–9, …, 75–79 and 80+). Each day a fixed fraction of each group moves to the next. Births enter the youngest group as unvaccinated susceptibles, at the age-specific fertility rates of women of reproductive age. Background deaths occur in every age group at UN rates.</p>
+          <p><strong>Age.</strong> There are 17 five-year age groups (0–4, 5–9, …, 75–79 and 80+). Each day a fixed fraction of each group, 1 in 1,825, moves to the next, so people leave an age group at a constant rate rather than after exactly five years. Births enter the youngest group as unvaccinated susceptibles, at the age-specific fertility rates of women of reproductive age. Background deaths occur in every age group at UN rates.</p>
           <p><strong>Vaccination.</strong> Each dose has two strata: <em>short-term</em> protection, entered when the dose is given, and <em>long-term</em> protection, which follows as protection wanes. Measles has two doses (five strata including the unvaccinated); diphtheria and pertussis have three (seven strata). Routine vaccination moves people up one dose at a daily rate that depends on age, whatever their infection status. People who already have the last dose are not vaccinated again.</p>
-          <figure class="mx-figure" id="fig-vaccination">
+          <figure class="card mx-figure" id="fig-vaccination">
             <div class="mx-diagram" data-diagram="vaccination"></div>
             <figcaption>
-              <strong>Figure 2. Vaccination strata.</strong> Every infection state in Figure 1 is split into these strata. Dose 3 applies to diphtheria and pertussis only.
+              <strong>Figure 2. Vaccination strata.</strong> Every infection state in Figure 1 is split into these strata. Dose 3 applies to diphtheria and pertussis only. On this site measles vaccine protection does not wane, so the waning arrows apply to diphtheria and pertussis.
               <ul class="legend mx-legend" aria-label="Line styles">
                 <li><span class="mx-key mx-key-vacc"></span>Vaccination (routine or campaign)</li>
                 <li><span class="mx-key mx-key-wane"></span>Waning of vaccine protection</li>
@@ -149,7 +157,7 @@
               </ul>
             </details>
           </figure>
-          <p><strong>Vaccine protection</strong> is “leaky”: each stratum reduces both the chance of being infected and, if infected, infectiousness by a fixed proportion <i>m</i> (values in <a href="#parameters">parameters</a>). Waning from the long-term stratum returns susceptible people to the dose below and people in every other state to unvaccinated; this asymmetry is in PREVAIL 0.1.0 as published.</p>
+          <p><strong>Vaccine protection</strong> is “leaky”: each stratum reduces both the chance of being infected and, if infected, infectiousness by a fixed proportion <i>m</i> (values in <a href="#parameters">parameters</a>). Waning from the long-term stratum returns susceptible people to the dose below and people in every other state to unvaccinated; this asymmetry is in PREVAIL 0.1.0 as published. There are no booster doses beyond the last dose.</p>
           <p><strong>Risk groups.</strong> The model supports several risk groups; JICVP uses one.</p>
           <p><strong>Maternal protection.</strong> The model can reduce the susceptibility of infants born to vaccinated or previously infected mothers. With the inputs used here its effect is negligible (see <a href="#limitations">limitations</a>).</p>
 
@@ -158,65 +166,218 @@
           <p class="mx-eq" role="math" aria-label="lambda i v equals one minus m i v, times one over N i, times the sum over age groups j of C i j times the sum over strata w of beta times one minus m j w times the number of infectious people in age group j and stratum w">
             <span><i>λ</i><sub><i>i</i>,<i>v</i></sub> = (1 − <i>m</i><sub><i>i</i>,<i>v</i></sub>) · <span class="mx-frac"><span>1</span><span><i>N</i><sub><i>i</i></sub></span></span> · Σ<sub><i>j</i></sub> <i>C</i><sub><i>ij</i></sub> Σ<sub><i>w</i></sub> <i>β</i> (1 − <i>m</i><sub><i>j</i>,<i>w</i></sub>) (<i>I</i><sub><i>j</i>,<i>w</i></sub> + <i>I</i>s<sub><i>j</i>,<i>w</i></sub>)</span>
           </p>
-          <p>where <i>N</i><sub><i>i</i></sub> is the population of age group <i>i</i>, <i>C</i> is the setting's age-specific contact matrix from <a href="#ref-prem-2017">Prem et al. (2017)</a>, aggregated to the model's age groups, made symmetric and scaled so that every row and column sums to 1 (Haiti and Somalia, which have no matrix of their own, use the average of all countries' matrices), <i>m</i> is vaccine protection, and <i>β</i> = R<sub>0</sub> / <i>D</i> with <i>D</i> the mean infectious period. Mixing is homogeneous within each age group, and there is no spatial structure.</p>
+          <p>where <i>N</i><sub><i>i</i></sub> is the population of age group <i>i</i>, <i>C</i> is the setting's age-specific contact matrix from <a href="#ref-prem-2017">Prem et al. (2017)</a>, aggregated to the model's age groups, made symmetric and scaled so that every row and column sums to 1 (Haiti and Somalia, which have no matrix of their own, use the average of all countries' matrices), <i>m</i> is vaccine protection, and <i>β</i> = R<sub>0</sub> / <i>D</i> with <i>D</i> the mean infectious period. Mixing is homogeneous within each age group, and there is no spatial structure: the whole population is one well-mixed group.</p>
 
           <h3 id="model-chance">Time and chance</h3>
-          <p>The model moves in <strong>daily steps</strong>. Infection, progression, recovery, waning, background deaths and introductions are random: the number of people who make each move on a given day is a binomial draw. Ageing, routine vaccination and births are deterministic (expected values). Chance matters most when few people are infectious: a handful of introduced infections can die out or start a large outbreak, so every scenario is run many times and summarised across runs.</p>
+          <p>The model moves in <strong>daily steps</strong>. Infection, progression, recovery, waning and background deaths are random: the number of people who make each move on a given day is a binomial draw. Ageing, routine vaccination and births use expected values, and introduced infections enter in the numbers given, at ages drawn at random. Chance matters most when few people are infectious: a handful of introduced infections can die out or start a large outbreak, so every scenario is run many times and summarised across runs.</p>
         </section>
 
         <!-- ================================================================== starting immunity -->
         <section id="starting-immunity" aria-labelledby="h-starting-immunity">
-          <h2 id="h-starting-immunity">Starting immunity: the historical reconstruction</h2>
-          <p>How many people are already immune matters as much as how a scenario unfolds. Few settings have recent serosurveys, so PREVAIL reconstructs immunity from history. For each setting, disease and R<sub>0</sub> (13 × 3 × 7 = 273 reconstructions), it simulates the population from <strong>1950</strong> to the mid-2020s with:</p>
-          <ul>
-            <li>the setting's demography from UN World Population Prospects 2024 (births, deaths, migration and ageing);</li>
-            <li>routine vaccination from WHO immunisation coverage data from 1980, and assumed coverage before then;</li>
-            <li>supplementary immunisation activities (mass campaigns) from VIMC data compiled by Shattock et al. (2024);</li>
-            <li>infection: from 1950 to 1980 the disease spreads freely at the chosen R<sub>0</sub>. From 1980 transmission is switched off, and each year's <strong>WHO-reported cases</strong> are added as infections in a one-day pulse at the start of the year.</li>
-          </ul>
-          <p>The state at the end, with the numbers susceptible and immune (by infection, vaccination or both) in every age group and vaccination stratum, is the <strong>starting point of every scenario</strong>. The R<sub>0</sub> you choose therefore picks the reconstruction as well as setting transmission. Nobody is infectious at the start: outbreaks begin only when infections are introduced.</p>
-          <p>Because immunity from infection after 1980 comes only from <em>reported</em> cases, which are a small fraction of all infections, the reconstruction probably overstates how many people are susceptible. Table 1 shows the result: in every setting the <a href="#outputs">effective susceptibility</a> at the start is above the outbreak threshold of 1/R<sub>0</sub>, often several times above it.</p>
-          <div class="mx-table-wrap" data-table="start-immunity">
-            <p class="mx-loading">Loading table…</p>
-          </div>
-          <aside class="callout callout-warn mx-callout">
-            <p><strong>What this means for the results.</strong> Starting this far above the threshold, any introduced infection is likely to cause a large epidemic, even if routine vaccination is maintained. Absolute numbers of infections are therefore likely to be overestimates. The <strong>comparisons between scenarios</strong> (what stopping, halving or restoring vaccination changes) are the more robust output.</p>
+          <h2 id="h-starting-immunity">Starting immunity: the site's reconstruction</h2>
+          <p>How many people are already immune matters as much as how a scenario unfolds. Few settings have recent serosurveys, so immunity is <strong>reconstructed from history</strong>: PREVAIL is run for each setting from <strong>1950 to the end of 2024</strong>, with the setting's demography, routine vaccination, vaccination campaigns and infection, and the state at the end is the start of every scenario.</p>
+          <p>PREVAIL 0.1.0 includes a data pipeline that builds the inputs for this historical run, and the earlier Shiny JICVP used its output. Rebuilding the site showed that those inputs, not the model's equations, were behind the implausible results of earlier versions: a reproduction number at the start of <span data-fact="shiny-reff-measles">2.4 to 8.0</span> for measles in every setting, with <span data-fact="shiny-susc-measles">22% to 57%</span> of people counted as susceptible, so that any introduced infection caused a very large epidemic within weeks whatever happened to vaccination. The site therefore rebuilds the inputs and re-runs the history itself, with the same model.</p>
+          <aside class="alert alert-warning mx-callout">
+            <p><strong>These are changes to inputs, made for this site.</strong> The model's equations are unchanged. Each problem described below was found by running PREVAIL's own code and is documented for the PREVAIL authors, but the choices made to work round them are this site's and are <strong>still to be reviewed by the authors</strong>. Results may change when they are.</p>
           </aside>
+
+          <h3 id="reconstruction-changes">What PREVAIL 0.1.0's inputs did, and what the site does instead</h3>
+          <ol class="mx-changes">
+            <li>
+              <h4>Transmission follows reported circulation</h4>
+              <dl class="mx-was-now">
+                <dt>Shipped inputs</dt>
+                <dd>Transmission ran at R<sub>0</sub> from 1950 until the first WHO-reported case (1980 for most settings) and was then switched off. From then on the only infections were the <em>reported</em> cases, added once a year.</dd>
+                <dt>This site</dt>
+                <dd>Transmission is on in every year in which at least <strong>2 cases per million people</strong> (of the setting's latest population) were reported, and in the years before reporting began. It is off in other years; a year with no report keeps the previous year's status. Pertussis is always on. Each year's reported cases are still added as importations, as PREVAIL does, in a one-day pulse at the start of the year, and never fewer than 10, so that infection is re-introduced after it fades out.</dd>
+                <dt>Why</dt>
+                <dd>With transmission off, people born since 1980 had no immunity from infection beyond the few cases that were reported. Reported cases badly undercount infections, but they do show whether a disease was circulating at all. Settings where a disease is endemic therefore build immunity through infection, at whatever scale the model implies, while settings that interrupted transmission (measles in the Americas, diphtheria in the United Kingdom) rely on vaccination from then on. Pertussis circulates everywhere, whether reported or not.</dd>
+              </dl>
+            </li>
+            <li>
+              <h4>Vaccination rates give the reported coverage</h4>
+              <dl class="mx-was-now">
+                <dt>Shipped inputs</dt>
+                <dd>A reported coverage <i>c</i> became a daily vaccination probability <i>h</i> = −ln(1 − <i>c</i>) / (5 × 365), which assumes every child spends exactly five years in the age group.</dd>
+                <dt>This site</dt>
+                <dd><i>h</i> = <i>a</i> <i>c</i> / (1 − <i>c</i>), where <i>a</i> = 1 / (5 × 365) is the daily rate at which the model moves children on to the next age group. Coverage is capped at 99%.</dd>
+                <dt>Why</dt>
+                <dd>Because the model moves people out of an age group at a constant rate, the share vaccinated on leaving it is <i>h</i> / (<i>h</i> + <i>a</i>). With the shipped rates a reported coverage of <strong>81% became 62%</strong> in the model and <strong>90% became 70%</strong>, and nothing could exceed about 82%. With the site's rates the share vaccinated on leaving the age group equals the reported coverage.</dd>
+              </dl>
+            </li>
+            <li>
+              <h4>Every dose is given, at the right age</h4>
+              <dl class="mx-was-now">
+                <dt>Shipped inputs</dt>
+                <dd>One age, the median over a country's whole schedule, was used for every dose and read in each dose's own unit. The United Kingdom's first measles dose (scheduled at one year) was given at 14 years and ended up in the 20–24 age group, so no child under 20 was vaccinated against measles. The second DTP dose had a rate of zero everywhere, because coverage data give DTP1 and DTP3 only, so nobody got beyond one dose.</dd>
+                <dt>This site</dt>
+                <dd>First doses are given in the 0–4 age group, and the second measles dose in the age group of its scheduled age. Coverage of the second DTP dose is taken as the mean of DTP1 and DTP3. Later doses are given to people who have had the earlier dose, at the rate that reproduces the later dose's reported coverage.</dd>
+                <dt>Why</dt>
+                <dd>Doses at the wrong ages left whole cohorts unvaccinated in the model, and a missing second dose blocked the third.</dd>
+              </dl>
+            </li>
+            <li>
+              <h4>Vaccine protection is assigned to the right strata, and measles vaccine protection does not wane</h4>
+              <dl class="mx-was-now">
+                <dt>Shipped inputs</dt>
+                <dd>Short-term and long-term protection were swapped between strata; the second dose's values were used for both measles doses; and two rows of PREVAIL's table were added together for one pertussis stratum, giving a “protection” of 175%. Measles vaccine protection waned as in PREVAIL's table: from 93% to 85% after one dose, 15 years on average after vaccination, and to nothing after a further 25.</dd>
+                <dt>This site</dt>
+                <dd>Each dose's short-term stratum has that dose's short-term protection, and its long-term stratum its long-term protection. PREVAIL's table has two rows for each disease: the last dose uses the second row and earlier doses the first (<a href="#parameters">Table 10</a>). <strong>Measles vaccine protection does not wane</strong>: it stays at 93% after one dose and 97% after two. Diphtheria and pertussis vaccine protection wanes as in PREVAIL's table.</dd>
+                <dt>Why</dt>
+                <dd>The model vaccinates people into a dose's short-term stratum and wanes them into its long-term stratum. Waning of measles vaccine protection made no difference while transmission was off. With transmission on, waning on that scale makes measles endemic among adults in the United Kingdom, at hundreds of thousands of infections a year, which surveillance rules out. Waning of vaccine-induced immunity to measles in England has been estimated at about 0.04% a year (<a href="#ref-robert-2024">Robert et al., 2024</a>).</dd>
+              </dl>
+            </li>
+            <li>
+              <h4>Vaccination campaigns are applied in their year</h4>
+              <dl class="mx-was-now">
+                <dt>This site</dt>
+                <dd>Each supplementary immunisation activity in the VIMC data (<a href="#ref-shattock-2024">Shattock et al., 2024</a>) is applied in its year as a daily rate that, over the year, reaches the stated share of each five-year age group it targets. It gives one more dose to anyone who can still receive one.</dd>
+                <dt>Why</dt>
+                <dd>The site rebuilds the whole vaccination input (points 2 and 3), so campaigns are put back on the same footing. The campaign data are thin for several of these settings (see <a href="#limitations">limitations</a>).</dd>
+              </dl>
+            </li>
+            <li>
+              <h4>How far coverage data can be trusted is treated as uncertain</h4>
+              <dl class="mx-was-now">
+                <dt>Shipped inputs</dt>
+                <dd>Coverage data were taken at face value.</dd>
+                <dt>This site</dt>
+                <dd>Every routine vaccination rate is multiplied by a “coverage accuracy” factor of 0.5, 0.7, 1, 1.4 or 2, which differs between the reconstructions the site samples from (see <a href="#uncertainty">how uncertainty is treated</a>).</dd>
+                <dt>Why</dt>
+                <dd>The share of children missed by vaccination is not known precisely. Administrative coverage can be inflated; records can also miss vaccinations that were given.</dd>
+              </dl>
+            </li>
+          </ol>
+
+          <h3 id="reconstruction-run">How the history is run</h3>
+          <p>For each setting, disease and “world” (a combination of R<sub>0</sub>, coverage accuracy and random seed, <a href="#uncertainty">described below</a>), the unchanged PREVAIL model is run day by day from 1950 with:</p>
+          <ul>
+            <li><strong>demography, mixing and natural history</strong> from PREVAIL's own historical parameter sets: births, deaths, migration and ageing from UN World Population Prospects 2024, the setting's contact matrix and the disease parameters;</li>
+            <li><strong>routine vaccination</strong> from WHO/UNICEF estimates of national immunisation coverage (WUENIC) for the first and second measles doses and the first and third DTP doses. Coverage is interpolated between reported years and carried forward after the last. Before the first estimate it rises from an assumed starting coverage in the vaccine's introduction year to the first reported value over five years, as in PREVAIL;</li>
+            <li><strong>vaccination campaigns</strong>, the <strong>transmission rule</strong> and yearly <strong>importations</strong> as described above.</li>
+          </ul>
+          <p>The state at the end, the numbers susceptible, immune (by infection, vaccination or both) and currently infected in every age group and vaccination stratum, is the <strong>starting point of every scenario</strong>. Where a disease circulates today, scenarios therefore start with infection already present, not from an empty slate.</p>
+
+          <h3 id="today">Immunity today: before and after</h3>
+          <p>Tables 1 to 3 compare the start of every scenario in the Shiny JICVP's inputs with the site's reconstruction, summarised in the same way. The Shiny columns are single values at that version's default R<sub>0</sub> (15 for measles, 4 for diphtheria, 12 for pertussis). The reconstruction columns give the middle of the site's worlds and the range holding 95% of them (by weight), because the reconstruction is not a single answer. Definitions are under <a href="#outputs">outputs</a>.</p>
+          <div class="mx-table-wrap" data-table="today-measles"><p class="mx-loading">Loading table…</p></div>
+          <p data-fact-html="measles-groups">For measles the reconstruction falls into two broad groups. Where measles still circulates, the reproduction number sits a little below 1 between epidemics, as it must on average where a disease is endemic. Where transmission has been interrupted, immunity depends on vaccination alone, and where coverage is low the reproduction number is above 1: an introduced infection can spread at once.</p>
+          <p>The last column is a check on plausibility, not an input: WHO-reported cases over the last ten years as a share of the model's infections over the same years. <span data-fact="reporting-measles">For measles it runs from well under 1% in some settings to more than 10% in the United Kingdom and Palestine.</span> It is left blank where the disease has not circulated in that period, since the model's infections are then just the importations.</p>
+          <details class="table-view mx-more">
+            <summary>Diphtheria (experimental): show Table 2</summary>
+            <div class="mx-table-wrap" data-table="today-diphtheria"><p class="mx-loading">Loading table…</p></div>
+          </details>
+          <details class="table-view mx-more">
+            <summary>Pertussis (experimental): show Table 3</summary>
+            <div class="mx-table-wrap" data-table="today-pertussis"><p class="mx-loading">Loading table…</p></div>
+          </details>
+          <p class="mx-note">Diphtheria and pertussis are experimental: read <a href="#limits-experimental">why</a> before using Tables 2 and 3.</p>
+
+          <figure class="card mx-figure mx-chart-figure" id="fig-history">
+            <div class="fig-head"><h3 class="fig-title" id="fig-history-title">Figure 3. Modelled measles infections and reported cases per year, 2000 to 2024</h3></div>
+            <ul class="legend" id="fig-history-legend" aria-label="Legend">
+              <li><i class="key" style="background:var(--cat-1)"></i>Modelled infections, middle world</li>
+              <li><i class="key key-band" style="background:var(--cat-1)"></i>95% of worlds</li>
+              <li><i class="key mx-key-rep"></i>Reported cases (WHO)</li>
+            </ul>
+            <div class="mx-history" data-table="history"><p class="mx-loading">Loading chart…</p></div>
+            <div class="fig-foot">
+              <p class="fig-caption" id="fig-history-caption">Infections in the site's historical run against WHO-reported cases, for one setting close to elimination and one where measles is endemic. The vertical scale is logarithmic: each gridline is ten times the one below.</p>
+              <p class="how-to-read"><strong>How to read this chart:</strong> the gap between the blue line and the black points is the share of infections that goes unreported in the model. Where the blue line meets the black points, the disease was reported at fewer than 2 cases per million people that year, so transmission was off in the model and its only infections are the reported cases, added as importations (never fewer than 10). A wide blue band means the worlds disagree, mostly about when epidemics happened.</p>
+              <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot" data-table="history-table"></div></details>
+            </div>
+          </figure>
+        </section>
+
+        <!-- ================================================================== benchmark -->
+        <section id="benchmark" aria-labelledby="h-benchmark">
+          <h2 id="h-benchmark">A benchmark: measles in the United Kingdom</h2>
+          <p>The reconstruction has been compared with one independent estimate. In July 2023 the UK Health Security Agency published a <a href="#ref-ukhsa-2023">risk assessment for measles resurgence in the UK</a>, which estimates the reproduction number for measles in England from vaccine coverage by birth cohort, catch-up campaigns and vaccine effectiveness, and separately from the sizes of observed outbreaks. It concludes that R “has ranged between 0.45 and 0.90 across England”, and that it is close to or above 1 in London.</p>
+          <div class="mx-table-wrap" data-table="benchmark"><p class="mx-loading">Loading table…</p></div>
+          <p>The site's range for the United Kingdom as a whole overlaps the range UKHSA reports for England, and its middle sits just above the top of that range, between UKHSA's figures for England outside London and for London. The Shiny JICVP's inputs gave a value about ten times higher. Two of UKHSA's remarks also shaped how the site treats uncertainty: “Reported coverage rates tend to underestimate true vaccine coverage, and so susceptibility estimates have been corrected for under-ascertainment”, and “most of the uncertainty relates to data inputs (estimates of vaccine coverage) rather than issues with the underlying model”.</p>
+          <aside class="alert alert-warning mx-callout">
+            <p><strong>One benchmark is not a calibration.</strong> This is a single comparison, for one disease in one setting with unusually good data. No parameter was fitted to it, and it says nothing directly about the other twelve settings, about diphtheria or pertussis, or about the projections. The two estimates are also built differently. UKHSA's is for England by region; the site treats the whole United Kingdom as one population. And the agreement is on the reproduction number, not on who is susceptible: <span data-fact="benchmark-ages">UKHSA has about 1% of people aged 25 and over susceptible, while the site's reconstruction has more susceptible adults and a higher share susceptible overall</span>. So the similar reproduction number comes from a different age pattern, and is weaker evidence than it may look.</p>
+          </aside>
+        </section>
+
+        <!-- ================================================================== uncertainty -->
+        <section id="uncertainty" aria-labelledby="h-uncertainty">
+          <h2 id="h-uncertainty">How uncertainty is treated</h2>
+          <p>Earlier versions gave one reconstruction of immunity for each setting and showed only the play of chance around it, which made results look more certain than they are. Now every setting and disease has an ensemble of <strong>“plausible worlds”</strong>: <span data-fact="worlds-measles">70</span> for measles, <span data-fact="worlds-diphtheria">30</span> for diphtheria and <span data-fact="worlds-pertussis">40</span> for pertussis. Each world is a complete 1950 to 2024 history, run under one combination of three things that are not known.</p>
+
+          <h3 id="uncertainty-r0">1. How transmissible the disease is (R<sub>0</sub>)</h3>
+          <p>R<sub>0</sub> is taken over the range in PREVAIL's own table of disease parameters, in whole numbers, weighted towards the table's central value (Table 5). Each value has its own histories, because a more transmissible disease also leaves more immunity behind.</p>
+          <div class="mx-table-wrap" data-table="r0-weights"><p class="mx-loading">Loading table…</p></div>
+
+          <h3 id="uncertainty-accuracy">2. How far coverage data can be trusted (coverage accuracy)</h3>
+          <p>In each world the <em>odds</em> that a child is vaccinated are 0.5, 0.7, 1, 1.4 or 2 times what the coverage data imply, with 1 (coverage as reported) the most likely (Table 6). Twice the odds halves the unvaccinated share when coverage is high, which is what UKHSA assumed for England: that 50% of those recorded as unvaccinated are in fact vaccinated. Half the odds roughly doubles it, as when administrative coverage is over-reported. The factor multiplies every routine vaccination rate, throughout the history and in the projection; coverage of campaigns is taken as stated.</p>
+          <div class="mx-table-wrap" data-table="accuracy"><p class="mx-loading">Loading table…</p></div>
+
+          <h3 id="uncertainty-chance">3. Chance, and where the setting is in its epidemic cycle</h3>
+          <p>The history is stochastic, so each combination of R<sub>0</sub> and coverage accuracy is run <span data-fact="seeds">twice</span> with different random numbers. Where a disease circulates, epidemics come and go: one world may end just after an epidemic, with few people left susceptible, and another long after one, with many. Sampling across them carries that uncertainty about the present into the projections.</p>
+
+          <h3 id="uncertainty-runs">One world for each run</h3>
+          <p>A world's weight is the product of the weights of its R<sub>0</sub> and its coverage accuracy. <strong>Every model run draws one world</strong>, in proportion to its weight, and then adds its own chance in the projection. The draw follows a fixed sequence, so run 7 draws the same world in a scenario and in its comparison, however many runs are asked for, and it uses the same stream of random numbers and the same ages for introduced infections. Scenarios are therefore <strong>paired</strong>: run <i>r</i> of “stopped” and run <i>r</i> of “maintained” differ only in what the scenario changes, and the difference between them is worked out within each run before being summarised.</p>
+
+          <h3 id="uncertainty-meaning">What the ranges mean, and what they leave out</h3>
+          <p>A range on this site holds the middle 95% of runs (from the 2.5% to the 97.5% point); a darker band holds the middle half; the “middle run” is the median. For quantities that describe today, such as the reproduction number at the start, the range is across worlds, by weight. Ranges therefore reflect all three sources above as well as chance in the projection.</p>
+          <p>They do <strong>not</strong> include uncertainty about:</p>
+          <ul>
+            <li>the <strong>structure of the model</strong>: one well-mixed population, mixing by age only, no seasonality;</li>
+            <li>the <strong>vaccine parameters</strong> (protection and waning) and the natural history of each disease, which are fixed at PREVAIL's values;</li>
+            <li>the <strong>2-per-million rule</strong> for when a disease was circulating, and the surveillance data it relies on;</li>
+            <li>demography and the campaign data;</li>
+            <li>the <strong>weights</strong> themselves, which are a judgement and were not estimated from data.</li>
+          </ul>
+          <p>The real uncertainty is therefore wider than the ranges shown. They are not confidence intervals and not forecasts.</p>
+
+          <h3 id="uncertainty-drivers">What drives the range</h3>
+          <p>Because every run records which world it drew, the explorer and the briefs can show <strong>what drives the range</strong>: a table that groups the runs by assumption (the lower and the upper third of the R<sub>0</sub> values; coverage data over-reported, taken at face value, or under-recorded) and gives, for each group, the share of runs with a large outbreak and the middle run's infections in the scenario, in the comparison and for the difference. Groups of fewer than three runs are left out. If a result depends strongly on an assumption it shows there. In the explorer, R<sub>0</sub> or coverage accuracy can also be fixed, to see how much each matters.</p>
         </section>
 
         <!-- ================================================================== scenarios -->
         <section id="scenarios" aria-labelledby="h-scenarios">
           <h2 id="h-scenarios">Scenarios and what the controls mean</h2>
-          <p>A scenario starts from the reconstructed immunity and runs forward for up to five years. This site builds the model's inputs for each scenario as follows. It mirrors PREVAIL's <code>prepare_future_data()</code>, with the fixes listed under <a href="#changes">what changed</a>.</p>
+          <p>A scenario starts from the reconstructed present and runs forward for up to five years. The site builds the model's inputs for each run as follows.</p>
           <ol class="mx-steps">
-            <li><strong>Starting state.</strong> Susceptible and immune people by age and vaccination stratum from the reconstruction for the chosen R<sub>0</sub>. Nobody is exposed or infectious.</li>
-            <li><strong>Routine vaccination.</strong> The pre-crisis daily vaccination probabilities (those of the last year of the reconstruction) are multiplied by the level chosen for each year and capped at 1: min(<i>p</i> × <i>c</i>, 1). A level of 100% maintains pre-crisis vaccination, 0% stops it and 150% vaccinates 1.5 times as fast. Levels change on the first day of each year of the scenario.</li>
-            <li><strong>Introduced infections</strong> enter as a one-day pulse on the chosen day. They are placed in unvaccinated susceptible people, in age groups drawn in proportion to the population, and move directly to the infectious state. They are counted as infections.</li>
-            <li><strong>Reactive campaign.</strong> For the campaign's <i>d</i> days, people in the targeted age groups have an extra daily probability <i>p</i><sub>c</sub> = 1 − (1 − <i>c</i>)<sup>1/<i>d</i></sup> of receiving one more dose, on top of routine vaccination, so that by the end a share <i>c</i> of them has been reached. As in a real campaign, doses go to people whatever their immune status; people who already have the last dose are not eligible.</li>
-            <li><strong>Held fixed.</strong> R<sub>0</sub> is constant (no seasonality). Migration is switched off. Birth and death rates stay at their values for the last year of data. Deaths from disease are not modelled.</li>
-            <li><strong>Runs.</strong> Each run has its own random-number stream, seeded from a fixed seed and the run number, so results are reproducible. Run <i>k</i> of every scenario uses the same stream: scenarios share their introduced ages and early random draws (common random numbers), which makes the differences between them much less noisy.</li>
+            <li><strong>Starting state.</strong> The run's world gives the people susceptible, immune and currently infected, by age and vaccination stratum, in whole numbers. In the explorer the infections circulating today can be left out (they are then counted as recovered).</li>
+            <li><strong>Routine immunisation</strong> is set for each year as a <strong>share of the latest reported coverage</strong> (the most recent WUENIC estimate). The first dose is given at the rate that makes the share vaccinated on leaving the 0–4 age group equal to that share of the latest first-dose coverage, capped at 99%. Later doses are given at their current rates multiplied by the same share. So 100% maintains today's programme, 0% stops it and 50% halves first-dose coverage. Each rate is also multiplied by the world's coverage accuracy. Levels change on the first day of each year of the scenario.</li>
+            <li><strong>Above 100%</strong>, coverage is raised above its latest level, up to the 99% cap. Because the model gives the first dose throughout the 0–4 age group, children still under five who were missed earlier are reached as well, which is how the “catch-up after a year” preset works. Children who have already passed five are not reached by routine immunisation; that needs a campaign.</li>
+            <li><strong>Introduced infections</strong> enter as a one-day pulse on the chosen day: at the start, at the start of every year, or after a year. They are placed in unvaccinated susceptible people, at ages drawn in proportion to the population, and move directly to the infectious state. They are counted as infections, and they come on top of any infection already circulating.</li>
+            <li><strong>Reactive campaign.</strong> For 30 days from the chosen month, people in the targeted age groups have an extra daily probability <i>p</i><sub>c</sub> = 1 − (1 − <i>c</i>)<sup>1/30</sup> of receiving one more dose, on top of routine vaccination, so that by the end a share <i>c</i> of them has been reached. As in a real campaign, doses go to people whatever their previous doses or immune status; people who already have the last dose are not eligible.</li>
+            <li><strong>Custom population.</strong> Every compartment of the world's starting state is scaled to the population size entered. The population keeps the country's age structure, immunity by age, mixing between ages and birth and death rates. The number of introduced infections is not scaled.</li>
+            <li><strong>Local immunity gap.</strong> For a custom population, a chosen share of the children under 15 who are vaccinated and have not been infected are instead counted as unvaccinated and susceptible. It stands for a place whose children are less well vaccinated than the country as a whole.</li>
+            <li><strong>Held fixed.</strong> R<sub>0</sub> is constant within a run (no seasonality). Migration is switched off. Birth and death rates stay at their latest values. Deaths from disease are not modelled.</li>
+            <li><strong>Runs.</strong> Each run draws its world and has its own random-number stream, both fixed by the run number, so results are reproducible and scenarios are paired (see <a href="#uncertainty-runs">above</a>).</li>
           </ol>
 
           <h3 id="controls">Scenario explorer controls</h3>
           <div class="mx-table-wrap">
             <table class="mx-table mx-stack">
-              <caption>Table 2. What each control in the scenario explorer does</caption>
+              <caption>Table 7. What each control in the scenario explorer does</caption>
               <thead><tr><th scope="col">Control</th><th scope="col">Meaning</th><th scope="col">In the model</th></tr></thead>
               <tbody>
-                <tr><th scope="row">Country, disease</th><td>The setting and disease</td><td>Selects demography, contact matrix, pre-crisis vaccination and the reconstruction</td></tr>
-                <tr><th scope="row">R<sub>0</sub></th><td>Basic reproduction number: average infections caused by one infectious person in a fully susceptible population</td><td>Sets transmission <i>and</i> selects the matching reconstruction of starting immunity. Seven values per disease</td></tr>
+                <tr><th scope="row">Country, disease</th><td>The setting and disease</td><td>Selects demography, contact matrix, latest coverage and the reconstructed worlds</td></tr>
+                <tr><th scope="row">Population</th><td>The whole country, or a region, district, city or camp of a given size (1,000 to 200 million people)</td><td>Scales the starting state to that size, with the country's age structure and immunity</td></tr>
+                <tr><th scope="row">Local immunity gap</th><td>For a custom population: the share (0 to 60%) of vaccinated children under 15 in the national picture who, in this population, were missed</td><td>Moves that share of vaccinated, never-infected children under 15 to unvaccinated and susceptible</td></tr>
+                <tr><th scope="row">Routine immunisation</th><td>Each year's routine vaccination as a share of the latest reported coverage, 0 to 200%. Presets: stopped, halved, maintained, gradual recovery, catch-up after a year</td><td>First-dose coverage on leaving the 0–4 age group; later-dose rates scaled by the same share; capped at 99% coverage</td></tr>
                 <tr><th scope="row">Years to project</th><td>Length of the scenario, 1 to 5 years</td><td>Simulation length in days (365 per year)</td></tr>
-                <tr><th scope="row">Routine immunisation</th><td>Each year's routine vaccination as a share of its pre-crisis level</td><td>Multiplies the pre-crisis daily vaccination probabilities, capped at 1</td></tr>
-                <tr><th scope="row">Infections introduced, when</th><td>Infections brought in, for example by displacement or travel: at the start, every year or after a year</td><td>One-day pulse into unvaccinated susceptibles, ages in proportion to the population</td></tr>
-                <tr><th scope="row">Reactive campaign</th><td>A catch-up campaign: start month, ages targeted and share reached</td><td>An extra daily vaccination probability for the targeted ages for 30 days</td></tr>
-                <tr><th scope="row">Compare with</th><td>The reference scenario</td><td>Pre-crisis vaccination maintained, or routine immunisation stopped, with the same introductions</td></tr>
-                <tr><th scope="row">Runs per scenario</th><td>How many times each scenario is simulated</td><td>More runs give smoother intervals but take longer</td></tr>
+                <tr><th scope="row">Reactive campaign</th><td>A catch-up campaign: start month, ages targeted (under 5, under 15 or everyone) and share reached with one more dose (10 to 95%)</td><td>An extra daily vaccination probability for the targeted ages for 30 days</td></tr>
+                <tr><th scope="row">Infections introduced, when</th><td>Infections brought in, for example by displacement or travel (0 to 100): at the start, every year or after a year</td><td>One-day pulse into unvaccinated susceptibles, ages in proportion to the population</td></tr>
+                <tr><th scope="row">Compare with</th><td>The comparison scenario</td><td>Routine immunisation maintained, or stopped, with no campaign and everything else the same, on the same worlds and random numbers</td></tr>
+                <tr><th scope="row">Transmissibility (R<sub>0</sub>)</th><td>“Uncertain” samples R<sub>0</sub> across its range; or fix one value</td><td>Fixing it restricts every run to the worlds reconstructed with that R<sub>0</sub></td></tr>
+                <tr><th scope="row">Coverage data</th><td>“Uncertain” samples coverage accuracy; or fix it as reported, over-reported (twice as many children missed) or under-recorded (half as many missed)</td><td>Fixing it restricts every run to the worlds with that factor (1, 0.5 or 2)</td></tr>
+                <tr><th scope="row">Start with the infections circulating today</th><td>On by default. Off starts with nobody infected</td><td>Off moves the people infected at the start to recovered</td></tr>
+                <tr><th scope="row">Model runs per scenario</th><td>How many times each scenario is simulated: 16, 32, 64 or 128 (32 by default; 16 on phones and small devices)</td><td>More runs give steadier ranges and take longer</td></tr>
               </tbody>
             </table>
           </div>
 
+          <h3 id="custom-population">What a custom population does and does not represent</h3>
+          <p>A custom population is a way to ask “what if a place of this size, with this country's age structure and immunity, or a known gap in its children's vaccination, had its routine immunisation disrupted?” Chance matters more in small populations, so the range between runs is wider. It is <strong>not a model of a named place</strong>. It uses no local data on coverage, past outbreaks or population. It is closed: nobody moves in or out, and the only link to the rest of the country is the infections you choose to introduce. And inside it, everyone still mixes as one group. For a real district or camp, treat the result as an illustration of scale and timing, and set the immunity gap from what is known locally.</p>
+
           <h3 id="precomputed">Precomputed scenarios</h3>
-          <p>The story and the country briefs use results computed in advance with the same model and code. For every setting and disease, at the default R<sub>0</sub>, over 5 years, with 10 infections introduced on day 0, there are three scenarios: routine immunisation <strong>maintained</strong> (100%), <strong>halved</strong> (50%) and <strong>stopped</strong> (0%), each run %%RUNS%% times on common random numbers. A further deterministic run of each, with no introductions, shows how immunity changes when nothing else happens.</p>
+          <p>The story, the country briefs and the explorer's first view use national results computed in advance with the same model and code. For every setting and disease, over 5 years, with 10 infections introduced at the start of each year on top of whatever is circulating today, there are three scenarios: routine immunisation <strong>maintained</strong> (100%), <strong>halved</strong> (50%) and <strong>stopped</strong> (0%), each run %%RUNS%% times with R<sub>0</sub> and coverage accuracy sampled. The explorer shows these at once when its settings match them; anything else is run live.</p>
         </section>
 
         <!-- ================================================================== outputs -->
@@ -224,30 +385,33 @@
           <h2 id="h-outputs">Outputs and definitions</h2>
           <dl class="mx-defs">
             <dt id="def-infections">Infections</dt>
-            <dd>New infections in the model: people moving from exposed to infectious, plus introduced infections. They include <strong>reinfections</strong> (immunity after diphtheria or pertussis infection wanes) and infections in vaccinated people, whose protection is partial. They are <strong>not reported cases</strong>: the model has no reporting fraction, and only a minority of infections would be diagnosed and reported. Shown per week, cumulatively, per 100,000 people (population at the start), by age group and by year.</dd>
+            <dd>New infections in the model: people becoming infectious, plus introduced infections. They include <strong>mild and symptomless infections</strong>, infections in vaccinated people, whose protection is partial, and <strong>repeat infections</strong> (immunity after diphtheria or pertussis infection wanes). They are <strong>not reported cases</strong>: the model has no reporting fraction, and only a minority of infections would be diagnosed and reported. Deaths are not modelled. Shown per week, by year, by age group, for children under five and per 100,000 people (population at the start).</dd>
+            <dt id="def-outbreak">Large outbreak, and when it arrives</dt>
+            <dd>A run has a large outbreak once <strong>more than 1% of people have been infected within 12 months</strong> (1% of the population at the start, counted over the last 12 months of the run so far). A steady trickle of introduced infections that adds up over several years is therefore not counted as an outbreak. The <em>chance of a large outbreak</em> within a given time is the share of runs that have passed that mark by then, and <em>when it arrives</em> is the day the mark is passed, summarised over the runs that pass it. This is the headline measure for measles where it is not already spreading.</dd>
+            <dt id="def-outbreak-not">Where the large-outbreak measure is not used</dt>
+            <dd>The measure is uninformative where infection is already widespread. In the model, more than 1% of people are infected with <strong>pertussis</strong> every year in every scenario, so every run passes the mark. The same holds wherever a disease <strong>already circulates</strong> at scale, or the reproduction number is already above 1: the mark is passed whatever is done about vaccination. In those cases the site leads with the <strong>difference between scenarios</strong> and with infections in <strong>children under five</strong>. The explorer switches automatically when at least 90% of runs of the comparison scenario pass the mark within a year.</dd>
+            <dt id="def-reff">Effective reproduction number, R</dt>
+            <dd>The average number of people one infected person goes on to infect, given current immunity. The site computes it from the model's state as the <strong>dominant eigenvalue of the next-generation matrix</strong> implied by PREVAIL's force of infection: the matrix with entries <i>M</i><sub><i>ij</i></sub> = R<sub>0</sub> <i>e</i><sub><i>i</i></sub> <i>C</i><sub><i>ij</i></sub>, where <i>e</i><sub><i>i</i></sub> = Σ<sub><i>v</i></sub> <i>S</i><sub><i>i</i>,<i>v</i></sub> (1 − <i>m</i><sub><i>v</i></sub>)<sup>2</sup> / <i>N</i><sub><i>i</i></sub> counts the susceptible people of age group <i>i</i>, weighting vaccinated people by their remaining susceptibility and infectiousness. It is reported at the start (“R today”) and every four weeks. It is <strong>not PREVAIL's own “Reff” output</strong>, which is the unweighted mean over age groups of row sums of a related matrix: that is not a reproduction number, and reads about 0.5 where measles is endemic. The site does not use it.</dd>
             <dt id="def-susceptibility">Effective susceptibility</dt>
-            <dd>The share of the population that can be infected, counting vaccinated people by how much protection they lack: susceptible people in each stratum weighted by (1 − vaccine protection), divided by the total population. Protection values are kept between 0 and 1 for this measure.</dd>
-            <dt id="def-threshold">Outbreak threshold, 1/R<sub>0</sub></dt>
-            <dd>In a well-mixed population an introduced infection can, on average, start a growing outbreak when effective susceptibility is above 1/R<sub>0</sub>: about 6.7% for measles at R<sub>0</sub> = 15, 25% for diphtheria at R<sub>0</sub> = 4 and 8.3% for pertussis at R<sub>0</sub> = 12. This is the complement of the herd immunity threshold, 1 − 1/R<sub>0</sub>.</dd>
-            <dt id="def-reff">Effective reproduction number, R<sub>eff</sub></dt>
-            <dd>PREVAIL's own measure: for each age group, R<sub>0</sub> times the effectively susceptible share of that age group, then the unweighted mean over the 17 age groups. It is a simple summary from the next-generation matrix rather than its dominant eigenvalue, so treat values near 1 with care.</dd>
+            <dd>The share of the population that can be infected, counting vaccinated people by how much protection they lack: susceptible people in each stratum weighted by (1 − vaccine protection), divided by the total population.</dd>
+            <dt id="def-profile">Immunity by age</dt>
+            <dd>Each age group is divided into people who are unvaccinated and susceptible; vaccinated but still susceptible (the share of vaccinated, never-infected people that their vaccine does not protect); protected by vaccination only; and immune after infection (including those currently infected). The first two together are the effective susceptibility of the age group.</dd>
             <dt id="def-vaccinated">Vaccinated share</dt>
             <dd>The share of the population in any vaccinated stratum, whether or not their protection has waned.</dd>
-            <dt id="def-probability">Chance of an outbreak, time to 100 or 1,000 infections</dt>
-            <dd>The share of runs in which cumulative infections reach 100 (or 1,000) by a given time, and among those runs, how long it takes.</dd>
+            <dt id="def-reporting">Implied share of infections reported</dt>
+            <dd>WHO-reported cases per year over the last ten years, divided by the model's infections per year over the same period. A check on plausibility; it is not used by the model.</dd>
+            <dt id="def-intervals">Middle run and ranges</dt>
+            <dd>Every quantity is computed for each run and then summarised across runs: the middle run is the median, and the range runs from the 2.5% to the 97.5% point. The runs differ in R<sub>0</sub>, in coverage accuracy, in where the setting is in its epidemic cycle and by chance (see <a href="#uncertainty">how uncertainty is treated</a>, including what the ranges leave out). Yearly or age-group figures are each summarised separately, so the middle runs of the parts need not add up to the middle run of the total.</dd>
             <dt id="def-difference">Difference between scenarios</dt>
-            <dd>Worked out within each run, as this scenario minus the reference (runs share their random numbers), then summarised across runs. Infections averted by a campaign, or added by stopping vaccination, are differences of this kind.</dd>
-            <dt id="def-intervals">Medians and 95% intervals</dt>
-            <dd>Every quantity is computed for each run, and then summarised as the median and the 2.5% and 97.5% points across runs. These intervals describe <strong>chance</strong> in transmission only. They do not include uncertainty in the parameters, the data or the model's structure, so the real uncertainty is wider.</dd>
+            <dd>Worked out <strong>within each run</strong>, as this scenario minus the comparison (the two share their world and random numbers), then summarised across runs. Infections averted by a campaign, or added by stopping vaccination, are differences of this kind. The site also gives the share of runs in which the scenario has more infections than the comparison.</dd>
           </dl>
         </section>
 
         <!-- ================================================================== parameters -->
         <section id="parameters" aria-labelledby="h-parameters">
           <h2 id="h-parameters">Disease and vaccine parameters</h2>
-          <p>Natural history and vaccine parameters come from a review of the literature compiled in PREVAIL's <code>disease_parameters</code> and <code>vaccine_parameters</code> tables, shown here as published. The last column of Table 3 says how each one enters the model in JICVP. Table 6 gives the values the model actually uses, which are the same for all 13 settings.</p>
+          <p>Natural history and vaccine parameters come from a review of the literature compiled in PREVAIL's <code>disease_parameters</code> and <code>vaccine_parameters</code> tables, shown in Tables 8 and 9 as published. The last column of Table 8 says how each one enters the model in JICVP. Table 10 gives the values the model actually runs with on this site, read from the same input files the model uses; they are the same for all 13 settings.</p>
           <div class="mx-table-wrap" data-table="disease-params"><p class="mx-loading">Loading table…</p></div>
-          <div class="mx-table-wrap" data-table="r0"><p class="mx-loading">Loading table…</p></div>
           <div class="mx-table-wrap" data-table="vaccine-params"><p class="mx-loading">Loading table…</p></div>
           <div class="mx-table-wrap" data-table="implemented"><p class="mx-loading">Loading table…</p></div>
         </section>
@@ -255,41 +419,62 @@
         <!-- ================================================================== data -->
         <section id="data" aria-labelledby="h-data">
           <h2 id="h-data">Data sources</h2>
+          <p>All data are those distributed with PREVAIL 0.1.0. The site reads them through three export scripts (see <a href="#reproduce">reproducing the results</a>) and builds the model's vaccination and transmission inputs from them itself.</p>
           <div class="mx-table-wrap">
             <table class="mx-table mx-table-wide mx-stack">
-              <caption>Table 7. Data used by PREVAIL and JICVP</caption>
+              <caption>Table 11. Data used by JICVP</caption>
               <thead><tr><th scope="col">Source</th><th scope="col">What it provides</th><th scope="col">Coverage</th><th scope="col">Used for</th></tr></thead>
               <tbody>
-                <tr><th scope="row"><a href="https://population.un.org/wpp/">UN World Population Prospects 2024</a> (UN DESA)</th><td>Population by single year of age (both sexes and female), fertility by age of mother, deaths by age, net migration rate</td><td>1950–2023</td><td>Demography of the reconstruction; birth and death rates in scenarios (last year); population by age shown on the site</td></tr>
-                <tr><th scope="row"><a href="https://immunizationdata.who.int/">WHO immunisation coverage</a> (WHO Immunization Data portal)</th><td>Coverage by vaccine and dose: administrative and official figures reported through the WHO/UNICEF Joint Reporting Form, and WHO/UNICEF estimates (WUENIC). PREVAIL uses the median of the three for each year and vaccine</td><td>1980–2024</td><td>Routine vaccination in the reconstruction, and so the pre-crisis vaccination rates. The site's coverage charts show WUENIC</td></tr>
-                <tr><th scope="row">WHO vaccination schedules and pre-1980 coverage</th><td>Ages at which doses are given; assumed coverage before WHO data begin (compiled for PREVAIL)</td><td>Current schedules; before 1980</td><td>Which ages are vaccinated; vaccination early in the reconstruction</td></tr>
-                <tr><th scope="row"><a href="https://immunizationdata.who.int/">WHO reported cases</a></th><td>Annual reported cases of each disease, from the Joint Reporting Form</td><td>1980–2024</td><td>Infections added in the reconstruction from 1980</td></tr>
-                <tr><th scope="row">Supplementary immunisation activities (VIMC), as processed by <a href="#ref-shattock-2024">Shattock et al. (2024)</a></th><td>Mass campaigns: year, ages targeted and coverage</td><td>1987–2022</td><td>Campaign vaccination in the reconstruction</td></tr>
+                <tr><th scope="row"><a href="https://population.un.org/wpp/">UN World Population Prospects 2024</a> (UN DESA)</th><td>Population by single year of age (both sexes and female), fertility by age of mother, deaths by age, net migration rate</td><td>1950–2023</td><td>Demography of the historical run, through PREVAIL's parameter sets; birth and death rates in scenarios; population by age shown on the site</td></tr>
+                <tr><th scope="row"><a href="https://immunizationdata.who.int/">WHO/UNICEF estimates of national immunisation coverage</a> (WUENIC)</th><td>Coverage by year for the first and second doses of measles-containing vaccine (MCV1, MCV2) and the first and third doses of DTP-containing vaccine (DTPCV1, DTPCV3)</td><td>1980–<span data-fact="coverage-year">2023</span></td><td>Routine vaccination in the historical run; the “latest reported coverage” that scenarios are set against; coverage charts</td></tr>
+                <tr><th scope="row">Assumed coverage before 1980 (PREVAIL)</th><td>Year each vaccine was introduced and its starting coverage, by WHO region and income group</td><td>Before WUENIC begins</td><td>Vaccination early in the historical run</td></tr>
+                <tr><th scope="row">WHO vaccination schedules</th><td>Ages at which doses are scheduled</td><td>Latest schedule</td><td>The age group of the second measles dose. First doses are given in the 0–4 age group</td></tr>
+                <tr><th scope="row"><a href="https://immunizationdata.who.int/">WHO reported cases</a></th><td>Annual reported cases of each disease, from the WHO/UNICEF Joint Reporting Form</td><td>1980 onwards</td><td>Whether a disease was circulating each year (the 2-per-million rule); yearly importations; the implied share of infections reported</td></tr>
+                <tr><th scope="row">Supplementary immunisation activities (VIMC), as processed by <a href="#ref-shattock-2024">Shattock et al. (2024)</a></th><td>Mass campaigns: year, ages targeted and coverage</td><td>Varies by setting</td><td>Campaign vaccination in the historical run</td></tr>
                 <tr><th scope="row">Social contact matrices, <a href="#ref-prem-2017">Prem et al. (2017)</a></th><td>Contact rates between 16 five-year age groups, projected for 152 countries from contact surveys and demographic data</td><td>2017 projections</td><td>Who mixes with whom (the contact matrix <i>C</i>); the average matrix for Haiti and Somalia</td></tr>
-                <tr><th scope="row">Disease and vaccine parameters, PREVAIL</th><td>Natural history, severity, maternal protection, vaccine protection and waning, from the literature</td><td>See Tables 3 and 5</td><td>Rates and protection in the model</td></tr>
+                <tr><th scope="row">Disease and vaccine parameters, PREVAIL</th><td>Natural history, severity, maternal protection, vaccine protection and waning, from the literature</td><td>See Tables 8 and 9</td><td>Rates and protection in the model; the range of R<sub>0</sub></td></tr>
+                <tr><th scope="row"><a href="#ref-ukhsa-2023">UKHSA measles risk assessment (2023)</a></th><td>Reproduction number and susceptibility for measles in England</td><td>2023</td><td>Benchmark only; not an input</td></tr>
               </tbody>
             </table>
           </div>
-          <p class="mx-note">The Shiny version of JICVP cited the POLYMOD study (<a href="#ref-mossong-2008">Mossong et al., 2008</a>) for its contact matrices. PREVAIL uses the projections of <a href="#ref-prem-2017">Prem et al. (2017)</a>, which are derived from the POLYMOD surveys.</p>
+          <p class="mx-note">PREVAIL's own pipeline, used by the Shiny JICVP, took the median of administrative, official and WUENIC coverage for each year; the site's reconstruction uses WUENIC alone. The Shiny version of JICVP cited the POLYMOD study (<a href="#ref-mossong-2008">Mossong et al., 2008</a>) for its contact matrices; PREVAIL uses the projections of <a href="#ref-prem-2017">Prem et al. (2017)</a>, which are derived from the POLYMOD surveys.</p>
         </section>
 
         <!-- ================================================================== changes -->
         <section id="changes" aria-labelledby="h-changes">
           <h2 id="h-changes">What changed from the Shiny JICVP</h2>
-          <p>This site replaces the earlier R Shiny application (JICVP version 1). It uses the same PREVAIL model and the same reconstructed starting immunity, and fixes several problems found while rebuilding it.</p>
+          <p>This site replaces the earlier R Shiny application (JICVP version 1). It runs the same PREVAIL model. It no longer uses that version's reconstructed starting immunity, and it fixes several problems in the interface that were found while rebuilding it.</p>
           <div class="mx-table-wrap">
             <table class="mx-table mx-table-wide mx-stack">
-              <caption>Table 8. Fixes</caption>
+              <caption>Table 12. Changes to the model's inputs and outputs</caption>
+              <thead><tr><th scope="col">Area</th><th scope="col">Shiny JICVP (PREVAIL 0.1.0's shipped inputs)</th><th scope="col">This site</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Transmission in the historical run</th><td>Switched off at the first WHO-reported case (1980 for most settings); only reported cases seeded afterwards</td><td>On in every year with at least 2 reported cases per million people, and before reporting began; always on for pertussis</td></tr>
+                <tr><th scope="row">Coverage to vaccination rate</th><td>Assumed exactly five years in an age group: 81% reported became 62% in the model, 90% became 70%, with a ceiling of about 82%</td><td>Rates that give the reported coverage on leaving the age group</td></tr>
+                <tr><th scope="row">Ages of doses</th><td>One age for every dose in a country's schedule: the UK's first measles dose was given at 14 years and no child under 20 was vaccinated against measles</td><td>First doses in the 0–4 age group; second measles dose at its scheduled age</td></tr>
+                <tr><th scope="row">Second DTP dose</th><td>A rate of zero everywhere, so nobody got beyond one dose</td><td>Taken as the mean of DTP1 and DTP3 coverage</td></tr>
+                <tr><th scope="row">Vaccine protection by stratum</th><td>Short- and long-term values swapped; second-dose values for both measles doses; one pertussis stratum at 175%</td><td>Assigned to the strata the model intends (Table 10)</td></tr>
+                <tr><th scope="row">Measles vaccine waning</th><td>To nothing over about 40 years (PREVAIL's table)</td><td>No waning of measles vaccine protection; diphtheria and pertussis as in PREVAIL's table</td></tr>
+                <tr><th scope="row">Coverage data</th><td>Median of administrative, official and WUENIC figures, taken at face value</td><td>WUENIC, with the odds of vaccination varied between 0.5 and 2 times across worlds</td></tr>
+                <tr><th scope="row">Starting immunity</th><td>One reconstruction for each R<sub>0</sub>; nobody infected at the start</td><td>30 to 70 worlds per setting and disease, sampled in every result; infection circulating today is included</td></tr>
+                <tr><th scope="row">R<sub>0</sub></th><td>Chosen by the user from seven values (diphtheria 1 to 7, pertussis 9 to 15)</td><td>Sampled over the range in PREVAIL's parameter table (Table 5); can be fixed</td></tr>
+                <tr><th scope="row">Reproduction number</th><td>PREVAIL's “Reff”: a mean over age groups that reads about 0.5 where measles is endemic</td><td>Dominant eigenvalue of the next-generation matrix</td></tr>
+                <tr><th scope="row">Result at the start, measles</th><td>Reproduction number of <span data-fact="shiny-reff-measles">2.4 to 8.0</span> in every setting</td><td>Below 1 where measles circulates or coverage has been high; above 1 where transmission was interrupted and coverage is low (Table 1)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="mx-table-wrap">
+            <table class="mx-table mx-table-wide mx-stack">
+              <caption>Table 13. Fixes to the interface</caption>
               <thead><tr><th scope="col">Area</th><th scope="col">Shiny JICVP</th><th scope="col">This site</th></tr></thead>
               <tbody>
-                <tr><th scope="row">Vaccination coverage units</th><td>The “Vaccination coverage (%)” value was used as a multiplier of the pre-crisis rate, so 50% meant 50 times pre-crisis vaccination</td><td>Routine vaccination is a share of its pre-crisis level: 100% maintains it, 0% stops it</td></tr>
+                <tr><th scope="row">Vaccination coverage units</th><td>The “Vaccination coverage (%)” value was used as a multiplier of the pre-crisis rate, so 50% meant 50 times pre-crisis vaccination</td><td>Routine immunisation is a share of the latest reported coverage: 100% maintains it, 0% stops it</td></tr>
                 <tr><th scope="row">Infections introduced in more than one year</th><td>Mis-timed by <code>prepare_future_data()</code> in PREVAIL 0.1.0: one year's introductions were added every day for a year (10 in the first year and 10 in the third gave 3,660 instead of 20)</td><td>Each introduction is a one-day pulse on its own day</td></tr>
-                <tr><th scope="row">Uncertainty bands</th><td>A 95% confidence interval of the <em>mean</em> of 10 runs, drawn around the median; totals summed from daily bounds</td><td>2.5% to 97.5% points of the runs themselves; totals and differences from each run</td></tr>
-                <tr><th scope="row">Default scenario</th><td>No infections introduced, so the default run showed no cases at all</td><td>10 infections introduced at the start by default</td></tr>
-                <tr><th scope="row">Population size input</th><td>Did not affect the simulation</td><td>Removed; the model's own population is shown</td></tr>
+                <tr><th scope="row">Uncertainty bands</th><td>A 95% confidence interval of the <em>mean</em> of 10 runs, drawn around the median; totals summed from daily bounds</td><td>2.5% to 97.5% points of the runs themselves, which also differ in R<sub>0</sub> and coverage accuracy; totals and differences from each run</td></tr>
+                <tr><th scope="row">Default scenario</th><td>No infections introduced, so the default run showed no cases at all</td><td>10 infections introduced a year by default, on top of infection already circulating</td></tr>
+                <tr><th scope="row">Population size input</th><td>Did not affect the simulation</td><td>A custom population rescales the starting state, with an optional local immunity gap</td></tr>
                 <tr><th scope="row">Time axis</th><td>Fixed to start on 1 January 2024</td><td>Months and years from the start of the scenario</td></tr>
-                <tr><th scope="row">Number of runs</th><td>10 runs (5 in the disease comparison, described as 10), not reproducible</td><td>%%RUNS%% runs per precomputed scenario and 16 to 96 live, with fixed random seeds and common random numbers</td></tr>
-                <tr><th scope="row">R<sub>0</sub> input</th><td>Free number entry; values off the grid caused errors</td><td>A choice of the seven values for which starting immunity exists</td></tr>
+                <tr><th scope="row">Number of runs</th><td>10 runs (5 in the disease comparison, described as 10), not reproducible</td><td>%%RUNS%% runs per precomputed scenario and 16 to 128 live, with fixed seeds and paired scenarios</td></tr>
                 <tr><th scope="row">Labels</th><td>Infections labelled as cases</td><td>Labelled as infections, with the difference explained</td></tr>
                 <tr><th scope="row">Where the model runs</th><td>On a shared R server, one request at a time</td><td>In your browser, in parallel background threads; no server</td></tr>
               </tbody>
@@ -297,11 +482,13 @@
           </div>
           <h3 id="new">New in this version</h3>
           <ul>
+            <li><strong>Uncertainty</strong> about R<sub>0</sub> and coverage data in every result, and tables of what drives the range.</li>
+            <li>The <strong>chance of a large outbreak and when it arrives</strong> as the headline for measles, with single runs drawn as possible futures.</li>
+            <li><strong>Custom populations</strong> (a region, district or camp) with a local immunity gap.</li>
             <li>A <strong>reactive campaign</strong> in the scenario explorer: when, which ages and what share are reached.</li>
-            <li><strong>Country briefs</strong> for all 13 settings and a guided <strong>story</strong>.</li>
-            <li>Comparisons <strong>run by run</strong>, the <strong>chance of an outbreak</strong> and the time to 100 or 1,000 infections.</li>
-            <li>Shareable links, CSV downloads and the equivalent <strong>R code</strong> for any scenario.</li>
-            <li>A design that works on phones, in light and dark themes, with keyboard access and a table view for each chart.</li>
+            <li>The model compiled to <strong>WebAssembly</strong>, about four times faster, so scenarios run live on a phone.</li>
+            <li><strong>Country briefs</strong> for all 13 settings, a guided <strong>story</strong>, and a printable brief for any explorer scenario.</li>
+            <li>Shareable links and CSV downloads; a design that works on phones, in light and dark themes, with keyboard access and a table view for each chart.</li>
           </ul>
         </section>
 
@@ -309,47 +496,79 @@
         <section id="limitations" aria-labelledby="h-limitations">
           <h2 id="h-limitations">Limitations</h2>
           <p>JICVP is a prototype. Its results depend on assumptions that matter, and some of them are strong. Please read these before using the numbers.</p>
-          <h3>Starting immunity</h3>
+
+          <h3 id="limits-mixing">One well-mixed national population</h3>
           <ul>
-            <li><strong>Susceptibility is probably overstated.</strong> In every setting the reconstructed effective susceptibility is above the outbreak threshold: <span data-fact="es-measles">22% to 57%</span> for measles (threshold 6.7%), <span data-fact="es-diphtheria">31% to 72%</span> for diphtheria (25%) and <span data-fact="es-pertussis">74% to 86%</span> for pertussis (8.3%). Populations with gaps this large would already be having large epidemics. The most likely reason is that, after 1980, the reconstruction counts immunity from infection only through reported cases.</li>
-            <li><strong>So absolute numbers are likely too high</strong>, and any introduction tends to produce a large epidemic even when vaccination is maintained. Over five years, projected pertussis infections exceed the population in every setting (<span data-fact="pertussis-per-person">1.3 to 1.4</span> infections per person, with reinfection). Use JICVP to compare scenarios rather than to predict totals.</li>
-            <li>Starting immunity is a single reconstruction for each setting, disease and R<sub>0</sub>, not a range, and its uncertainty is not carried into the intervals.</li>
+            <li>The model treats a country as <strong>one population in which everyone mixes</strong>, by age only. There are no regions, camps or communities, and no pockets of low coverage.</li>
+            <li>Real outbreaks start in pockets of low immunity. They can be <strong>smaller and more local</strong> than a national run suggests, and they can <strong>arrive sooner</strong> in the pockets than the national average immunity implies. A national reproduction number below 1 does not rule out local outbreaks, as UKHSA's assessment of London against the rest of England shows.</li>
+            <li>For <strong>sub-national planning</strong>, a national run is therefore not a local forecast. The explorer's custom population is a step towards it, but it is still one well-mixed group with the country's age structure and, unless a local immunity gap is set, the country's immunity. It uses no local data (see <a href="#custom-population">what it does and does not represent</a>).</li>
           </ul>
-          <h3>What is and is not modelled</h3>
+
+          <h3 id="limits-experimental">Diphtheria and pertussis are experimental</h3>
+          <ul>
+            <li><strong>Pertussis</strong> circulates everywhere in the model, mostly as mild repeat infections in older children and adults, so totals are very large in every scenario: more than 1% of people are infected every year, which makes the large-outbreak measure meaningless. What vaccination changes is infection in young children. Use the under-five figures and the differences between scenarios, not totals. Pertussis transmission is assumed always to be on, and R<sub>0</sub> is sampled only up to 15, although PREVAIL's table gives a range up to 17.</li>
+            <li><strong>Diphtheria</strong>: the model has no booster doses, and it counts every infection, including symptomless carriage in vaccinated people. With three doses and the waning in PREVAIL's table, a large share of adults are susceptible to infection everywhere, so the model can suggest spread where disease is not seen: it gives the United Kingdom a reproduction number of <span data-fact="gbr-diphtheria-reff">1.26 (range 0.77 to 2.0)</span>. Read it for the effect of lost primary doses on children.</li>
+            <li>For both, what the two rows of PREVAIL's vaccine table are meant to describe (which doses) is a question for its authors, and the benchmark above says nothing about them.</li>
+          </ul>
+
+          <h3 id="limits-immunity">Starting immunity</h3>
+          <ul>
+            <li>It is <strong>reconstructed, not measured</strong>. It depends on coverage data, on reported cases and on the rule that a disease was circulating in years with at least 2 reported cases per million people.</li>
+            <li>That <strong>rule depends on the quality of surveillance</strong>. Where a disease circulated but was reported below the threshold, the reconstruction switches transmission off and builds an immunity gap that may not exist, so the reproduction number today is too high. Where a few local outbreaks took national reports over the threshold, the model has the disease circulating in the whole country that year and may build more immunity than exists. The threshold itself is a choice, and it is not varied across worlds.</li>
+            <li>The <strong>campaign data are thin</strong> for several settings, and follow-up campaigns, which is how the Americas eliminated measles, look under-represented. That matters most where routine coverage is low and transmission has been interrupted (Haiti, Papua New Guinea), where the reproduction number today may be overstated.</li>
+            <li>There is <strong>no calibration</strong> to serosurveys, and none to observed outbreaks beyond the single <a href="#benchmark">UK benchmark</a>, which agrees on the reproduction number but not on the ages of those susceptible.</li>
+            <li><strong>Demography in the last year.</strong> PREVAIL's demographic inputs end with the last UN WPP year (2023). For the final year of the history (2024) the reconstruction carries 2023's birth and death rates, reproductive-age weights and migration forward; PREVAIL's own historical parameter sets have none for that year.</li>
+          </ul>
+
+          <h3 id="limits-model">What is and is not modelled</h3>
           <ul>
             <li><strong>Infections, not cases or deaths.</strong> There is no reporting fraction, and deaths and severe disease are not reported.</li>
-            <li><strong>Mixing.</strong> People mix homogeneously within age groups. There is no spatial structure, no sub-national variation (for example between camps, besieged areas and the rest of a country) and a single risk group.</li>
-            <li><strong>Population.</strong> Migration is switched off and birth and death rates are frozen at the last year of data, so displacement is not represented. The model's population comes from the reconstruction and can differ from current UN estimates (for example 48.0 million for Afghanistan against 41.5 million in UN WPP for 2023).</li>
-            <li><strong>Vaccination.</strong> Routine vaccination continues uniformly at the chosen share of the pre-crisis rate, in every area and age group that was vaccinated before. Campaigns reach a random share of the targeted ages.</li>
-            <li><strong>Transmission.</strong> One R<sub>0</sub> per disease, constant over time, with no seasonality and no change in behaviour during an outbreak.</li>
-            <li><strong>Uncertainty.</strong> Intervals reflect chance only, not uncertainty in parameters, data or model structure.</li>
+            <li><strong>Infection never quite goes extinct.</strong> PREVAIL moves a fixed fraction of each compartment to the next age group every day, which leaves fractions of a person in the infected compartments. Fractions below a half never progress or recover, and they go on contributing to transmission. So in the model an outbreak does not strictly need a new introduction, which matters most in small populations and where the reproduction number is close to 1.</li>
+            <li><strong>Vaccine parameters are PREVAIL's</strong>, apart from the absence of measles vaccine waning, which is this site's choice. They are fixed, not sampled. Maternal protection is scaled down so far in the inputs that it has a negligible effect.</li>
+            <li><strong>Routine vaccination</strong> is a constant daily rate across the whole 0–4 age group, not a dose at a scheduled age, and it applies uniformly across the population. Campaigns reach a random share of the targeted ages.</li>
+            <li><strong>Population.</strong> Migration is switched off in projections, and birth and death rates are frozen at their latest values, so displacement is not represented. The model's population comes from the historical run and can differ from current UN estimates.</li>
+            <li><strong>Transmission.</strong> R<sub>0</sub> is constant within a run, with no seasonality and no change in behaviour during an outbreak. Each person's risk depends on the size of their own age group in a way that differs slightly from the usual formulation.</li>
+            <li><strong>Uncertainty.</strong> The ranges cover R<sub>0</sub>, coverage accuracy, epidemic phase and chance. They leave out model structure, vaccine parameters and the 2-per-million rule (see <a href="#uncertainty-meaning">what the ranges leave out</a>).</li>
           </ul>
-          <h3 id="known-issues">Points under review with the PREVAIL authors</h3>
-          <p>JICVP runs PREVAIL 0.1.0 as published and does not change its inputs. Rebuilding the site raised some questions about how vaccine protection is assigned to vaccination strata (one input is above 100%, flagged in the parameter table), how severity and maternal protection are parameterised, and how starting immunity is reconstructed. These are being reviewed with the PREVAIL authors and may change the results. The effective reproduction number reported here is PREVAIL's own: the mean over age groups of next-generation matrix row sums.</p>
-          <p>Validation against observed outbreaks has not yet been done.</p>
+
+          <h3 id="known-issues">Status of the inputs</h3>
+          <p>JICVP runs PREVAIL 0.1.0's model as published, but <strong>not its shipped inputs</strong>. The site's reconstruction of starting immunity replaces them. The problems found in the shipped inputs, the way each is worked round here, and several smaller points about the model (its “Reff” output, fractions of a person, the absence of booster doses, the multi-year seeding error in <code>prepare_future_data()</code>) have been written up for the PREVAIL authors. They have not yet reviewed them. Until they have, treat the site's results as the output of a prototype whose inputs may change, and note that the right place for most of these fixes is PREVAIL's own data pipeline.</p>
         </section>
 
         <!-- ================================================================== validation and software -->
         <section id="validation" aria-labelledby="h-validation">
           <h2 id="h-validation">Validation and software</h2>
-          <p>The model running in your browser is PREVAIL's own odin2 source code, unchanged, compiled to JavaScript. It is not a rewrite.</p>
+          <p>The model running in your browser is PREVAIL's own odin2 source code, unchanged, compiled first to JavaScript and from that, mechanically, to WebAssembly. It is not a rewrite.</p>
           <ol class="mx-steps">
-            <li><strong>Compile.</strong> <a href="https://github.com/mrc-ide/skadi">Skadi</a>'s build (mrc-ide's toolkit for static sites that run odin models) compiles <code>inst/odin/transmission_model.R</code> to JavaScript with <a href="https://github.com/mrc-ide/odin.api">odin.api</a> and <a href="https://github.com/mrc-ide/odin2">odin2</a>'s JavaScript backend, and checks every setting's inputs against the model's parameters. A mechanical post-processing step then moves repeated look-ups out of the model's update loop, which makes it about five times faster and gives identical results.</li>
-            <li><strong>Run.</strong> dust2-js, the JavaScript version of <a href="https://github.com/mrc-ide/dust2">dust2</a>, runs the compiled model in Web Workers (background threads in the browser). Random numbers use the xoshiro256+ generator and a port of the binomial sampler from the monty R package, as dust2 does in R.</li>
-            <li><strong>Check.</strong> Given the same random-number state, the browser reproduces R <strong>draw for draw</strong>: daily new infections were identical on every day of three-year runs, for 4 runs × 2 scenarios in each of 4 settings (Palestine measles R<sub>0</sub> 15, Afghanistan diphtheria R<sub>0</sub> 4, United Kingdom pertussis R<sub>0</sub> 12 and Sudan measles R<sub>0</sub> 18). In deterministic mode results agree to about 1 part in 10<sup>15</sup>. With independent random numbers, 200-run distributions agree with R: for example total infections in Palestine (measles, vaccination stopped) had a median of 1.539 million in both, with 95% intervals of 1.527 to 1.554 million in JavaScript and 1.526 to 1.558 million in R.</li>
+            <li><strong>Compile.</strong> <a href="https://github.com/mrc-ide/skadi">Skadi</a>'s build (mrc-ide's toolkit for static sites that run odin models), at a pinned commit, compiles <code>transmission_model.R</code> to JavaScript with <a href="https://github.com/mrc-ide/odin.api">odin.api</a> and <a href="https://github.com/mrc-ide/odin2">odin2</a>'s JavaScript backend, and checks every setting's inputs against the model's parameters. Where Docker is not available, the same odin2 commit is run directly from R in place of odin.api.</li>
+            <li><strong>Hoist.</strong> A mechanical post-processing step moves repeated look-ups out of the model's update loop, reads the state without copying it, and makes the block that only feeds PREVAIL's “Reff” output skippable. Results are identical, bit for bit.</li>
+            <li><strong>WebAssembly.</strong> A build script parses that JavaScript and translates the model's <code>initial()</code> and <code>update()</code> functions statement by statement into AssemblyScript, keeping every loop and the order of every floating-point operation, with the random-number generator (xoshiro256+) and the binomial sampler of the monty R package ported line by line. Compiled, it gives the <strong>same numbers as the JavaScript model, bit for bit</strong>, for every element of the state on every day, and runs about <strong>four times faster</strong>: about 0.04 milliseconds for a day of the model against about 0.2, so 64 five-year runs take well under a second on a laptop.</li>
+            <li><strong>Run.</strong> The page runs the model in a pool of Web Workers (background threads; up to 8, one fewer than the device's cores). Runs are sent in small batches, results appear as they arrive, and a new request cancels a superseded one. Each worker loads the WebAssembly model and falls back to the JavaScript model, which gives identical results, if WebAssembly is not available.</li>
+            <li><strong>Precompute.</strong> The national scenarios behind the story, the briefs and the explorer's first view (13 settings × 3 diseases × 3 scenarios × %%RUNS%% runs) are computed in advance with the same engine and the same WebAssembly model.</li>
           </ol>
+
+          <h3 id="validation-check">What is checked against R</h3>
+          <p>Given the same random-number state, the browser model reproduces PREVAIL in R (dust2, C++) <strong>draw for draw</strong>. The reference runs were made in R with the Shiny JICVP's inputs, for four settings (Palestine measles R<sub>0</sub> 15, Afghanistan diphtheria R<sub>0</sub> 4, United Kingdom pertussis R<sub>0</sub> 12 and Sudan measles R<sub>0</sub> 18), over three years with 10 infections introduced, with routine immunisation maintained and stopped, four runs each.</p>
+          <ul>
+            <li><strong>JavaScript model:</strong> every daily count of new infections is identical to R's, for the Skadi build and for the hoisted build, both from R's own prepared parameters and from the site's scenario builder given the same inputs: 140,160 daily counts in all. The number of susceptible people agrees to 1 part in a million, and in deterministic mode results agree to about 1 part in 10<sup>15</sup>.</li>
+            <li><strong>WebAssembly model:</strong> the same cases give the same 70,144 daily counts as R, and the whole state is identical to the JavaScript model's on every day. Skipping the “Reff” block changes nothing else, including the random numbers drawn.</li>
+          </ul>
+          <p>This shows that the model in the browser <em>is</em> PREVAIL: same equations, same arithmetic, same random numbers. It does <strong>not</strong> validate the site's rebuilt inputs, which change the numbers fed to the model, not its code, and which PREVAIL in R has not been run with. Nor is it a comparison with observed outbreaks.</p>
           <p class="mx-note" id="mx-validation-stamp">Validation results are stamped at build time.</p>
           <div class="mx-table-wrap">
             <table class="mx-table mx-stack">
-              <caption>Table 9. Software</caption>
+              <caption>Table 14. Software</caption>
               <thead><tr><th scope="col">Component</th><th scope="col">Version</th><th scope="col">Role</th></tr></thead>
               <tbody>
-                <tr><th scope="row"><a href="https://github.com/jameel-institute/PREVAIL">PREVAIL</a></th><td class="mx-mono">%%PREVAIL_VERSION%% (<a href="https://github.com/jameel-institute/PREVAIL/commit/%%PREVAIL_SHA%%">%%PREVAIL_SHA%%</a>)</td><td>Transmission model (odin2) and data pipeline (R)</td></tr>
+                <tr><th scope="row"><a href="https://github.com/jameel-institute/PREVAIL">PREVAIL</a></th><td class="mx-mono">%%PREVAIL_VERSION%% (<a href="https://github.com/jameel-institute/PREVAIL/commit/%%PREVAIL_SHA%%">%%PREVAIL_SHA%%</a>)</td><td>Transmission model (odin2, unchanged); datasets and parameter tables</td></tr>
                 <tr><th scope="row"><a href="https://github.com/mrc-ide/skadi">Skadi</a></th><td class="mx-mono"><a href="https://github.com/mrc-ide/skadi/commit/%%SKADI_SHA%%">%%SKADI_SHA%%</a></td><td>Build: compiles the model and validates the inputs (pinned commit)</td></tr>
                 <tr><th scope="row"><a href="https://github.com/mrc-ide/odin2">odin2</a> and <a href="https://github.com/mrc-ide/odin.api">odin.api</a></th><td class="mx-mono">%%ODIN2_VERSION%% · %%ODIN_API%%</td><td>odin compiler, JavaScript backend</td></tr>
-                <tr><th scope="row">dust2-js (<a href="https://github.com/mrc-ide/dust2">dust2</a>)</th><td class="mx-mono">%%DUST2_VERSION%%</td><td>Runs the compiled model</td></tr>
-                <tr><th scope="row"><a href="https://github.com/mrc-ide/skadi-chart">skadi-chart</a></th><td class="mx-mono">%%SKADI_CHART_VERSION%%</td><td>Charts</td></tr>
-                <tr><th scope="row">JICVP inputs</th><td class="mx-mono">jicvp %%JICVP_SHA%%</td><td>Reconstructed starting immunity and historical parameter sets from the Shiny JICVP</td></tr>
+                <tr><th scope="row"><a href="https://www.assemblyscript.org/">AssemblyScript</a></th><td class="mx-mono"><span data-pkg="assemblyscript">see package.json</span></td><td>Build tool: compiles the translated model to WebAssembly</td></tr>
+                <tr><th scope="row"><a href="https://github.com/acornjs/acorn">acorn</a></th><td class="mx-mono"><span data-pkg="acorn">see package.json</span></td><td>Build tool: parses the generated JavaScript for the WebAssembly translation</td></tr>
+                <tr><th scope="row">dust2-js (<a href="https://github.com/mrc-ide/dust2">dust2</a>)</th><td class="mx-mono">%%DUST2_VERSION%%</td><td>Support code for the JavaScript model; the reference the WebAssembly model is checked against</td></tr>
+                <tr><th scope="row"><a href="https://github.com/mrc-ide/skadi-chart">skadi-chart</a></th><td class="mx-mono">%%SKADI_CHART_VERSION%%</td><td>Charts in the story, explorer and briefs</td></tr>
+                <tr><th scope="row">The site's reconstruction</th><td class="mx-mono">v%%SITE_VERSION%% · <span data-fact="recon-date">see Table 15</span></td><td>Starting immunity: the worlds every result is drawn from</td></tr>
+                <tr><th scope="row">Shiny JICVP files</th><td class="mx-mono">jicvp %%JICVP_SHA%%</td><td>Source of PREVAIL's historical parameter sets (demography, mixing, natural history), of the reference runs, and of the “Shiny inputs” columns in Tables 1 to 3</td></tr>
               </tbody>
             </table>
           </div>
@@ -358,32 +577,29 @@
 
         <!-- ================================================================== reproduce -->
         <section id="reproduce" aria-labelledby="h-reproduce">
-          <h2 id="h-reproduce">Reproducing a scenario in R</h2>
-          <p>Every explorer scenario can be shown as R code (the “R code” button). The general pattern, for Palestine, measles, R<sub>0</sub> = 15, three years with routine immunisation stopped and 10 infections introduced at the start:</p>
+          <h2 id="h-reproduce">Reproducing the results</h2>
+          <p>Every number on the site comes from the pipeline below, run from the root of the site's repository. It needs R with PREVAIL installed and a checkout of the Shiny JICVP's repository (for PREVAIL's historical parameter sets), Node 22 or later, and either Docker or R with odin2 for the Skadi build.</p>
           <div class="mx-code">
-            <div class="mx-code-head"><span>R</span><button class="btn btn-sm btn-ghost" type="button" data-copy="code-r">Copy</button></div>
-<pre><code id="code-r"># remotes::install_github("jameel-institute/PREVAIL")
-library(PREVAIL)
+            <div class="mx-code-head"><span>Shell</span><button class="btn btn-sm btn-ghost-secondary" type="button" data-copy="code-pipeline">Copy</button></div>
+<pre><code id="code-pipeline"># 1. Export PREVAIL's data and parameter sets (R)
+JICVP_DIR=/path/to/jicvp Rscript data-raw/export_inputs.R       # scenario-independent parameters, display data, parameter tables
+JICVP_DIR=/path/to/jicvp Rscript data-raw/export_history.R      # PREVAIL's historical parameter sets, 1950 onwards
+Rscript data-raw/export_vaccination.R                           # coverage, campaigns, schedules and reported cases
 
-# Historical parameter set and reconstructed starting immunity, as used by JICVP
-# (jameel-institute/jicvp: data/params and data/starting_susceptibility)
-params &lt;- readRDS("data/params/PSE_measles_15_susceptibility.rds")
-start  &lt;- readRDS("data/starting_susceptibility/PSE_measles_15.rds")
+# 2. Build the model
+npm ci
+npm run skadi                    # Skadi build: PREVAIL's odin2 model to JavaScript, then the hoisting step
+npm run wasm                     # the same model as WebAssembly
 
-events &lt;- data.frame(
-  year = 0:2,
-  time = 0:2 * 365,
-  relative_coverage = c(0, 0, 0),   # multiplier of pre-crisis vaccination: 1 = maintained
-  introduced_cases  = c(10, 0, 0),  # introduce in one year only (see "What changed")
-  R0 = 15
-)
-future &lt;- prepare_future_data(params, events, start)
-runs   &lt;- run_model_unpack_results(future, simulation_length = 3 * 365, no_runs = 100)
+# 3. Reconstruct starting immunity, then precompute the national scenarios
+node scripts/reconstruct.mjs     # the worlds for every setting and disease
+node scripts/precompute.mjs      # %%RUNS%% runs of each national scenario
 
-# daily new infections, all ages, in each run
-infections &lt;- subset(runs, state == "new_case" &amp; age == "All")</code></pre>
+# 4. Check and build
+npm run validate                 # JavaScript and WebAssembly models against PREVAIL in R, draw for draw
+npm run build                    # the static site</code></pre>
           </div>
-          <p class="mx-note">Despite its name, <code>*_susceptibility.rds</code> in <code>data/params</code> holds the parameter list. R and the browser draw different random numbers, so runs agree in distribution, not draw for draw. The reactive campaign is a feature of this site and has no equivalent in <code>prepare_future_data()</code>.</p>
+          <p class="mx-note">An earlier version of this page gave R code for reproducing a scenario with <code>PREVAIL::prepare_future_data()</code> and the Shiny JICVP's files. That no longer applies: the site's inputs differ from those files, so R with the shipped inputs gives different results. The reconstruction is defined by <code>scripts/history.mjs</code> (what is rebuilt and why) and <code>scripts/reconstruct.mjs</code> (the worlds), and scenarios by <code>src/engine.js</code>. Any explorer scenario can be shared as a link and downloaded as CSV.</p>
         </section>
 
         <!-- ================================================================== about -->
@@ -424,13 +640,13 @@ infections &lt;- subset(runs, state == "new_case" &amp; age == "All")</code></pr
         <!-- ================================================================== cite -->
         <section id="cite" aria-labelledby="h-cite">
           <h2 id="h-cite">How to cite</h2>
-          <p>If you use JICVP or its results, please cite the site and the model. A suggested citation:</p>
+          <p>If you use JICVP or its results, please cite the site and the model, and give the site's version, because the reconstruction of starting immunity belongs to the site and may change. A suggested citation:</p>
           <blockquote class="mx-cite" id="cite-text">
             <p>Hamlet A, Christen P, Hay J, Rao B, Watson OJ. <em>JICVP: Jameel Institute Crisis Vaccination Planner</em>, version %%SITE_VERSION%%. Jameel Institute, Imperial College London; 2026. <span class="mx-site-url">Available from this site's address</span>.</p>
             <p>Hamlet A. <em>PREVAIL: PRojection of Epidemics and VAccination Impact under Lapses in coverage</em>. R package version %%PREVAIL_VERSION%%. Jameel Institute, Imperial College London. https://github.com/jameel-institute/PREVAIL</p>
           </blockquote>
           <div class="mx-code">
-            <div class="mx-code-head"><span>BibTeX</span><button class="btn btn-sm btn-ghost" type="button" data-copy="code-bib">Copy</button></div>
+            <div class="mx-code-head"><span>BibTeX</span><button class="btn btn-sm btn-ghost-secondary" type="button" data-copy="code-bib">Copy</button></div>
 <pre><code id="code-bib">@misc{jicvp,
   title  = {{JICVP}: Jameel Institute Crisis Vaccination Planner},
   author = {Hamlet, Arran and Christen, Paula and Hay, James and Rao, Bhargavi and Watson, Oliver J.},
@@ -456,10 +672,13 @@ infections &lt;- subset(runs, state == "new_case" &amp; age == "All")</code></pr
           <p>The JICVP and PREVAIL code is provided “as is”, without warranty of any kind, express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose and non-infringement. In no event shall the authors or copyright holders be liable for any claim, damages or other liability, whether in an action of contract, tort or otherwise, arising from, out of or in connection with the software or the use or other dealings in the software.</p>
           <p>Model projections are illustrations of what could happen under stated assumptions. They are not forecasts, and they are not a substitute for local epidemiological and programme expertise.</p>
           <h3>Licences</h3>
-          <p>PREVAIL and JICVP are open-source software released under the MIT licence. odin2, dust2-js, Skadi and skadi-chart are open-source software from the MRC Centre for Global Infectious Disease Analysis at Imperial College London (<a href="https://github.com/mrc-ide">mrc-ide</a> on GitHub).</p>
+          <p>PREVAIL and JICVP are open-source software released under the MIT licence. odin2, dust2-js, Skadi and skadi-chart are open-source software from the MRC Centre for Global Infectious Disease Analysis at Imperial College London (<a href="https://github.com/mrc-ide">mrc-ide</a> on GitHub). The build uses AssemblyScript (Apache licence 2.0) and acorn (MIT licence).</p>
           <p>The <strong>Imperial Sans</strong> typefaces are © Imperial College London, used under Imperial's brand guidelines, and are not covered by the code licence. The Imperial College London, Jameel Institute and Community Jameel names and logos are the property of their owners and may not be reused without permission.</p>
+          <h3>Design and icon attributions</h3>
+          <p>The look of this site is that of the Jameel Institute's <a href="https://daedalus.jameel-institute.org/">DAEDALUS Explore</a>: its stylesheet (<a href="https://github.com/jameel-institute/daedalus-web-app">daedalus-web-app</a>, MIT licence) built on <a href="https://coreui.io/">CoreUI</a> (MIT licence).</p>
+          <p><strong>Interface icons</strong><br>Icons by <a href="https://coreui.io/icons/">CoreUI Icons</a> (free set), licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; the brand icons under CC0 1.0. Unmodified apart from colour and size.</p>
           <h3>Maps, names and boundaries</h3>
-          <p>The world map uses <a href="https://www.naturalearthdata.com/">Natural Earth</a> 1:110m boundaries (public domain) in the Equal Earth projection. The names of countries and territories follow common international usage for UN and WHO data. The boundaries and names shown, and the designations used, do not imply the expression of any opinion on the part of Imperial College London or the Jameel Institute concerning the legal status of any country, territory or area, or of its authorities, or concerning the delimitation of its frontiers or boundaries.</p>
+          <p>The world map and the globe use <a href="https://www.naturalearthdata.com/">Natural Earth</a> 1:110m boundaries (public domain), in the Equal Earth and orthographic projections. The names of countries and territories follow common international usage for UN and WHO data. The boundaries and names shown, and the designations used, do not imply the expression of any opinion on the part of Imperial College London or the Jameel Institute concerning the legal status of any country, territory or area, or of its authorities, or concerning the delimitation of its frontiers or boundaries.</p>
         </section>
 
         <!-- ================================================================== version -->
@@ -467,15 +686,17 @@ infections &lt;- subset(runs, state == "new_case" &amp; age == "All")</code></pr
           <h2 id="h-version">Version</h2>
           <div class="mx-table-wrap">
             <table class="mx-table mx-table-kv">
-              <caption>Table 10. This build</caption>
+              <caption>Table 15. This build</caption>
               <tbody>
                 <tr><th scope="row">Site</th><td class="mx-mono">v%%SITE_VERSION%% · <span id="mx-site-sha">%%SITE_SHA%%</span></td></tr>
                 <tr><th scope="row">Built</th><td>%%BUILD_DATE%%</td></tr>
                 <tr><th scope="row">PREVAIL model</th><td class="mx-mono">%%PREVAIL_VERSION%% · %%PREVAIL_SHA%%</td></tr>
-                <tr><th scope="row">JICVP inputs</th><td class="mx-mono">jicvp %%JICVP_SHA%%</td></tr>
+                <tr><th scope="row">Starting immunity</th><td><span data-fact="recon-summary">The site's reconstruction</span></td></tr>
                 <tr><th scope="row">Precomputed results</th><td><span data-build="precomputed">%%RUNS%% runs per scenario</span></td></tr>
                 <tr><th scope="row">Skadi build</th><td class="mx-mono">%%SKADI_SHA%% · odin2 %%ODIN2_VERSION%% · odin.api %%ODIN_API%%</td></tr>
+                <tr><th scope="row">WebAssembly build</th><td class="mx-mono">AssemblyScript <span data-pkg="assemblyscript">–</span> · acorn <span data-pkg="acorn">–</span></td></tr>
                 <tr><th scope="row">Runtime</th><td class="mx-mono">dust2-js %%DUST2_VERSION%% · skadi-chart %%SKADI_CHART_VERSION%%</td></tr>
+                <tr><th scope="row">Shiny JICVP files</th><td class="mx-mono">jicvp %%JICVP_SHA%%</td></tr>
                 <tr><th scope="row">Validation</th><td><span data-build="validation">Stamped at build time</span></td></tr>
               </tbody>
             </table>
@@ -492,10 +713,12 @@ infections &lt;- subset(runs, state == "new_case" &amp; age == "All")</code></pr
             <li id="ref-shattock-2024">Shattock AJ, Johnson HC, Sim SY, et al. Contribution of vaccination to improved survival and health: modelling 50 years of the Expanded Programme on Immunization. <em>Lancet</em> 2024; 403(10441): 2307–16. <a href="https://doi.org/10.1016/S0140-6736(24)00850-X">doi:10.1016/S0140-6736(24)00850-X</a></li>
             <li id="ref-wpp-2024">United Nations, Department of Economic and Social Affairs, Population Division. <em>World Population Prospects 2024</em>. <a href="https://population.un.org/wpp/">population.un.org/wpp</a></li>
             <li id="ref-who-immunization">World Health Organization. Immunization data: vaccination coverage (including WHO/UNICEF estimates of national immunization coverage), reported cases and vaccination schedules. <a href="https://immunizationdata.who.int/">immunizationdata.who.int</a></li>
+            <li id="ref-ukhsa-2023">UK Health Security Agency. <em>Risk assessment for measles resurgence in the UK</em>. Published 14 July 2023. <a href="https://www.gov.uk/government/publications/measles-risk-assessment-for-resurgence-in-the-uk">gov.uk/government/publications/measles-risk-assessment-for-resurgence-in-the-uk</a></li>
+            <li id="ref-robert-2024">Robert A, Suffel AM, Kucharski AJ. Long-term waning of vaccine-induced immunity to measles in England: a mathematical modelling study. <em>Lancet Public Health</em> 2024; 9(10): e766–75. <a href="https://doi.org/10.1016/S2468-2667(24)00181-6">doi:10.1016/S2468-2667(24)00181-6</a></li>
           </ol>
           <h3>Disease and vaccine parameters</h3>
           <p class="mx-note">As listed in PREVAIL's parameter sources (<code>inst/extdata/data-raw/model_parameters.xlsx</code>).</p>
-          <ol class="mx-refs" start="6">
+          <ol class="mx-refs" start="8">
             <li id="ref-cdc-pink-book-measles">Centers for Disease Control and Prevention. <em>Epidemiology and Prevention of Vaccine-Preventable Diseases</em> (the Pink Book): Measles. <a href="https://www.cdc.gov/vaccines/pubs/pinkbook/meas.html">cdc.gov</a></li>
             <li id="ref-cdc-pink-book-diphtheria">Centers for Disease Control and Prevention. <em>Epidemiology and Prevention of Vaccine-Preventable Diseases</em> (the Pink Book): Diphtheria. <a href="https://www.cdc.gov/vaccines/pubs/pinkbook/dip.html">cdc.gov</a></li>
             <li id="ref-cdc-pink-book-pertussis">Centers for Disease Control and Prevention. <em>Epidemiology and Prevention of Vaccine-Preventable Diseases</em> (the Pink Book): Pertussis. <a href="https://www.cdc.gov/vaccines/pubs/pinkbook/pert.html">cdc.gov</a></li>
@@ -515,6 +738,6 @@ infections &lt;- subset(runs, state == "new_case" &amp; age == "All")</code></pr
   </div>
 </main>
 <!--#footer-->
-<noscript><p class="wrap">This page needs JavaScript for its diagrams and parameter tables; the text above is complete without it.</p></noscript>
+<noscript><p class="container-xxl">This page needs JavaScript for its diagrams, its chart and the tables built from the site's data; the text above is complete without it.</p></noscript>
 </body>
 </html>
