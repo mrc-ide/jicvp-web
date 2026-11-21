@@ -19,7 +19,8 @@ across England; 0.48 to 0.83 outside London, 0.92 to 1.6 in London) with its mid
 
 ## Inputs
 
-1. **Transmission is switched off at the first WHO-reported case.** `param_packager`/`data_load_process_wrapper` give
+1. **Reported cases are taken as all infections (100% reporting): a deliberate assumption, not a bug, but it
+   decides the answer.** Transmission is switched off at the first WHO-reported case. `param_packager`/`data_load_process_wrapper` give
    `R0 = c(R0, 0)` with `tt_R0 = c(0, <day of first reported case>)` (1980 for most settings), and from then on the
    only infections are the *reported* cases, seeded once a year. Cohorts born since have no infection-derived
    immunity beyond those cases (e.g. Sudan: 2,000 a year seeded against a few hundred thousand a year needed to hold

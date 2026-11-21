@@ -81,7 +81,7 @@ footer { margin-top:4rem; padding-top:1rem; border-top:1px solid var(--line); co
   <li><a href="#summary">The short version</a></li>
   <li><a href="#background">Background: how starting immunity is made</a></li>
   <li><a href="#before-after">Before and after, for all 13 settings</a></li>
-  <li><a href="#inputs">Errors in building the inputs (items 1 to 8)</a></li>
+  <li><a href="#inputs">How the inputs were built (items 1 to 8)</a></li>
   <li><a href="#model">Problems in the model itself (items 9 to 13)</a></li>
   <li><a href="#other">Other code problems (items 14 and 15)</a></li>
   <li><a href="#shiny">Problems in the Shiny app</a></li>
@@ -100,14 +100,15 @@ sub-national. It was because <strong>the starting immunity was badly wrong</stro
 susceptible: 34% in the United Kingdom, where the true figure is a few per cent. That gave a measles reproduction
 number of 8.0 for the UK, against about 0.5 to 0.9 in UKHSA's 2023 estimates.</p>
 
-<p>Starting immunity comes from running PREVAIL over 1950 to 2025 with historical vaccination and case data. That
-historical run had <strong>three serious errors</strong>, each of which on its own would have made the results
-wrong:</p>
+<p>Starting immunity comes from running PREVAIL over 1950 to 2025 with historical vaccination and case data. Three
+things in that historical run drove the result. The first is <strong>a deliberate assumption, not an error</strong>;
+the other two are errors:</p>
 
 <ol>
-  <li><strong>Transmission was switched off from about 1980.</strong> After the first WHO-reported case, the only
-  infections were the reported cases themselves. Since reported cases are a tiny share of real infections, nobody
-  born after 1980 built up immunity from infection. This is why adults aged 25 to 45 were about 50% susceptible
+  <li><strong>Reported cases were taken as all the infections there were (100% reporting).</strong> From the first
+  WHO-reported case, about 1980, transmission in the model was switched off and only the reported cases were put
+  in. That takes the WHO case and coverage data at face value. If in reality reported cases are a small share of
+  infections, nobody born after 1980 builds up immunity from infection in the model. This is why adults aged 25 to 45 were about 50% susceptible
   in Sudan, Afghanistan and the DRC.</li>
   <li><strong>Vaccine doses were given at the wrong ages.</strong> A coding slip gave every dose in a country's
   schedule the same number, read in different units. In the UK, the first MMR dose was given at age 14 and ended up
@@ -236,20 +237,25 @@ endemic infection should. Rebuilt diphtheria ranges from 0.73 (Chad) to 1.9 (Afg
 1 in places where diphtheria is not seen, because the model has no booster doses (item 13). Both diseases are
 labelled experimental on the site.</p>
 
-<h2 id="inputs">4. Errors in building the inputs</h2>
+<h2 id="inputs">4. How the inputs were built: one assumption and seven problems</h2>
 <p>These are all in PREVAIL's data pipeline, the R functions that turn data into model parameters, not in the
-model equations. The first three are the ones that mattered most.</p>
+model equations. The first three are the ones that mattered most. Item 1 is a deliberate assumption; items 2 and 3
+are errors.</p>
 
 <div class="issue sev-high" id="i1">
-<h3>1. Transmission switched off at the first reported case</h3>
-<div class="tags"><span class="tag high">Severity: high</span><span class="tag">Confirmed by running the code</span><span class="tag">Fixed on site</span></div>
+<h3>1. Reported cases taken as all infections (100% reporting)</h3>
+<div class="tags"><span class="tag med">A deliberate assumption, not a bug</span><span class="tag high">Effect on results: large</span><span class="tag">Different assumption on site</span></div>
 <dl>
 <dt>What PREVAIL does</dt>
 <dd>R0 is given as two values with two switch times: R0 from day 0, then 0 from the day of the first WHO-reported
 case. For most settings that is 1980, when WHO case reporting starts. After that the only infections in the model
 are the reported cases, put in ("seeded") once a year.</dd>
-<dt>Why it is wrong</dt>
-<dd>Reported cases are a small fraction of real infections. For measles in Sudan, roughly 2,000 cases a year are
+<dt>Why it was done</dt>
+<dd>It is the assumption that WHO-reported cases and reported vaccination are both true: every infection is a
+reported case. It needs no extra parameters and takes the data at face value.</dd>
+<dt>Why it matters</dt>
+<dd>The assumption decides the answer, and for measles it is hard to hold. Reported cases look like a small
+fraction of real infections. For measles in Sudan, roughly 2,000 cases a year are
 reported, while the number of infections needed to keep immunity where it is runs to a few hundred thousand a
 year. The rebuilt history gives about 440,000. Switching transmission off means everyone born after 1980 can only
 become immune by vaccination, which item 2 meant was always incomplete.</dd>
@@ -265,9 +271,10 @@ that, and a year with no report keeps the previous year's status. Pertussis is a
 everywhere whether reported or not. Reported cases are still seeded, as PREVAIL does, so importations happen even
 when transmission is off. The 2-per-million threshold is a judgement call (section 8).</dd>
 <dt>What to change in PREVAIL</dt>
-<dd>Do not switch transmission off at the first reported case. Either use a circulation rule like the one above,
-or (better) fit the history to reported case counts with an estimated reporting fraction per country and period.
-That second route is the research question about under-reporting.</dd>
+<dd>Make the reporting assumption an explicit, named option rather than something built in: 100% reporting (as
+now), or transmission in the years the disease was circulating (as on the site). Both are assumptions. The
+principled replacement is a reporting level per country and period estimated from data, which is what the planned
+review of seroprevalence surveys is for.</dd>
 </dl>
 </div>
 
@@ -629,7 +636,7 @@ directly about the other 12 settings.</div>
   <li><strong>Protection in range.</strong> Is every protection value between 0 and 1, and is short-term protection
   at least long-term? This would have caught item 5.</li>
   <li><strong>R near 1 where endemic.</strong> In settings where a disease is known to be endemic, is R today
-  close to 1? This would have caught item 1, and item 9 at the same time.</li>
+  close to 1? This would have shown how much item 1's assumption matters, and caught item 9.</li>
   <li><strong>Age profile against serology.</strong> Does the age profile of susceptibility look like any
   serosurvey? For example, the UK's 100% susceptible children.</li>
 </ul>
@@ -641,8 +648,8 @@ of susceptibility and the implied share of infections reported for every setting
 <ol>
   <li><strong>Dose ages</strong> (item 2): a one-line fix with a test. The most clear-cut error.</li>
   <li><strong>Coverage-to-rate formula</strong> (item 3), with the coverage read-back test.</li>
-  <li><strong>Transmission after 1980</strong> (item 1): replace the switch-off. A circulation rule is quick; fitting
-  to case data is the principled version and overlaps with the under-reporting research.</li>
+  <li><strong>Reporting assumption</strong> (item 1): make it a named option (100% reporting, or circulating years),
+  ready to take estimated reporting levels from the seroprevalence review later.</li>
   <li><strong>DTP2 and stratum assignment</strong> (items 4 and 5), with range assertions.</li>
   <li><strong>Measles waning</strong> (item 6) and the vaccine parameter sources.</li>
   <li><strong>Demography to the end of the run</strong> (item 7).</li>
@@ -658,7 +665,7 @@ reconstruction. The site could then go back to using PREVAIL's outputs directly 
 <table>
 <thead><tr><th>Item</th><th>PREVAIL 0.1.0 (<code>89434e3</code>)</th><th>New site (<code>mrc-ide/jicvp-web</code>)</th></tr></thead>
 <tbody>
-<tr><td>1 Transmission off</td><td><code>R/data_load_process_wrapper.R</code> (<code>R0 = c(R0, 0)</code>, <code>tt_R0</code>); same in <code>R/custom_data_process_wrapper.R</code></td><td><code>scripts/history.mjs</code>: <code>TRANSMISSION</code>, <code>transmissionYears()</code></td></tr>
+<tr><td>1 Reporting assumption</td><td><code>R/data_load_process_wrapper.R</code> (<code>R0 = c(R0, 0)</code>, <code>tt_R0</code>); same in <code>R/custom_data_process_wrapper.R</code></td><td><code>scripts/history.mjs</code>: <code>TRANSMISSION</code>, <code>transmissionYears()</code></td></tr>
 <tr><td>2 Dose ages</td><td><code>R/internal_helpers.R</code>: <code>filter_vaccine_schedule()</code></td><td><code>scripts/history.mjs</code>: <code>routineHazards()</code></td></tr>
 <tr><td>3 Coverage to rate</td><td><code>R/aggregate_inputs.R</code> (<code>1 - (1 - pmin(value, 0.999)) ^ (1/365)</code>, then age aggregation)</td><td><code>scripts/history.mjs</code>: <code>routineHazards()</code></td></tr>
 <tr><td>4 DTP2</td><td><code>R/internal_helpers.R</code>: <code>build_routine_vaccination_param()</code> (<code>targets &lt;- (2 * dose_order - 2):(2 * dose_order - 1)</code>)</td><td><code>scripts/history.mjs</code>: <code>doseCoverage()</code></td></tr>
