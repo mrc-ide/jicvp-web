@@ -1,16 +1,18 @@
 // The JICVP model engine: builds PREVAIL's parameters for a scenario and runs the Skadi-built model (PREVAIL's odin2
 // model compiled to JavaScript, and from that mechanically to WebAssembly). Pure functions, no DOM: used by the Web
-// Workers in the page, by scripts/precompute.mjs and scripts/reconstruct.mjs, and by the tests in node.
+// Workers in the page, by scripts/precompute.mjs, and by the tests in node.
 //
 // Inputs per country x disease:
 //   base    the Skadi form asset (stores/prevail/formAssets/<iso>__<disease>.json): every parameter that does not
 //           depend on the scenario
-//   inputs  site/inputs/<ISO>_<disease>.json (scripts/reconstruct.mjs): the latest routine coverage, and an ensemble
-//           of "worlds", each a plausible present: { R0, accuracy, S0, Rpop0, I0, population, reff, susc, w }
+//   inputs  site/inputs/<ISO>_<disease>.json, written by PREVAIL::write_jicvp_inputs() from a calibration to
+//           serosurveys: the latest routine coverage, and an ensemble of "worlds", each one posterior draw run to the
+//           start of 2026: { R0, S0, Rpop0, I0, population, reff, susc, w, params }. `params` holds the parameters
+//           fitted for that draw (vaccine protection and waning, maternal protection), which override the form asset
 //
-// Every run draws one world, so results carry the uncertainty in R0, in how well coverage data reflect who is
-// vaccinated, and in where the setting is in its epidemic cycle, as well as chance. Run r of every scenario uses the
-// same world and the same random stream, so scenarios are compared like with like.
+// Every run draws one world by weight, so results carry the uncertainty in R0, in how many children vaccination
+// protected and in how much infection went unrecorded, as well as chance. Run r of every scenario uses the same world
+// and the same random stream, so scenarios are compared like with like.
 //
 // A scenario:
 //   { days,
@@ -20,18 +22,19 @@
 //                                 to the population, as PREVAIL does)
 //     campaign: null | { day, duration, coverage, ages: [age group indices] }
 //                                 a reactive campaign: one more dose to a share `coverage` of the targeted ages
-//     R0: null | number           fix R0 (otherwise sampled across worlds)
-//     accuracy: null | number     fix how reported coverage relates to true coverage (otherwise sampled)
+//     immunity: null | "more" | "less"
+//                                 draw only from the weighted third of worlds with the lowest ("more" immune) or
+//                                 highest ("less" immune) effective reproduction number today (default: all worlds)
 //     population: null | number   model a population of this size with the national age and immunity profile
 //     gap: 0..1                   local immunity gap: this share of vaccinated children under 15 who are protected
 //                                 only by vaccination are instead unvaccinated and susceptible
-//     ongoing: true | false       start with the infections the reconstruction has circulating today (default true) }
+//     ongoing: true | false       start with the infections circulating in the world today (default true) }
 //
 // A model is { generator, wasm }: the evaluated JavaScript generator (rng.js loadGenerator) and, when available, the
 // compiled WebAssembly module (fastsim.js). Both give identical results; WebAssembly is about four times faster.
 import { MontyRandom, DeterministicRandom, Xoshiro256Plus, loadGenerator, prepareParams } from "./rng.js";
 import { Sim } from "./sim.js";
-import { YEAR } from "./summary.js";
+import { YEAR, worldSubset } from "./summary.js";
 import { reproduction } from "./reff.js";
 
 export { loadGenerator, MontyRandom, DeterministicRandom, Xoshiro256Plus };
@@ -51,17 +54,11 @@ function sampleAges(n, w, uniform) {
   return c;
 }
 
-/** The worlds a scenario can draw from, and the world of each run. Run r always maps to the same world whatever the
- *  number of runs (a golden-ratio sequence along the cumulative weights), so more runs refine fewer. */
-export function candidateWorlds(inputs, sc = {}) {
-  let idx = inputs.worlds.map((_, i) => i);
-  if (sc.R0 != null) idx = idx.filter((i) => inputs.worlds[i].R0 === sc.R0);
-  if (sc.accuracy != null) idx = idx.filter((i) => inputs.worlds[i].accuracy === sc.accuracy);
-  if (!idx.length) throw new Error(`no reconstructed world for R0 = ${sc.R0}, accuracy = ${sc.accuracy}`);
-  return idx;
-}
+/** The world of each run, among the worlds the scenario allows (all of them, or the more- or less-immune third; see
+ *  worldSubset in summary.js). Run r always maps to the same world whatever the number of runs (a golden-ratio
+ *  sequence along the cumulative weights), so more runs refine fewer. */
 export function worldOfRun(inputs, sc, r) {
-  const idx = candidateWorlds(inputs, sc);
+  const idx = worldSubset(inputs.worlds, sc);
   const tot = idx.reduce((a, i) => a + inputs.worlds[i].w, 0);
   const u = (0.5 + r * 0.6180339887498949) % 1;
   let acc = 0;
@@ -69,7 +66,12 @@ export function worldOfRun(inputs, sc, r) {
   return idx[idx.length - 1];
 }
 
-/** Starting state for one run: the world's reconstructed state, optionally rescaled to a population and with a
+/** The model parameters of one world: the form asset with the world's own fitted values (its `params`) laid over it */
+export function worldBase(base, world) {
+  return world.params ? { ...base, ...world.params } : base;
+}
+
+/** Starting state for one run: the world's state, optionally rescaled to a population and with a
  *  local immunity gap. Returns integer arrays [age + nAge * stratum]. */
 export function startState(inputs, world, sc, uniform = () => 0.5) {
   const { n_age: nAge, n_vacc: nVacc } = inputs.dims;
@@ -114,7 +116,9 @@ export function routine(base, inputs, world, rel) {
 // Model parameters for one run of a scenario. `uniform` places the introduced infections (pass the run's own stream
 // so every scenario of a run gets the same ages). Mirrors PREVAIL::prepare_future_data(), without its multi-year
 // seeding bug.
-export function buildParams(base, inputs, world, sc, uniform = Math.random) {
+export function buildParams(form, inputs, world, sc, uniform = Math.random) {
+  // the world's fitted parameters (vaccine protection and waning, maternal protection) override the form asset's
+  const base = worldBase(form, world);
   const { n_age, n_vacc, n_risk } = inputs.dims;
   const n3 = n_age * n_vacc * n_risk;
   const years = Math.max(1, Math.ceil(sc.days / YEAR));
@@ -277,7 +281,6 @@ export function runScenario(model, base, inputs, sc, { seed = 1, from = 0, to = 
       res = runParticle(m, buildParams(base, inputs, world, sc, () => rng.random()), sc.days, rng);
     }
     res.world = wi;
-    res.accuracy = world.accuracy;
     out.push(res);
     onRun?.(r);
   }

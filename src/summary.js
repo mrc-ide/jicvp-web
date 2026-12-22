@@ -90,20 +90,44 @@ export function worldQuantiles(worlds, f) {
   return { lo: at(0.025), q1: at(0.25), med: at(0.5), q3: at(0.75), hi: at(0.975), mean: s.reduce((a, b) => a + b[0] * b[1], 0) / tot };
 }
 
+/** "Starting immunity" options: the worlds a run may draw from. Each is a band of the weighted distribution of the
+ *  effective reproduction number today (`reff`) across a setting's worlds: the same fitted runs, split by how much
+ *  immunity they imply. Further option groups can be added here and read in worldSubset. */
+export const IMMUNITY = { more: [0, 1 / 3], less: [2 / 3, 1] };
+
+/** indices of the worlds a scenario (or filter) `{ immunity }` allows, in their original order. A world belongs to a
+ *  band if the middle of its share of the weight, with worlds ordered by `reff`, falls inside the band. */
+export function worldSubset(worlds, { immunity = null } = {}) {
+  const all = worlds.map((_, i) => i);
+  const band = IMMUNITY[immunity];
+  if (!band) return all;
+  const order = [...all].sort((a, b) => worlds[a].reff - worlds[b].reff);
+  const tot = worlds.reduce((a, w) => a + w.w, 0);
+  const keep = new Set();
+  let acc = 0;
+  for (const i of order) {
+    const mid = (acc + worlds[i].w / 2) / tot;
+    acc += worlds[i].w;
+    if (mid >= band[0] && mid < band[1]) keep.add(i);
+  }
+  return all.filter((i) => keep.has(i));
+}
+
 /**
- * Immunity today across the worlds of an inputs file (optionally those with one R0 or accuracy): the weighted mean
- * age profile (shares of each age group who are unvaccinated and susceptible, vaccinated but still susceptible,
- * protected by vaccination only, or immune after infection), and the spread of the effective reproduction number and
- * effective susceptibility.
+ * Immunity today across the worlds of an inputs file (optionally the more- or less-immune third, see worldSubset):
+ * the weighted mean age profile (shares of each age group who are unvaccinated and susceptible, vaccinated but still
+ * susceptible, protected by vaccination only, or immune after infection), and the spread of the effective
+ * reproduction number and effective susceptibility. Vaccine protection is each world's own (its fitted `params`
+ * over the form asset `base`).
  */
 export function immunityProfile(base, inputs, filter = {}) {
   const { n_age: nAge, n_vacc: nVacc } = inputs.dims;
-  const prot = base.age_vaccination_beta_modifier;
-  const worlds = inputs.worlds.filter((w) => (filter.R0 == null || w.R0 === filter.R0) && (filter.accuracy == null || w.accuracy === filter.accuracy));
+  const worlds = worldSubset(inputs.worlds, filter).map((i) => inputs.worlds[i]);
   const tot = worlds.reduce((a, w) => a + w.w, 0);
   const rows = Array.from({ length: nAge }, (_, age) => ({ age, unvaccinated: 0, breakthrough: 0, vaccine: 0, infection: 0, infected: 0, eff_susc: 0, population: 0 }));
   for (const w of worlds) {
     const f = w.w / tot;
+    const prot = w.params?.age_vaccination_beta_modifier ?? base.age_vaccination_beta_modifier;
     for (let i = 0; i < nAge; i++) {
       let n = 0, a = 0, b = 0, c = 0, d = 0, e = 0;
       for (let v = 0; v < nVacc; v++) {
