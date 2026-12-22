@@ -18,15 +18,10 @@ import { isWorker, serve, runPool } from "./lib/pool.mjs";
 import * as eng from "../src/engine.js";
 import { FastSim } from "../src/fastsim.js";
 import { ageLower } from "../src/ages.js";
+import { YEARS, DAYS, SEED, SCENARIOS, INTRO, scenario } from "./lib/precompute_defs.mjs";
 
 const root = join(dirname(new URL(import.meta.url).pathname), "..");
 const read = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
-export const YEARS = 5;
-const DAYS = 365 * YEARS;
-const SEED = 20261120;
-export const SCENARIOS = { keep: 1, half: 0.5, stop: 0 };
-const INTRO = Array.from({ length: YEARS }, (_, y) => ({ day: 365 * y, n: 10 }));
-const scenario = (coverage) => ({ days: DAYS, coverage: [coverage], seeds: INTRO });
 
 if (isWorker) {
   const model = { wasm: await FastSim.compile(readFileSync(join(root, "build/model.wasm"))) };

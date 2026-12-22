@@ -8,7 +8,7 @@
     "skadi": "bash scripts/skadi_build.sh",
     "wasm": "node scripts/wasm_build.mjs build/model.opt.json build/model.wasm",
     "worlds": "node scripts/worlds_summary.mjs",
-    "precompute": "node scripts/precompute.mjs",
+    "precompute": "node scripts/precompute.mjs && node scripts/precompute_r0_sweep.mjs",
     "build": "node scripts/build.mjs",
     "validate": "node tests/check_worlds.mjs && node tests/validate.mjs && node tests/validate_wasm.mjs",
     "serve": "python3 -m http.server --bind 127.0.0.1 --directory dist 8000",
