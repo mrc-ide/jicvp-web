@@ -91,7 +91,8 @@ JICVP_DIR=/path/to/jicvp Rscript data-raw/export_inputs.R     # needs PREVAIL in
 JICVP_DIR=/path/to/jicvp Rscript data-raw/export_history.R
 Rscript data-raw/export_vaccination.R
 # copy the fitted worlds into site/inputs/ and stores/prevail/formAssets/, then
-npm run worlds           # site/worlds.json, the summary the pages read
+npm run worlds -- path/to/predicted_immunity.csv   # site/worlds.json, the summary the pages read
+                         # (or set PREDICTED_IMMUNITY; with neither, the serosurvey flags already in the file are kept)
 node tests/check_worlds.mjs   # the tool's R today vs PREVAIL's, world by world
 npm run precompute       # 200 runs x 3 scenarios x 39 settings, ~4 min -> site/precomputed
 ```
