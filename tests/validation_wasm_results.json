@@ -5,5 +5,5 @@
   "daily_counts": 70144,
   "date": "2026-12-22",
   "summary": "16/16 cases: the WebAssembly model gives the same 70,144 daily infection counts as PREVAIL in R (dust2) and the same state as the JavaScript model on every day",
-  "speedup_over_javascript": 4.7
+  "speedup_over_javascript": 4.6
 }
