@@ -39,6 +39,17 @@ immunity people have that day, maternal protection included. For UK measles it i
 risk assessment gives 0.48 to 0.83 for England outside London and 0.92 to 1.63 for London, across its assumptions
 about how many children recorded as unvaccinated were in fact vaccinated.
 
+The explorer's R0 control sets how readily the disease spreads from now on. It starts at the setting's own estimate (the
+weighted median R0 of its fitted runs) and ranges over the range we considered plausible before fitting: 6 to 28
+for measles, 0.9 to 7.5 for diphtheria and 2 to 35 for pertussis (`R0_RANGE` in `src/summary.js`). Each is the central 95% of the
+prior on R0 applied in the fit (8 to 21, 1.1 to 6.3 and 3.4 to 24), rounded outward and widened so that the middle 95% of every
+setting's fitted runs lies inside. A chosen value
+multiplies every fitted run's own R0 by chosen over estimate (`r0Factor` in a scenario), in both engines. Immunity today stays
+exactly as fitted, and R today moves in proportion to R0; the factor is 1 at the estimate, where the precomputed results are
+used. It is separate from the R0 each fitted run carries, which was estimated together with its immunity today.
+`site/precomputed/r0_sweep.json` holds the chance of a large outbreak within five years and the median month it arrives, with
+routine immunisation maintained and stopped, across the slider range, for the story.
+
 Two diagnostics the fit does not produce, modelled infections against reported cases by year and the implied share
 of infections reported, come from the site's earlier year-by-year reconstruction, kept as `site/reconstruction.json`
 together with the earlier planner's starting immunity for comparison. `scripts/worlds_summary.mjs` carries them into
@@ -59,7 +70,7 @@ together with the earlier planner's starting immunity for comparison. `scripts/w
 * `scripts/worlds_summary.mjs`: the fitted runs -> `site/worlds.json`, the small summary every page reads (spreads of
   R today, R0 and susceptibility, the most and least immune thirds, whether the setting has its own serosurvey, and
   the reconstruction's diagnostics).
-* `scripts/precompute.mjs`: national results -> `site/precomputed/`.
+* `scripts/precompute.mjs`: national results -> `site/precomputed/`; `scripts/precompute_r0_sweep.mjs`: the R0 sweep -> `site/precomputed/r0_sweep.json`.
 * `src/ages.js`: age groups read from each inputs file's `age_breaks`; `src/engine.js`: scenario parameters (a port
   of `PREVAIL::prepare_future_data()` without its multi-year seeding bug, plus campaigns, custom populations and
   fitted runs) and the run loop; `src/rng.js`: monty's xoshiro256+ and binomial (draw for draw with R); `src/sim.js`:
@@ -103,7 +114,7 @@ npm run worlds -- path/to/predicted_immunity.csv    # site/worlds.json
 npm run skadi && npm run wasm
 node data-raw/reference_params.mjs && Rscript data-raw/reference_runs.R   # validation references
 npm run validate
-npm run precompute       # 200 runs x 3 scenarios x 13 settings x 3 diseases, ~5 min -> site/precomputed
+npm run precompute       # 200 runs x 3 scenarios x 13 settings x 3 diseases (~5 min), then the R0 sweep (~15 min) -> site/precomputed
 ```
 
 The GitHub Action (`.github/workflows/pages.yml`) runs the Skadi build, the WebAssembly build, both validations, the
@@ -112,7 +123,7 @@ site build and the headless check, then deploys `dist/` to Pages. Docs-only comm
 ## Validation
 
 `tests/validate.mjs` and `tests/validate_wasm.mjs` check that the model in the browser is PREVAIL: for four fitted
-runs (UK measles, Palestine measles, Afghanistan diphtheria, Sudan pertussis) and two scenarios, every daily
+runs (UK measles, Palestine measles, Afghanistan diphtheria, Sudan pertussis) and two scenarios, and four more with the run's R0 scaled by a factor below or above 1 (the R0 control), every daily
 infection count is identical to PREVAIL 0.6.7 in R for particles started from R's generator state, for the
 Skadi-built JavaScript, the faster hoisted JavaScript and the WebAssembly build. The parameters are the site's own:
 the validation also checks, field by field, that what R ran is exactly what the site builds for that run. That says
