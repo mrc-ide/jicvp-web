@@ -35,7 +35,7 @@
 import { MontyRandom, DeterministicRandom, Xoshiro256Plus, loadGenerator, prepareParams } from "./rng.js";
 import { Sim } from "./sim.js";
 import { YEAR, worldSubset } from "./summary.js";
-import { reproduction } from "./reff.js";
+import { reproduction, maternalProtection } from "./reff.js";
 
 export { loadGenerator, MontyRandom, DeterministicRandom, Xoshiro256Plus };
 export * from "./summary.js";
@@ -66,9 +66,17 @@ export function worldOfRun(inputs, sc, r) {
   return idx[idx.length - 1];
 }
 
-/** The model parameters of one world: the form asset with the world's own fitted values (its `params`) laid over it */
+/** The model parameters of one world: the form asset with the world's own fitted values (its `params`) laid over it.
+ *  The files give vaccine waning (short_term_waning, long_term_waning) by stratum, the same at every age; the model
+ *  takes it by age group and stratum, so each stratum's value is repeated over the age groups, as PREVAIL's
+ *  waning_by_age() does (flat, age group varying fastest). */
 export function worldBase(base, world) {
-  return world.params ? { ...base, ...world.params } : base;
+  const p = world.params ? { ...base, ...world.params } : { ...base };
+  for (const k of ["short_term_waning", "long_term_waning"]) {
+    const x = p[k];
+    if (Array.isArray(x) && x.length === p.n_vacc && p.n_age > 1) p[k] = Array.from({ length: p.n_age * p.n_vacc }, (_, e) => x[Math.floor(e / p.n_age)]);
+  }
+  return p;
 }
 
 /** Starting state for one run: the world's state, optionally rescaled to a population and with a
@@ -192,7 +200,7 @@ export function makeStepper(model, params, rng) {
  *   inc[w]     new infections in week w (all ages);  incU5[w] among under-fives
  *   byAge[a]   infections over the whole run by age group;  byYear[y] infections in year y
  *   reff[k], susc[k], vacc[k]   at day 0 and at the end of every 4th week: effective reproduction number
- *              (src/reff.js), effective susceptibility (susceptibles weighted by 1 - vaccine protection, as a share
+ *              (src/reff.js, with the maternal protection the model applies to the state), effective susceptibility (susceptibles weighted by 1 - vaccine protection, as a share
  *              of the population) and the share of people in a vaccinated stratum
  *   first      n100: first day cumulative infections since the start reach 100; p1k, p100: first day on which
  *              the infections of the last 12 months (or since the start, in year 1) pass 0.1% and 1% of the starting
@@ -203,12 +211,14 @@ export function runParticle(model, params, days, rng) {
   const sim = makeStepper(model, params, rng);
   const L = sim.idx;
   const nAge = params.n_age, nVacc = params.n_vacc, n3 = nAge * nVacc * params.n_risk;
-  const prot = params.age_vaccination_beta_modifier, contact = params.contact_matrix, R0 = params.R0[0];
+  const prot = params.age_vaccination_beta_modifier, contact = params.contact_matrix, R0 = params.R0[0] * (params.R0_modifier ?? 1);
   const W = Math.ceil(days / 7), K = Math.floor(W / 4) + 1;
   const inc = new Float64Array(W), incU5 = new Float64Array(W), byAge = new Float64Array(nAge), byYear = new Float64Array(Math.ceil(days / YEAR));
   const reff = new Float64Array(K), susc = new Float64Array(K), vacc = new Float64Array(K);
   const first = { n100: null, p1k: null, p100: null };
-  const N = new Float64Array(nAge), S = new Float64Array(n3);
+  const N = new Float64Array(nAge);
+  // the compartments by age, stratum and risk group at a snapshot, for the reproduction number with maternal protection
+  const comp = { S: new Float64Array(n3), E: new Float64Array(n3), I: new Float64Array(n3), R: new Float64Array(n3), Is: new Float64Array(n3), Rc: new Float64Array(n3) };
   const ring = new Float64Array(YEAR); // daily infections of the last 12 months
   let cum = 0, last12 = 0;
 
@@ -216,16 +226,20 @@ export function runParticle(model, params, days, rng) {
     const st = sim.state;
     N.fill(0);
     let pop = 0, sEff = 0, vac = 0;
-    for (const c of [L.S, L.E, L.I, L.R, L.Is, L.Rc]) {
+    for (const [name, arr] of Object.entries(comp)) {
+      const c = L[name];
       for (let e = 0; e < n3; e++) {
         const v = st[c.start + e];
+        arr[e] = v;
         N[e % nAge] += v;
         pop += v;
         if (e >= nAge) vac += v;
-        if (c === L.S) { S[e] = v; sEff += v * (1 - prot[e]); }
+        if (name === "S") sEff += v * (1 - prot[e]);
       }
     }
-    reff[k] = reproduction({ S, N, prot, contact, nAge, nVacc, R0 });
+    // the protection infants get from their mothers' antibodies, as the model applies it to this state
+    const maternal = maternalProtection(comp, params, nAge, nVacc);
+    reff[k] = reproduction({ S: comp.S, N, prot, contact, nAge, nVacc, R0, maternal });
     susc[k] = pop > 0 ? sEff / pop : 0;
     vacc[k] = pop > 0 ? vac / pop : 0;
     return pop;

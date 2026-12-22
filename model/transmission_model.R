@@ -44,13 +44,13 @@ initial(Rc[, , ]) <- 0                     # Recovered with complications: start
 # ------------------------------------------------------------------------------
 # Update the state of each compartment at every timestep, accounting for infection, aging, vaccination, waning, migration, and death.
 # S: Susceptible
-update(S[, , ]) <- max(S[i, j, k] + waning_R[i, j, k] + waning_Rc[i, j, k] + aging_into_S[i, j, k] - aging_out_of_S[i, j, k] - lambda_S[i, j, k] - S_death[i, j, k] + migration_S[i, j, k] * pos_neg_migration + vaccinating_into_S[i, j, k] - vaccinating_out_of_S[i, j, k] + waning_to_S_long[i, j, k] + waning_to_S_unvaccinated[i, j, k] - waning_from_S_short[i, j, k] - waning_from_S_long[i, j, k] - seeded_actual[i, j, k] + waning_to_S_short[i, j, k], 0)
+update(S[, , ]) <- max(S[i, j, k] + waning_R[i, j, k] + waning_Rc[i, j, k] + aging_into_S[i, j, k] - aging_out_of_S[i, j, k] - lambda_S[i, j, k] - S_death[i, j, k] + migration_S[i, j, k] * pos_neg_migration + vaccinating_into_S[i, j, k] - vaccinating_out_of_S[i, j, k] + waning_to_S_long[i, j, k] + waning_to_S_unvaccinated[i, j, k] - waning_from_S_short[i, j, k] - waning_from_S_long[i, j, k] - seeded_actual[i, j, k], 0)
 
 # E: Exposed
-update(E[, , ]) <- max(E[i, j, k] + lambda_S[i, j, k] - incubated[i, j, k] + aging_into_E[i, j, k] - aging_out_of_E[i, j, k] - E_death[i, j, k] + migration_E[i, j, k] * pos_neg_migration + vaccinating_into_E[i, j, k] - vaccinating_out_of_E[i, j, k] + waning_to_E_long[i, j, k] + waning_to_E_unvaccinated[i, j, k] - waning_from_E_short[i, j, k] - waning_from_E_long[i, j, k], 0)
+update(E[, , ]) <- max(E[i, j, k] + lambda_S[i, j, k] + seeded_actual[i, j, k] - incubated[i, j, k] + aging_into_E[i, j, k] - aging_out_of_E[i, j, k] - E_death[i, j, k] + migration_E[i, j, k] * pos_neg_migration + vaccinating_into_E[i, j, k] - vaccinating_out_of_E[i, j, k] + waning_to_E_long[i, j, k] + waning_to_E_unvaccinated[i, j, k] - waning_from_E_short[i, j, k] - waning_from_E_long[i, j, k], 0)
 
 # I: Infectious (non-severe)
-update(I[, , ]) <- max(I[i, j, k] + into_I[i, j, k] + aging_into_I[i, j, k] - aging_out_of_I[i, j, k] - recovered_I_to_R[i, j, k] - I_death[i, j, k] + seeded_actual[i, j, k] + migration_I[i, j, k] * pos_neg_migration + vaccinating_into_I[i, j, k] - vaccinating_out_of_I[i, j, k] + waning_to_I_long[i, j, k] + waning_to_I_unvaccinated[i, j, k] - waning_from_I_short[i, j, k] - waning_from_I_long[i, j, k], 0)
+update(I[, , ]) <- max(I[i, j, k] + into_I[i, j, k] + aging_into_I[i, j, k] - aging_out_of_I[i, j, k] - recovered_I_to_R[i, j, k] - I_death[i, j, k] + migration_I[i, j, k] * pos_neg_migration + vaccinating_into_I[i, j, k] - vaccinating_out_of_I[i, j, k] + waning_to_I_long[i, j, k] + waning_to_I_unvaccinated[i, j, k] - waning_from_I_short[i, j, k] - waning_from_I_long[i, j, k], 0)
 
 # R: Recovered (non-severe)
 update(R[, , ]) <- max(R[i, j, k] + recovered_I_to_R[i, j, k] + recovered_Is_to_R[i, j, k] - waning_R[i, j, k] + aging_into_R[i, j, k] - aging_out_of_R[i, j, k] - R_death[i, j, k] + migration_R[i, j, k] * pos_neg_migration + vaccinating_into_R[i, j, k] - vaccinating_out_of_R[i, j, k] + waning_to_R_long[i, j, k] + waning_to_R_unvaccinated[i, j, k] - waning_from_R_short[i, j, k] - waning_from_R_long[i, j, k], 0)
@@ -147,49 +147,44 @@ recovered_Is_to_Rc[, , ] <- if(recovered_Is_to_R[i, j, k] >= recovered_from_Is[i
 #Compute aging flows and post-aging compartment states for all modelled compartments.
 
 # Susceptible (S)
-# The only way to age into the first compartment is into the Susceptible compartment
+# Ageing is sampled, so that whole people move between age groups (with a fixed fraction, parts of people were left in E and I that could never recover or age)
+aging_out_of_S[, , ] <- if(S[i, j, k] <= 0 || aging_rate[i] <= 0) 0 else Binomial(S[i, j, k], max(min(aging_rate[i], 1), 0))
+# The only way to age into the first age group is by being born into the unvaccinated Susceptible compartment
 aging_into_S[1, 1, ]              <- sum(Births)
-# For ages after the 1st age group, we evaluate to see if there are any in the prior age group (i - 1), and i there are, then we sample the aging rate for the prior compartment (aging_rate[i - 1]) to calculate how many are aging into that compartment
-aging_into_S[2:n_age, , ]         <- if(S[i - 1, j, k] <= 0 || aging_rate[i - 1] <= 0) 0 else (S[i - 1, j, k] * max(min(aging_rate[i - 1], 1), 0))
-#To estimate the aging out of the 1st compartment, we make sure that the compartment does not have negative individuals, and then we age them out at the applied rate.
-aging_out_of_S[1, , ] <- if(S[1, j, k] - aging_into_S[1, 1, k] <= 0 || aging_rate[1] <= 0) 0 else (max(S[1, j, k] - aging_into_S[1, 1, k], 0) * aging_rate[1])
-aging_out_of_S[2:n_age, , ] <- if(S[i, j, k] <= 0 || aging_rate[i] <= 0) 0 else (S[i, j, k] * max(min(aging_rate[i], 1), 0))
+# Those ageing into an age group are those who aged out of the one before
+aging_into_S[2:n_age, , ]         <- aging_out_of_S[i - 1, j, k]
 S_after_aging[, , ]               <- max(S[i, j, k] + aging_into_S[i, j, k] - aging_out_of_S[i, j, k], 0)
 
 # Exposed (E)
-aging_into_E[2:n_age, , ]         <- if(E[i - 1, j, k] <= 0 || aging_rate[i - 1] <= 0) 0 else (E[i - 1, j, k] * max(min(aging_rate[i - 1], 1), 0))
-aging_out_of_E[1, , ] <- if(E[1, j, k] - aging_into_E[1, 1, k] <= 0 || aging_rate[1] <= 0) 0 else (max(E[1, j, k] - aging_into_E[1, 1, k], 0) * aging_rate[1])
-aging_out_of_E[2:n_age, , ] <- if(E[i, j, k] <= 0 || aging_rate[i] <= 0) 0 else (E[i, j, k] * max(min(aging_rate[i], 1), 0))
+aging_out_of_E[, , ] <- if(E[i, j, k] <= 0 || aging_rate[i] <= 0) 0 else Binomial(E[i, j, k], max(min(aging_rate[i], 1), 0))
+aging_into_E[2:n_age, , ]         <- aging_out_of_E[i - 1, j, k]
 E_after_aging[, , ]               <- max(E[i, j, k] + aging_into_E[i, j, k] - aging_out_of_E[i, j, k], 0)
 
 # Infectious (I)
-aging_into_I[2:n_age, , ]         <- if(I[i - 1, j, k] <= 0 || aging_rate[i - 1] <= 0) 0 else (I[i - 1, j, k] * max(min(aging_rate[i - 1], 1), 0))
-aging_out_of_I[1, , ] <- if(I[1, j, k] - aging_into_I[1, 1, k] <= 0 || aging_rate[1] <= 0) 0 else (max(I[1, j, k] - aging_into_I[1, 1, k], 0) * aging_rate[1])
-aging_out_of_I[2:n_age, , ] <- if(I[i, j, k] <= 0 || aging_rate[i] <= 0) 0 else (I[i, j, k] * max(min(aging_rate[i], 1), 0))
+aging_out_of_I[, , ] <- if(I[i, j, k] <= 0 || aging_rate[i] <= 0) 0 else Binomial(I[i, j, k], max(min(aging_rate[i], 1), 0))
+aging_into_I[2:n_age, , ]         <- aging_out_of_I[i - 1, j, k]
 I_after_aging[, , ]               <- max(I[i, j, k] + aging_into_I[i, j, k] - aging_out_of_I[i, j, k], 0)
 
 # Recovered (R)
-aging_into_R[2:n_age, , ]         <- if(R[i - 1, j, k] <= 0 || aging_rate[i - 1] <= 0) 0 else (R[i - 1, j, k] * max(min(aging_rate[i - 1], 1), 0))
-aging_out_of_R[1, , ] <- if(R[1, j, k] - aging_into_R[1, 1, k] <= 0 || aging_rate[1] <= 0) 0 else (max(R[1, j, k] - aging_into_R[1, 1, k], 0) * aging_rate[1])
-aging_out_of_R[2:n_age, , ] <- if(R[i, j, k] <= 0 || aging_rate[i] <= 0) 0 else (R[i, j, k] * max(min(aging_rate[i], 1), 0))
+aging_out_of_R[, , ] <- if(R[i, j, k] <= 0 || aging_rate[i] <= 0) 0 else Binomial(R[i, j, k], max(min(aging_rate[i], 1), 0))
+aging_into_R[2:n_age, , ]         <- aging_out_of_R[i - 1, j, k]
 R_after_aging[, , ]               <- max(R[i, j, k] + aging_into_R[i, j, k] - aging_out_of_R[i, j, k], 0)
 
 # Severe Infectious (Is)
-aging_into_Is[2:n_age, , ]         <- if(Is[i - 1, j, k] <= 0 || aging_rate[i - 1] <= 0) 0 else (Is[i - 1, j, k] * max(min(aging_rate[i - 1], 1), 0))
-aging_out_of_Is[1, , ] <- if(Is[1, j, k] - aging_into_Is[1, 1, k] <= 0 || aging_rate[1] <= 0) 0 else (max(Is[1, j, k] - aging_into_Is[1, 1, k], 0) * aging_rate[1])
-aging_out_of_Is[2:n_age, , ] <- if(Is[i, j, k] <= 0 || aging_rate[i] <= 0) 0 else (Is[i, j, k] * max(min(aging_rate[i], 1), 0))
+aging_out_of_Is[, , ] <- if(Is[i, j, k] <= 0 || aging_rate[i] <= 0) 0 else Binomial(Is[i, j, k], max(min(aging_rate[i], 1), 0))
+aging_into_Is[2:n_age, , ]         <- aging_out_of_Is[i - 1, j, k]
 Is_after_aging[, , ]               <- max(Is[i, j, k] + aging_into_Is[i, j, k] - aging_out_of_Is[i, j, k], 0)
 
 # Recovered with Complications (Rc)
-aging_into_Rc[2:n_age, , ]         <- if(Rc[i - 1, j, k] <= 0 || aging_rate[i - 1] <= 0) 0 else (Rc[i - 1, j, k] * max(min(aging_rate[i - 1], 1), 0))
-aging_out_of_Rc[1, , ] <- if(Rc[1, j, k] - aging_into_Rc[1, 1, k] <= 0 || aging_rate[1] <= 0) 0 else (max(Rc[1, j, k] - aging_into_Rc[1, 1, k], 0) * aging_rate[1])
-aging_out_of_Rc[2:n_age, , ] <- if(Rc[i, j, k] <= 0 || aging_rate[i] <= 0) 0 else (Rc[i, j, k] * max(min(aging_rate[i], 1), 0))
+aging_out_of_Rc[, , ] <- if(Rc[i, j, k] <= 0 || aging_rate[i] <= 0) 0 else Binomial(Rc[i, j, k], max(min(aging_rate[i], 1), 0))
+aging_into_Rc[2:n_age, , ]         <- aging_out_of_Rc[i - 1, j, k]
 Rc_after_aging[, , ]               <- max(Rc[i, j, k] + aging_into_Rc[i, j, k] - aging_out_of_Rc[i, j, k], 0)
 
 # ------------------------------------------------------------------------------
 # STEP 2: VACCINATION — Apply vaccination after aging
 # ------------------------------------------------------------------------------
 #Apply stochastic or deterministic vaccination transitions between vaccination strata for each compartment.
+#Vaccination happens at a constant daily rate across the whole age group (see coverage_to_daily_rate()), so with five-year age groups an infant dose is given from birth to age 5.
 
 # Susceptible (S)
 #Here we ensure that those being vaccinated out of the compartment have individuals in it (S_after_aging[i, j, k] <= 0), the probability is more than 0 (vaccination_prop[i, j, k] <= 0), and that vaccination can occur in the specified compartment (i.e we dont vaccine someone already in the highest vaccination compartment as they are already max vaccinated)
@@ -244,6 +239,7 @@ Rc_after_vaccination[, , ] <- Rc_after_aging[i, j, k] + vaccinating_into_Rc[i, j
 
 # Susceptible (S)
 #The 1st compartment represents unvaccinated, and so people are not vaccinated into that. After this there are two vaccination compartments per dose, a short (odd number) and long (even number) term protection compartment
+#Doses form one chain, so n_vacc = 2 x (number of doses) + 1. Measles has 2 doses (n_vacc = 5). Diphtheria and pertussis have the 3-dose primary series and then any booster doses in the country's schedule as doses 4 to 6 (n_vacc = 7 to 13): a booster is given to people in either stratum of the dose before it, like any later dose. Which doses there are, their protection and their waning are set in R (dtp_booster_schedule(), vaccine_strata_parameters()), not here
 #The first two cannot be vaccinated into
 vaccinating_into_S[, 1:2, ]     <- 0
 #The 3rd compartment can only be increased by unvaccinated individuals
@@ -298,27 +294,24 @@ vaccinating_into_Rc[, 4:n_vacc, ] <-
 # Susceptible (S)
 #If the the vaccine compartment is odd, more than 1, and there are individuals left after vaccination, then sample for waning
 waning_from_S_short[, , ] <- if (j %% 2 == 1 && j > 1 && S_after_vaccination[i, j, k] > 0)
-  Binomial(S_after_vaccination[i, j, k], max(min(short_term_waning[j], 1), 0)) else 0
+  Binomial(S_after_vaccination[i, j, k], max(min(short_term_waning[i, j], 1), 0)) else 0
 #Waning from long occurs if the vaccine compartment is even, more than 1, and there are individuals in the above compartment
 waning_to_S_long[, 1:(n_vacc - 1), ] <- if (j %% 2 == 0 && j > 1) waning_from_S_short[i, j + 1, k] else 0
 #Waning occurs if the vaccine comarptment is even, more than 1 j is less than the n_vacc, and there are individuals
 waning_from_S_long[, , ] <- if (j %% 2 == 0 && j > 1 && j <= n_vacc && S_after_vaccination[i, j, k] > 0)
-  Binomial(S_after_vaccination[i, j, k], max(min(long_term_waning[j], 1), 0)) else 0
-#Waning to unvaccinated can only come to j = 1, and only from j = 2
-waning_to_S_unvaccinated[, , ] <- if (j == 1 && n_vacc >= 2) waning_from_S_long[i, 2, k] else 0
-waning_to_S_short[, 1:(n_vacc - 1), ] <- if (j %% 2 == 1 && j > 1 && j + 1 <= n_vacc)
-  waning_from_S_long[i, j + 1, k] else 0
+  Binomial(S_after_vaccination[i, j, k], max(min(long_term_waning[i, j], 1), 0)) else 0
+#Waning to unvaccinated can only come to j = 1, from the long-term compartment of any dose (as for the other compartments)
+waning_to_S_unvaccinated[, , ] <- if (j == 1) sum(waning_from_S_long[i, 2:n_vacc, k]) else 0
 S_after_waning[, , ] <- S_after_vaccination[i, j, k] +
-  waning_to_S_long[i, j, k] + waning_to_S_unvaccinated[i, j, k] +
-  waning_to_S_short[i, j, k] -
+  waning_to_S_long[i, j, k] + waning_to_S_unvaccinated[i, j, k] -
   waning_from_S_short[i, j, k] - waning_from_S_long[i, j, k]
 
 # Exposed (E)
 waning_from_E_short[, , ] <- if (j %% 2 == 1 && j > 1 && E_after_vaccination[i, j, k] > 0)
-  Binomial(E_after_vaccination[i, j, k], max(min(short_term_waning[j], 1), 0)) else 0
+  Binomial(E_after_vaccination[i, j, k], max(min(short_term_waning[i, j], 1), 0)) else 0
 waning_to_E_long[, 1:(n_vacc - 1), ] <- if (j %% 2 == 0 && j > 1) waning_from_E_short[i, j + 1, k] else 0
 waning_from_E_long[, , ] <- if (j %% 2 == 0 && j > 1 && E_after_vaccination[i, j, k] > 0)
-  Binomial(E_after_vaccination[i, j, k], max(min(long_term_waning[j], 1), 0)) else 0
+  Binomial(E_after_vaccination[i, j, k], max(min(long_term_waning[i, j], 1), 0)) else 0
 waning_to_E_unvaccinated[, , ] <- if (j == 1) sum(waning_from_E_long[i, 2:n_vacc, k]) else 0
 E_after_waning[, , ] <- E_after_vaccination[i, j, k] +
   waning_to_E_long[i, j, k] + waning_to_E_unvaccinated[i, j, k] -
@@ -326,10 +319,10 @@ E_after_waning[, , ] <- E_after_vaccination[i, j, k] +
 
 # Infectious (I)
 waning_from_I_short[, , ] <- if (j %% 2 == 1 && j > 1 && I_after_vaccination[i, j, k] > 0)
-  Binomial(I_after_vaccination[i, j, k], max(min(short_term_waning[j], 1), 0)) else 0
+  Binomial(I_after_vaccination[i, j, k], max(min(short_term_waning[i, j], 1), 0)) else 0
 waning_to_I_long[, 1:(n_vacc - 1), ] <- if (j %% 2 == 0 && j > 1) waning_from_I_short[i, j + 1, k] else 0
 waning_from_I_long[, , ] <- if (j %% 2 == 0 && j > 1 && I_after_vaccination[i, j, k] > 0)
-  Binomial(I_after_vaccination[i, j, k], max(min(long_term_waning[j], 1), 0)) else 0
+  Binomial(I_after_vaccination[i, j, k], max(min(long_term_waning[i, j], 1), 0)) else 0
 waning_to_I_unvaccinated[, , ] <- if (j == 1) sum(waning_from_I_long[i, 2:n_vacc, k]) else 0
 I_after_waning[, , ] <- I_after_vaccination[i, j, k] +
   waning_to_I_long[i, j, k] + waning_to_I_unvaccinated[i, j, k] -
@@ -337,10 +330,10 @@ I_after_waning[, , ] <- I_after_vaccination[i, j, k] +
 
 # Recovered (R)
 waning_from_R_short[, , ] <- if (j %% 2 == 1 && j > 1 && R_after_vaccination[i, j, k] > 0)
-  Binomial(R_after_vaccination[i, j, k], max(min(short_term_waning[j], 1), 0)) else 0
+  Binomial(R_after_vaccination[i, j, k], max(min(short_term_waning[i, j], 1), 0)) else 0
 waning_to_R_long[, 1:(n_vacc - 1), ] <- if (j %% 2 == 0 && j > 1) waning_from_R_short[i, j + 1, k] else 0
 waning_from_R_long[, , ] <- if (j %% 2 == 0 && j > 1 && R_after_vaccination[i, j, k] > 0)
-  Binomial(R_after_vaccination[i, j, k], max(min(long_term_waning[j], 1), 0)) else 0
+  Binomial(R_after_vaccination[i, j, k], max(min(long_term_waning[i, j], 1), 0)) else 0
 waning_to_R_unvaccinated[, , ] <- if (j == 1) sum(waning_from_R_long[i, 2:n_vacc, k]) else 0
 R_after_waning[, , ] <- R_after_vaccination[i, j, k] +
   waning_to_R_long[i, j, k] + waning_to_R_unvaccinated[i, j, k] -
@@ -348,10 +341,10 @@ R_after_waning[, , ] <- R_after_vaccination[i, j, k] +
 
 # Severe Infectious (Is)
 waning_from_Is_short[, , ] <- if (j %% 2 == 1 && j > 1 && Is_after_vaccination[i, j, k] > 0)
-  Binomial(Is_after_vaccination[i, j, k], max(min(short_term_waning[j], 1), 0)) else 0
+  Binomial(Is_after_vaccination[i, j, k], max(min(short_term_waning[i, j], 1), 0)) else 0
 waning_to_Is_long[, 1:(n_vacc - 1), ] <- if (j %% 2 == 0 && j > 1) waning_from_Is_short[i, j + 1, k] else 0
 waning_from_Is_long[, , ] <- if (j %% 2 == 0 && j > 1 && Is_after_vaccination[i, j, k] > 0)
-  Binomial(Is_after_vaccination[i, j, k], max(min(long_term_waning[j], 1), 0)) else 0
+  Binomial(Is_after_vaccination[i, j, k], max(min(long_term_waning[i, j], 1), 0)) else 0
 waning_to_Is_unvaccinated[, , ] <- if (j == 1) sum(waning_from_Is_long[i, 2:n_vacc, k]) else 0
 Is_after_waning[, , ] <- Is_after_vaccination[i, j, k] +
   waning_to_Is_long[i, j, k] + waning_to_Is_unvaccinated[i, j, k] -
@@ -359,10 +352,10 @@ Is_after_waning[, , ] <- Is_after_vaccination[i, j, k] +
 
 # Recovered with Complications (Rc)
 waning_from_Rc_short[, , ] <- if (j %% 2 == 1 && j > 1 && Rc_after_vaccination[i, j, k] > 0)
-  Binomial(Rc_after_vaccination[i, j, k], max(min(short_term_waning[j], 1), 0)) else 0
+  Binomial(Rc_after_vaccination[i, j, k], max(min(short_term_waning[i, j], 1), 0)) else 0
 waning_to_Rc_long[, 1:(n_vacc - 1), ] <- if (j %% 2 == 0 && j > 1) waning_from_Rc_short[i, j + 1, k] else 0
 waning_from_Rc_long[, , ] <- if (j %% 2 == 0 && j > 1 && Rc_after_vaccination[i, j, k] > 0)
-  Binomial(Rc_after_vaccination[i, j, k], max(min(long_term_waning[j], 1), 0)) else 0
+  Binomial(Rc_after_vaccination[i, j, k], max(min(long_term_waning[i, j], 1), 0)) else 0
 waning_to_Rc_unvaccinated[, , ] <- if (j == 1) sum(waning_from_Rc_long[i, 2:n_vacc, k]) else 0
 Rc_after_waning[, , ] <- Rc_after_vaccination[i, j, k] +
   waning_to_Rc_long[i, j, k] + waning_to_Rc_unvaccinated[i, j, k] -
@@ -471,7 +464,7 @@ tt_vaccination_coverage       <- parameter()  # Time points for changing vaccina
 no_vacc_changes               <- parameter()  # Number of vaccination change events
 vaccination_coverage          <- parameter()  # Coverage values over time (dim4 = no_vacc_changes)
 age_vaccination_beta_modifier <- parameter()  # Age & vacc modifier to beta (reduces transmission)
-stochastic_vaccination <- parameter(0)  # Whether vaccination is stochastic (1) or deterministic (0)
+stochastic_vaccination <- parameter(1)  # Whether vaccination is stochastic (1, so that whole people are vaccinated) or deterministic (0)
 
 # -- 6. DEMOGRAPHY (BIRTHS AND DEATHS) --
 crude_death        <- parameter()       # Crude death rate (n_age x n_risk x no_death_changes)
@@ -504,8 +497,8 @@ R0_modifier    <- parameter(1)        # Scalar to modify R0
 vaccination_modifier <- parameter(1)  # Scalar to modify vaccination
 
 # -- 10. WANING PARAMETERS --
-short_term_waning <- parameter()  # Rate from short-term → long-term protection (per vacc group)
-long_term_waning  <- parameter()  # Rate from long-term → unvaccinated (per vacc group)
+short_term_waning <- parameter()  # Rate from short-term → long-term protection (per age group and vacc group)
+long_term_waning  <- parameter()  # Rate from long-term → unvaccinated (per age group and vacc group)
 
 
 # ------------------------------------------------------------------------------
@@ -565,24 +558,28 @@ Births[] <- if (reproductive_population[i] <= 0) 0 else if (simp_birth_death == 
 
 # 4. MATERNAL IMMUNITY CONTRIBUTIONS
 
-# Vaccinated mothers in reproductive age range (from vacc strata ≥ 2)
+# Vaccinated mothers in reproductive age range: never infected (S or E) and in a vaccinated stratum (≥ 2),
+# weighted by the share of the age group that is of reproductive age
 vaccinated_mums[] <- if (n_vacc <= 1 || i < repro_low || i > repro_high) 0 else
   max(sum(S[i, 2:n_vacc, ]) +
-        sum(E[i, 2:n_vacc, ]) +
-        sum(I[i, 2:n_vacc, ]) +
-        sum(R[i, 2:n_vacc, ]) +
-        sum(Is[i, 2:n_vacc, ]) +
-        sum(Rc[i, 2:n_vacc, ]), 0)
+        sum(E[i, 2:n_vacc, ]), 0) * repro_weight_now[i]
 
-# Naturally immune mothers
-antibody_mums[] <- max(sum(I[i, , ]) +
-                         sum(R[i, , ]) +
-                         sum(Is[i, , ]) +
-                         sum(Rc[i, , ]), 0)
+# Naturally immune mothers (infected now or in the past, whether or not vaccinated)
+antibody_mums[] <- if (i < repro_low || i > repro_high) 0 else
+  max(sum(I[i, , ]) +
+        sum(R[i, , ]) +
+        sum(Is[i, , ]) +
+        sum(Rc[i, , ]), 0) * repro_weight_now[i]
 
-# Proportion of newborns with maternal antibodies
-prop_maternal_vaccinated[] <- if (reproductive_population[i] <= 0) 0 else max(min(vaccinated_mums[i] / reproductive_population[i], 1), 0)
-prop_maternal_natural[] <- if (reproductive_population[i] <= 0) 0 else max(min(antibody_mums[i] / reproductive_population[i], 1), 0)
+# Proportion of newborns with maternal antibodies: mothers are anyone of reproductive age, so these are shares of
+# the whole reproductive population (they were indexed by age group, and read at the infant age group, where they
+# are always zero)
+prop_maternal_vaccinated <- if (sum(reproductive_population) <= 0) 0 else max(min(sum(vaccinated_mums) / sum(reproductive_population), 1), 0)
+prop_maternal_natural <- if (sum(reproductive_population) <= 0) 0 else max(min(sum(antibody_mums) / sum(reproductive_population), 1), 0)
+
+# Reduction in susceptibility of infants (age groups up to age_maternal_protection_ends) from maternal antibodies
+maternal_protection <- max(min(protection_weight_vacc * prop_maternal_vaccinated +
+                                 protection_weight_rec * prop_maternal_natural, 1), 0)
 
 # 5. VACCINATION COVERAGE
 
@@ -607,13 +604,9 @@ t_R0 <- interpolate(tt_R0, R0, "constant")
 beta[, , ] <- if (infectious_period[i, j, k] <= 0) 0 else
   (R0_modifier * t_R0) / infectious_period[i, j, k]
 
-# Adjusted beta based on age, vaccination, and maternal protection
-beta_updated[, , ] <- if (i <= age_maternal_protection_ends)
-  beta[i, j, k] *
-  (1 - age_vaccination_beta_modifier[i, j, k]) *
-  (1 - (protection_weight_vacc * prop_maternal_vaccinated[k] +
-          protection_weight_rec  * prop_maternal_natural[k])) else
-            beta[i, j, k] * (1 - age_vaccination_beta_modifier[i, j, k])
+# Adjusted beta (infectiousness) based on vaccination. Maternal protection reduces infants' susceptibility, so it is
+# applied in the force of infection below, not here
+beta_updated[, , ] <- beta[i, j, k] * (1 - age_vaccination_beta_modifier[i, j, k])
 
 # 7. FORCE OF INFECTION
 
@@ -621,40 +614,41 @@ beta_updated[, , ] <- if (i <= age_maternal_protection_ends)
 inf_weighted[, , ] <- beta_updated[i, j, k] * (I_available[i, j, k] + Is_available[i, j, k])
 infectious_source[] <- sum(inf_weighted[i, , ])  # By age only
 
-# Age-specific FOI: contact matrix × infectious source
-lambda_contact[, ] <- contact_matrix[i, j] * infectious_source[j]
+# Age-specific FOI: contact matrix × prevalence of (weighted) infection in the contacted age group
+# contact_matrix[i, j] is the contacts a person in age group i makes with age group j (reciprocal, scaled to a dominant
+# eigenvalue of 1 so that beta = R0 / infectious period; see contact_matrix_single_year()), so the chance a contact is
+# infectious is the infectious share of age group j, not of age group i
+lambda_contact[, ] <- if (Npop_age[j] <= 0) 0 else contact_matrix[i, j] * infectious_source[j] / Npop_age[j]
 
 # Raw FOI per age group
-lambda_raw[] <- if (Npop_age[i] <= 0) 0 else sum(lambda_contact[i, ]) / Npop_age[i]
+lambda_raw[] <- sum(lambda_contact[i, ])
 
 # Final FOI per age-vacc-risk stratum
-lambda[, , ] <- if (N <= 0) 0 else
-  max(0, lambda_raw[i]) * (1 - age_vaccination_beta_modifier[i, j, k])
+lambda[, , ] <- if (N <= 0) 0 else if (i <= age_maternal_protection_ends)
+  max(0, lambda_raw[i]) * (1 - age_vaccination_beta_modifier[i, j, k]) * (1 - maternal_protection) else
+    max(0, lambda_raw[i]) * (1 - age_vaccination_beta_modifier[i, j, k])
 
-# 8. NEXT GENERATION MATRIX AND Reff
-
-# Full NGM matrix elements: S × β × duration × contact
-ngm_unfolded[, , , ] <- S_available[i, k, l] *
-  beta_updated[i, k, l] *
-  infectious_period[i, k, l] *
-  contact_matrix[i, j]
-
-# Age-aggregated NGM contribution (next-generation per age group)
-ngm[] <- if (Npop_age[i] <= 0) 0 else sum(ngm_unfolded[i, , , ]) / Npop_age[i]
-
-# Mean Reff across all age groups
-update(Reff) <- if (n_age <= 0) 0 else sum(ngm) / n_age
-initial(Reff) <- R0[1]
+# 8. Reff
+# The effective reproduction number is not calculated here: it is the dominant eigenvalue of the next generation
+# matrix, which odin cannot compute each step. Use effective_reproduction_number() (or summarise_immunity()) on the
+# model state instead. The Reff output this replaced was the unweighted mean of the age groups' row sums, which is
+# not a reproduction number, and was the most expensive calculation in the update.
 
 # 9. SEEDING
 
 # Interpolate seeding pattern over time
 t_seeded <- interpolate(tt_seeded, seeded, "constant")
 
-# Capped seeding into S → I: no more than susceptible
-seeded_actual[, , ] <- if (S[i, j, k] < t_seeded[i, j, k])
-  (S[i, j, k] * reporting_rate) else
-    (t_seeded[i, j, k] * reporting_rate)
+# Seeded infections S → E. The number seeded is the total over the seeding array; they are placed across ages and
+# vaccination strata in proportion to the (effective) susceptibles left after today's infections and deaths, since
+# an introduced infection can only land on someone susceptible. Placing them by population share, only in the
+# unvaccinated stratum and capped at who was there, left many of them unplaced
+seeds_total <- sum(t_seeded) * reporting_rate
+S_left[, , ] <- max(S_available[i, j, k] - lambda_S[i, j, k] - S_death[i, j, k], 0)
+seed_weight[, , ] <- S_left[i, j, k] * (1 - age_vaccination_beta_modifier[i, j, k])
+seed_weight_total <- sum(seed_weight)
+seeded_actual[, , ] <- if (seeds_total <= 0 || seed_weight[i, j, k] <= 0) 0 else
+  min(Binomial(seeds_total, max(min(seed_weight[i, j, k] / seed_weight_total, 1), 0)), S_left[i, j, k])
 
 # ------------------------------------------------------------------------------
 # DIMENSIONS — Explicitly define array shapes for all variables
@@ -731,8 +725,6 @@ dim(vaccinating_into_Rc)  <- c(n_age, n_vacc, n_risk)
 dim(vaccinating_out_of_Rc) <- c(n_age, n_vacc, n_risk)
 
 # -- 6. WANING TRANSITIONS --
-dim(waning_to_S_short) <- c(n_age, n_vacc, n_risk)
-
 dim(waning_R) <- c(n_age, n_vacc, n_risk)
 dim(waning_Rc) <- c(n_age, n_vacc, n_risk)
 
@@ -766,8 +758,8 @@ dim(waning_to_Rc_long) <- c(n_age, n_vacc, n_risk)
 dim(waning_from_Rc_long) <- c(n_age, n_vacc, n_risk)
 dim(waning_to_Rc_unvaccinated) <- c(n_age, n_vacc, n_risk)
 
-dim(short_term_waning) <- n_vacc
-dim(long_term_waning)  <- n_vacc
+dim(short_term_waning) <- c(n_age, n_vacc)
+dim(long_term_waning)  <- c(n_age, n_vacc)
 
 
 # -- 7. MIGRATION VARIABLES --
@@ -810,8 +802,6 @@ dim(inf_weighted)     <- c(n_age, n_vacc, n_risk)
 dim(infectious_source) <- n_age
 dim(lambda_contact)   <- c(n_age, n_age)
 dim(lambda_raw)       <- n_age
-dim(ngm_unfolded)      <- c(n_age, n_age, n_vacc, n_risk)
-dim(ngm)               <- n_age
 dim(lambda_S) <- c(n_age, n_vacc, n_risk)
 dim(beta_updated) <- c(n_age, n_vacc, n_risk)
 dim(lambda) <- c(n_age, n_vacc, n_risk)
@@ -828,6 +818,8 @@ dim(contact_matrix) <- c(n_age, n_age)
 
 # -- 10. SEEDING & FITTING OUTPUTS --
 dim(seeded_actual)    <- c(n_age, n_vacc, n_risk)
+dim(S_left)           <- c(n_age, n_vacc, n_risk)
+dim(seed_weight)      <- c(n_age, n_vacc, n_risk)
 dim(seropositive)     <- n_age
 dim(serosurvey)       <- n_age
 dim(incubated) <- c(n_age, n_vacc, n_risk)
@@ -847,8 +839,6 @@ dim(repro_weight)     <- c(n_age, no_migration_changes)
 dim(repro_weight_now) <- n_age
 dim(vaccinated_mums) <- n_age
 dim(antibody_mums) <- n_age
-dim(prop_maternal_vaccinated) <- n_age
-dim(prop_maternal_natural) <- n_age
 
 # -- 12. TRANSITION POOLS FOR DERIVED COMPARTMENTS --
 dim(S_available)   <- c(n_age, n_vacc, n_risk)
@@ -904,7 +894,8 @@ initial(total_deaths) <- 0
 # ------------------------------------------------------------------------------
 
 # -- New infections (used for output) --
-update(new_case[, , ]) <- incubated[i, j, k] + seeded_actual[i, j, k]
+# Seeded infections pass through E, so they are counted here when they become infectious
+update(new_case[, , ]) <- incubated[i, j, k]
 initial(new_case[, , ]) <- I0[i, j, k]
 dim(new_case) <- c(n_age, n_vacc, n_risk)
 

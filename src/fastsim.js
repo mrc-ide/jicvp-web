@@ -8,8 +8,9 @@
 //          { seed: number }   the same stream as Xoshiro256Plus.fromSeed(seed) in src/rng.js
 //          "deterministic"    every draw replaced by its expectation (DeterministicRandom in src/rng.js)
 //   sim.step(7);                    // 7 daily steps inside WebAssembly
-//   sim.step(6, { reff: false });   // skip the next-generation-matrix block: Reff keeps its previous value ...
-//   sim.step(1);                    // ... until a step that computes it. Or sim.step(7, { reff: "last" }).
+//   sim.step(6, { reff: false });   // for a model with a Reff output (PREVAIL up to 0.2.0): skip the
+//   sim.step(1);                    // next-generation-matrix block, Reff keeps its previous value until a step that
+//                                   // computes it; or sim.step(7, { reff: "last" }). The current model has none.
 //   sim.time                        // current time
 //   sim.state                       // Float64Array view of the current state (dust2 packing order); re-read after step()
 //   sim.layout                      // { S: { start, length }, ... }
