@@ -62,7 +62,7 @@ for (const [mname, mpath] of Object.entries(models)) {
   }
 }
 const nChecks = rows.reduce((a, r) => a + r.particles * r.days, 0);
-const summary = `${rows.filter((r) => r.pass).length}/${rows.length} checks passed: ${nChecks.toLocaleString("en-GB")} daily infection counts identical to PREVAIL in R (dust2), ${refs.length} fitted worlds (${refs.join(", ")}), both the Skadi build and the served build, from the parameters R ran and the site's own`;
+const summary = `${rows.filter((r) => r.pass).length}/${rows.length} checks passed: ${nChecks.toLocaleString("en-GB")} daily infection counts identical to PREVAIL in R (dust2), ${refs.length} fitted runs (${refs.join(", ")}), both the Skadi build and the served build, from the parameters R ran and the site's own`;
 const res = { pass, summary, date: new Date().toISOString().slice(0, 10), seconds: (Date.now() - t0) / 1000, references: refs, rows };
 writeFileSync(join(root, "tests/validation_results.json"), JSON.stringify(res, null, 2) + "\n");
 const md = [

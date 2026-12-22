@@ -8,7 +8,7 @@ model (an odin2 model, https://github.com/jameel-institute/PREVAIL, version 0.6.
 Skadi's build, and from that to WebAssembly, and runs in your browser in a pool of Web Workers, so scenarios run live
 with no server. The national defaults are precomputed with the same engine so the first view is instant.
 
-* **Story** (`index.html`): what JICVP is for, told around Palestine and measles, then the 13 settings side by side.
+* **Story** (`index.html`): what JICVP is for, told around Palestine and measles, then the 13 settings side by side (12 settings in humanitarian crisis and the United Kingdom as a benchmark).
 * **Scenario explorer** (`explore.html`): a country, or a region, district or camp of a given size with a local
   immunity gap; routine immunisation year by year; a reactive campaign; introductions. Compared with routine
   immunisation maintained (or stopped) from the same fitted runs and random streams. It leads with the chance of a
@@ -23,8 +23,8 @@ This is a prototype for discussion and its inputs are provisional. Diphtheria an
 
 Starting immunity comes from PREVAIL's calibration to serosurveys (blood-sample surveys of who carries antibodies),
 run in R and written out with `PREVAIL::write_jicvp_inputs()` and `PREVAIL::write_jicvp_form_asset()`. The
-calibration makes 200 full model runs per country and disease, drawn from its posterior; the export keeps 137 to 196
-of them, the **fitted runs**. Each has its own R0 (the basic reproduction number: how many people one case would
+calibration draws 200 parameter sets per country and disease from its posterior and runs each different one as a
+full model history: 137 to 196 **fitted runs**, each weighted by the number of the 200 draws it stands for. Each has its own R0 (the basic reproduction number: how many people one case would
 infect with no immunity), its own fitted parameters (`params`, laid over the form asset by `worldBase()` in
 `src/engine.js`), its own state on 1 January 2026 and a weight. Every scenario run starts from one fitted run drawn by
 weight, so ranges on the site carry the spread of the fit. Settings without a serosurvey of their own for a disease
@@ -103,7 +103,7 @@ npm run worlds -- path/to/predicted_immunity.csv    # site/worlds.json
 npm run skadi && npm run wasm
 node data-raw/reference_params.mjs && Rscript data-raw/reference_runs.R   # validation references
 npm run validate
-npm run precompute       # 200 runs x 3 scenarios x 39 settings, ~5 min -> site/precomputed
+npm run precompute       # 200 runs x 3 scenarios x 13 settings x 3 diseases, ~5 min -> site/precomputed
 ```
 
 The GitHub Action (`.github/workflows/pages.yml`) runs the Skadi build, the WebAssembly build, both validations, the
