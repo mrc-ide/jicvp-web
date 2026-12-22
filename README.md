@@ -27,12 +27,12 @@ Diphtheria and pertussis are experimental.
 The inputs the Shiny app shipped gave implausible results (a reproduction number of 2.4 to 8 for measles everywhere,
 8.0 for the UK), for reasons listed in [NOTES_FOR_PREVAIL.md](NOTES_FOR_PREVAIL.md). Starting immunity now comes
 from PREVAIL's calibration to serosurveys, run in R and written out with `PREVAIL::write_jicvp_inputs()` and
-`PREVAIL::write_jicvp_form_asset()`. Each country x disease ships ~140-190 "worlds": one posterior draw each, with
+`PREVAIL::write_jicvp_form_asset()`. Each country x disease ships 137 to 196 "worlds": one posterior draw each, with
 its own R0, its own fitted parameters (`params`, laid over the form asset by `worldBase()` in `src/engine.js`), its
 own state at the start of 2026 and a weight. Every model run draws one world by weight, so ranges on the site carry
 the spread of the fit. Settings without a serosurvey of their own for a disease borrow from those that have one.
-For the UK it gives a measles reproduction number of 0.95 (0.62 to 1.09); UKHSA's 2023 risk assessment has 0.45 to
-0.90 across England (0.92 to 1.6 in London), so the two overlap and ours is a little higher in the middle.
+For the UK it gives a measles reproduction number of 0.95 (0.84 to 1.12); UKHSA's 2023 risk assessment has 0.48 to 0.83
+outside London and 0.92 to 1.6 in London (0.45 to 0.90 across England), so the two overlap and ours is a little higher in the middle.
 
 The site's earlier year-by-year reconstruction (`scripts/history.mjs`, `scripts/reconstruct.mjs`,
 `site/reconstruction.json`) is retired as the source of starting immunity. It is kept only for the two diagnostics

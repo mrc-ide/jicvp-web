@@ -50,7 +50,7 @@
             <div><dt>Model</dt><dd>PREVAIL %%PREVAIL_VERSION%%: stochastic, age-structured SEIR</dd></div>
             <div><dt>Settings</dt><dd>13 countries and territories, or a custom population</dd></div>
             <div><dt>Diseases</dt><dd>Measles; diphtheria and pertussis (experimental)</dd></div>
-            <div><dt>Starting immunity</dt><dd>Fitted to serosurveys: <span data-fact="worlds-range">30 to 193</span> worlds per setting and disease</dd></div>
+            <div><dt>Starting immunity</dt><dd>Fitted to serosurveys: <span data-fact="worlds-range">137 to 196</span> worlds per setting and disease</dd></div>
             <div><dt>Time</dt><dd>Daily steps, up to 5 years ahead</dd></div>
             <div><dt>Runs</dt><dd>%%RUNS%% per precomputed scenario; 16 to 128 live</dd></div>
           </dl>
@@ -305,7 +305,7 @@
         <!-- ================================================================== uncertainty -->
         <section id="uncertainty" aria-labelledby="h-uncertainty">
           <h2 id="h-uncertainty">How uncertainty is treated</h2>
-          <p>Earlier versions gave one reconstruction of immunity for each setting and showed only the play of chance around it, which made results look more certain than they are. Now every setting and disease has an ensemble of <strong>fitted worlds</strong>, <span data-fact="worlds-range">30 to 193</span> of them, each one version of today that the calibration kept, with a weight saying how well it fits the surveys.</p>
+          <p>Earlier versions gave one reconstruction of immunity for each setting and showed only the play of chance around it, which made results look more certain than they are. Now every setting and disease has an ensemble of <strong>fitted worlds</strong>, <span data-fact="worlds-range">137 to 196</span> of them, each one version of today that the calibration kept, with a weight saying how well it fits the surveys.</p>
 
           <h3 id="uncertainty-r0">1. How transmissible the disease is (R<sub>0</sub>)</h3>
           <p>R<sub>0</sub> is not fixed: each world carries its own value, estimated in the fit alongside everything else. A more transmissible disease also leaves more immunity behind, so the two are estimated together rather than one at a time. Table 5 gives the spread across the worlds the site ships.</p>
@@ -458,7 +458,7 @@
                 <tr><th scope="row">Vaccine protection by stratum</th><td>Short- and long-term values swapped; second-dose values for both measles doses; one pertussis stratum at 175%</td><td>Assigned to the strata the model intends (Table 10)</td></tr>
                 <tr><th scope="row">Measles vaccine waning</th><td>To nothing over about 40 years (PREVAIL's table)</td><td>No waning of measles vaccine protection; diphtheria and pertussis as in PREVAIL's table</td></tr>
                 <tr><th scope="row">Coverage data</th><td>Median of administrative, official and WUENIC figures, taken at face value</td><td>WUENIC</td></tr>
-                <tr><th scope="row">Starting immunity</th><td>One reconstruction for each R<sub>0</sub>; nobody infected at the start</td><td>Fitted to serosurveys: <span data-fact="worlds-range">30 to 193</span> worlds per setting and disease, sampled in every result; infection circulating today is included</td></tr>
+                <tr><th scope="row">Starting immunity</th><td>One reconstruction for each R<sub>0</sub>; nobody infected at the start</td><td>Fitted to serosurveys: <span data-fact="worlds-range">137 to 196</span> worlds per setting and disease, sampled in every result; infection circulating today is included</td></tr>
                 <tr><th scope="row">R<sub>0</sub></th><td>Chosen by the user from seven values (diphtheria 1 to 7, pertussis 9 to 15)</td><td>Estimated in the fit; each world carries its own value (Table 5)</td></tr>
                 <tr><th scope="row">Reproduction number</th><td>PREVAIL's “Reff”: a mean over age groups that reads about 0.5 where measles is endemic</td><td>Dominant eigenvalue of the next-generation matrix</td></tr>
                 <tr><th scope="row">Result at the start, measles</th><td>Reproduction number of <span data-fact="shiny-reff-measles">2.4 to 8.0</span> in every setting</td><td>Below 1 where measles circulates or coverage has been high; above 1 where transmission was interrupted and coverage is low (Table 1)</td></tr>
