@@ -8,7 +8,7 @@ import {
   loadOverview, nice, onRedraw, pct, readParams, roundTo, signed, writeParams,
 } from "../common.js";
 import { drawChart, renderTable, setLegend, tipHTML } from "../charts.js";
-import { YEAR, crossingDay, monthsIn } from "../summary.js";
+import { YEAR, crossingDay, monthsIn, immunityR0Link } from "../summary.js";
 import { ageLabels, ageWords, fiveYearGroups, under5Groups, weightedShare } from "../ages.js";
 import { axisNum, barChart, hideTip, niceDomain, rowsChart } from "../briefs/svg.js";
 import {
@@ -159,7 +159,7 @@ function renderHeader() {
   const tag = $("#brief-bench-tag");
   if (tag) {
     const own = data.iso === "GBR";
-    tag.textContent = own ? "The benchmark setting" : "One benchmark: UK";
+    tag.textContent = own ? "The benchmark setting" : "Checked against UK data only";
     tag.title = own
       ? "The United Kingdom is the site's benchmark: its measles R today is compared with the UK Health Security Agency's 2023 risk assessment for England. Nothing is fitted to it."
       : "The measles fit has been compared with one independent estimate: the UK Health Security Agency's 2023 risk assessment for England. Nothing is fitted to it.";
@@ -352,7 +352,7 @@ function drawProfile() {
   const worst = older.reduce((b, i) => (prof[i].eff_susc > prof[b].eff_susc ? i : b), older[0] ?? 0);
   const s = B.M.d.now.susc;
   const u5susc = weightedShare(prof.map((r) => r.eff_susc), prof.map((r) => r.population), u5);
-  $("#fig-profile-caption").textContent = `Averaged over runs, ${pctPeople(u5susc)} of children under five can still be infected`
+  $("#fig-profile-caption").textContent = `Averaged over runs, ${pctPeople(u5susc)} of children under five can still be infected${A[1] !== 1 ? "" : " (babies under one included, counted as described below)"}`
     + `; the largest share of any age group from one year old is ${A[worst + 1] - A[worst] === 1 ? "among children" : "in ages"} ${ageWords(A, worst)} (${pctPeople(prof[worst].eff_susc)})`
     + `. Across runs the share of all people is between ${pctPeople(s.lo)} and ${pctPeople(s.hi)}.`
     + (A[1] !== 1 ? "" : ` Babies under one are shown before the protection they get from their mothers' antibodies, which the model counts when it works out R today: counting vaccine and past infection only, ${pctPeople(prof[0].eff_susc)} of them can be infected.`);
@@ -415,14 +415,17 @@ function renderSens() {
     const byKeep = kinds.map((gs) => ({ gs, v: spread(gs, (g) => g.pKeep) })).sort((a, b) => b.v - a.v)[0];
     if (byKeep.v >= 0.2) {
       const { lo, hi } = ends(byKeep.gs, (g) => g.pKeep);
-      lead = ` Here the chance of a large outbreak while routine immunisation is maintained depends most on ${byKeep.gs[0].kind === "R0" ? "how transmissible measles is" : "how the coverage data are read"}: ${share(hi.pKeep)} of the runs in which ${phrase(hi)}, against ${share(lo.pKeep)} of those in which ${phrase(lo)}.`;
+      lead = ` Here the chance of a large outbreak while routine immunisation is maintained depends most on ${byKeep.gs[0].kind === "R0" ? "how transmissible measles is" : "how much immunity there is today"}: ${share(hi.pKeep)} of the runs in which ${phrase(hi)}, against ${share(lo.pKeep)} of those in which ${phrase(lo)}.`;
     } else {
       const byDiff = kinds.map((gs) => ({ gs, v: spread(gs, (g) => g.diff) })).sort((a, b) => b.v - a.v)[0];
       const { lo, hi } = ends(byDiff.gs, (g) => g.diff);
-      lead = ` Here what stopping adds depends most on ${byDiff.gs[0].kind === "R0" ? "how transmissible measles is" : "how the coverage data are read"}: ${num(hi.diff)} more infections in the middle of the runs in which ${phrase(hi)}, against ${num(lo.diff)} in those in which ${phrase(lo)}.`;
+      const all = G.find((g) => g.kind === "all"), diffs = kinds.flat().map((g) => g.diff);
+      // a spread under a fifth of the difference over all runs is not worth calling a dependence
+      if (all && byDiff.v < 0.2 * Math.abs(all.diff)) lead = ` Here what stopping adds is much the same however the runs are grouped: between ${num(Math.min(...diffs))} and ${num(Math.max(...diffs))} more infections in the middle run of each group.`;
+      else lead = ` Here what stopping adds depends most on ${byDiff.gs[0].kind === "R0" ? "how transmissible measles is" : "how much immunity there is today"}: ${num(hi.diff)} more infections in the middle of the runs in which ${phrase(hi)}, against ${num(lo.diff)} in those in which ${phrase(lo)}.`;
     }
   }
-  $("#fig-sens-intro").innerHTML = `Each run assumes a different R<sub>0</sub> and a different reading of the coverage data. Grouping the ${data.runs} runs by those assumptions shows which ones the results are sensitive to.${esc(lead)}`;
+  $("#fig-sens-intro").innerHTML = `Each fitted run has its own R<sub>0</sub> (how readily measles spreads with no immunity) and its own level of immunity today. Grouping the ${data.runs} runs by each shows which one the results depend on more.${esc(immunityR0Link(G))}${esc(lead)}`;
   $("#fig-sens-table").innerHTML = `<table class="mx-table sens-table">
     <caption class="visually-hidden">Measles results by what each run assumed: share of runs with a large outbreak within ${H} years, when it arrives if routine immunisation stops, and infections in the middle run, stopped against maintained</caption>
     <thead>

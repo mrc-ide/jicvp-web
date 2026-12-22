@@ -239,7 +239,7 @@ export function sensitivity(d, horizon) {
     if (ii.length < 3) return;
     const days = ii.filter((i) => hit("stop", i)).map((i) => R.p100day.stop[i]);
     groups.push({
-      label, kind, n: ii.length,
+      label, kind, n: ii.length, R0med: quantiles(ii.map((i) => R.R0[i])).med,
       pStop: ii.filter((i) => hit("stop", i)).length / ii.length,
       pKeep: ii.filter((i) => hit("keep", i)).length / ii.length,
       arrive: days.length >= 3 ? quantiles(days).med : null,
@@ -260,8 +260,8 @@ export function sensitivity(d, horizon) {
     add(`Higher R\u2080 (over ${r1(hi)})`, "R0", (i) => R.R0[i] >= hi);
   }
   if (R.reff && R.band && new Set(R.reff).size > 2) {
-    add(`Most immune third (R today ${r1(range("more")[1])} or lower)`, "immunity", (i) => R.band[i] === "more");
-    add(`Least immune third (R today ${r1(range("less")[0])} or higher)`, "immunity", (i) => R.band[i] === "less");
+    add(`Most immune third (R today ${range("more")[1].toFixed(2)} or lower)`, "immunity", (i) => R.band[i] === "more");
+    add(`Least immune third (R today ${range("less")[0].toFixed(2)} or higher)`, "immunity", (i) => R.band[i] === "less");
   }
   return groups;
 }

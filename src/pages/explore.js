@@ -8,7 +8,7 @@ import {
 } from "../common.js";
 import { drawChart, drawBars, setLegend, renderTable, tipHTML } from "../charts.js";
 import { ModelPool } from "../pool.js";
-import { MONTH, YEAR, worldBands } from "../summary.js";
+import { MONTH, YEAR, worldBands, immunityR0Link } from "../summary.js";
 import { ageLabels, ageLower, fiveYearGroups } from "../ages.js";
 import { segmented } from "../ui.js";
 import { icon } from "../icons.js";
@@ -543,7 +543,7 @@ function renderSens() {
   const v = vm, s = shown, card = $("#ex-sens-card");
   card.hidden = !v.sens?.length;
   if (card.hidden) return;
-  $("#ex-sens-intro").textContent = `Each run starts from one fitted run: its own transmissibility and its own starting immunity. The table splits the ${v.n} runs by each and shows the lowest and the highest third of the fitted runs (the middle third is left out), so you can see which the result is sensitive to. Infections are the middle run in each group.`;
+  $("#ex-sens-intro").textContent = `Each run starts from one fitted run: its own transmissibility and its own starting immunity. The table splits the ${v.n} runs by each and shows the lowest and the highest third of the fitted runs (the middle third is left out), so you can see which the result is sensitive to.${immunityR0Link(v.sens)} Infections are the middle run in each group.`;
   $("#ex-sens").innerHTML = `<table class="mx-table"><thead><tr><th scope="col">Runs in which</th><th scope="col" class="num">Runs</th><th scope="col" class="num">Large outbreak</th><th scope="col" class="num">Infections, this scenario</th><th scope="col" class="num">Infections, ${esc(cmpLabel(s).charAt(0).toLowerCase() + cmpLabel(s).slice(1))}</th><th scope="col" class="num">Difference in infections</th></tr></thead><tbody>` +
     v.sens.map((g) => `<tr><th scope="row">${esc(g.label)}</th><td class="num">${g.n}</td><td class="num">${g.pOut == null ? "–" : pct(g.pOut)}</td><td class="num">${compact(g.scn)}</td><td class="num">${compact(g.cmp)}</td><td class="num">${signed(g.diff)}</td></tr>`).join("") + "</tbody></table>";
 }

@@ -14,6 +14,18 @@ export function crossingDay(a, step = 28) {
 /** whole months in a number of days, at least 1 when the days are more than 0 */
 export const monthsIn = (days) => (days > 0 ? Math.max(1, Math.round(days / MONTH)) : 0);
 
+/** how the two groupings of the "what drives the range" table overlap: whether the most immune third of runs has a
+ *  higher or a lower middle R0 than the least immune third (a gap under 15% is not worth a sentence) */
+export function immunityR0Link(groups, r0 = "R\u2080") {
+  const more = groups.find((g) => /^Most immune third/.test(g.label)), less = groups.find((g) => /^Least immune third/.test(g.label));
+  if (!more || !less || !(more.R0med > 0) || !(less.R0med > 0)) return "";
+  const f = (v) => (v >= 10 ? v.toFixed(0) : v.toFixed(1)), gap = (more.R0med - less.R0med) / less.R0med;
+  if (f(more.R0med) === f(less.R0med) || Math.abs(gap) < 0.15) return "";
+  return gap > 0
+    ? ` Here the runs with the most immunity today are mostly those with a higher ${r0} (middle value ${f(more.R0med)}, against ${f(less.R0med)} in the least immune third): where the disease spreads more readily, more people have already been infected. So the two groupings pull in opposite directions.`
+    : ` Here the runs with the most immunity today are mostly those with a lower ${r0} (middle value ${f(more.R0med)}, against ${f(less.R0med)} in the least immune third), so the two groupings pick out much the same runs.`;
+}
+
 // R's quantile(type = 7)
 export function quantile(sorted, q) {
   const n = sorted.length;

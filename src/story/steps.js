@@ -228,7 +228,7 @@ export function facts(D) {
       kind("protected").length ? `In ${list(kind("protected").map(prose))} a large outbreak within five years is unlikely while routine immunisation continues as now: it comes in ${span(keep5("protected"), pct)} of runs.` : "",
       overlap ? (() => {
         const ky = likely.reffKeep.indexOf(Math.max(...likely.reffKeep));
-        return `Settings with a similar R today can fall in different groups because R moves differently: with routine immunisation as now, R in the middle run rises from ${r2(likely.reff.med)} today to ${r2(likely.reffKeep[ky])} after ${plural(ky + 1, "year")} in ${prose(likely)}, but reaches only ${r2(Math.max(...unlikely.reffKeep))} in five years in ${prose(unlikely)}, which starts at ${r2(unlikely.reff.med)}.`;
+        return `Settings with a similar R today can fall in different groups because R moves differently${likely.coverage[0] < unlikely.coverage[0] ? `: where fewer children are vaccinated, children who can be infected build up faster (first-dose coverage is ${pct(likely.coverage[0])} in ${prose(likely)} and ${pct(unlikely.coverage[0])} in ${prose(unlikely)})` : ""}. With routine immunisation as now, R in the middle run rises from ${r2(likely.reff.med)} today to ${r2(likely.reffKeep[ky])} after ${plural(ky + 1, "year")} in ${prose(likely)}, but reaches only ${r2(Math.max(...unlikely.reffKeep))} in five years in ${prose(unlikely)}, which starts at ${r2(unlikely.reff.med)}.`;
       })() : "",
     ].filter(Boolean).join(" "),
     "top-text": `R today is highest in ${prose(top)}: ${r2(top.reff.med)} in the middle run (95% of runs between ${r2(top.reff.lo)} and ${r2(top.reff.hi)})`

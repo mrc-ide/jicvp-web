@@ -124,7 +124,7 @@ function sensitivity(R0, reff, band, totS, totC, outS) {
     const ii = idx.filter(f);
     if (ii.length < 3) return;
     groups.push({
-      label, n: ii.length,
+      label, n: ii.length, R0med: quantiles(ii.map((i) => R0[i])).med,
       scn: quantiles(ii.map((i) => totS[i])).med, cmp: quantiles(ii.map((i) => totC[i])).med,
       diff: quantiles(ii.map((i) => totS[i] - totC[i])).med,
       pOut: outS ? ii.filter((i) => outS[i]).length / ii.length : null,
@@ -138,8 +138,8 @@ function sensitivity(R0, reff, band, totS, totC, outS) {
   }
   if (reff && band && new Set(reff).size > 2) {
     const range = (k) => { const v = idx.filter((i) => band[i] === k).map((i) => reff[i]); return v.length ? [Math.min(...v), Math.max(...v)] : [0, 0]; };
-    add(`Most immune third (R today ${r1(range("more")[1])} or lower)`, (i) => band[i] === "more");
-    add(`Least immune third (R today ${r1(range("less")[0])} or higher)`, (i) => band[i] === "less");
+    add(`Most immune third (R today ${range("more")[1].toFixed(2)} or lower)`, (i) => band[i] === "more");
+    add(`Least immune third (R today ${range("less")[0].toFixed(2)} or higher)`, (i) => band[i] === "less");
   }
   return groups;
 }
