@@ -30,7 +30,7 @@
     <dl class="tiles st-tiles">
       <div class="tile"><dt>Settings</dt><dd class="tile-value" data-fact="n-settings">13</dd><dd class="tile-sub">Crisis-affected countries from Afghanistan to Venezuela, and the United Kingdom, where the model can be checked against a published estimate</dd></div>
       <div class="tile"><dt>Diseases</dt><dd class="tile-value" data-fact="n-diseases">3</dd><dd class="tile-sub">Measles, which is benchmarked. Diphtheria and pertussis are included as experimental results</dd></div>
-      <div class="tile"><dt>Model runs</dt><dd class="tile-value"><span data-fact="n-runs">200</span><span class="unit">per scenario</span></dd><dd class="tile-sub">Each run starts from a different plausible present, so every result is a range. The explorer runs the model live in your browser, for a country or for a population you describe</dd></div>
+      <div class="tile"><dt>Model runs</dt><dd class="tile-value"><span data-fact="n-runs">200</span><span class="unit">per scenario</span></dd><dd class="tile-sub">Each run starts from a different fitted version of today, so every result is a range. The explorer runs the model live in your browser, for a country or for a population you describe</dd></div>
     </dl>
     <figure class="card st-map" aria-labelledby="st-map-cap">
       <div class="card-body st-map-body">
@@ -53,12 +53,12 @@
     <h2 id="intro-title">One setting, one disease, three futures</h2>
     <div class="st-intro-grid">
       <div class="st-intro-text">
-        <p class="lead">To show what the planner does, we follow measles in Palestine. The model starts from a reconstruction of immunity today, introduces <span data-fact="n-intro">10</span> infections at the start of each year and runs <span data-fact="n-years">5</span> years ahead, <span data-fact="n-runs">200</span> times for each of three futures for routine immunisation.</p>
-        <p>No two runs start from the same place. Each draws a different plausible present: how transmissible measles is, how far the coverage data can be trusted, and where the setting is in its epidemic cycle. So the story gives ranges, and counts runs.</p>
-        <p>A <strong>large outbreak</strong> means more than 1 in 100 people infected within 12 months: about <span data-fact="big-n">59,000</span> people in Palestine.</p>
+        <p class="lead">To show what the planner does, we follow measles in Palestine. The model starts from today's immunity, fitted to serosurveys (surveys that test blood samples for antibodies), introduces <span data-fact="n-intro">10</span> infections at the start of each year and runs <span data-fact="n-years">5</span> years ahead, <span data-fact="n-runs">200</span> times for each of three futures for routine immunisation.</p>
+        <p>No two runs start from the same place. Each draws one of the versions of today the fit kept: its own transmissibility, its own level of protection from vaccination and past infection, and its own point in the epidemic cycle. So the story gives ranges, and counts runs.</p>
+        <p>A <strong>large outbreak</strong> means more than 1 in 100 people infected within 12 months: about <span data-fact="big-n">56,000</span> people in Palestine.</p>
       </div>
       <ul class="st-futures" aria-label="The three futures">
-        <li class="st-future" style="--c: var(--sc-baseline)"><i class="key" aria-hidden="true"></i><span><strong>Maintained.</strong> Routine immunisation continues at its latest reported coverage (<span data-fact="cov-now">89%</span> in <span data-fact="cov-year">2023</span>).</span></li>
+        <li class="st-future" style="--c: var(--sc-baseline)"><i class="key" aria-hidden="true"></i><span><strong>Maintained.</strong> Routine immunisation continues at its latest reported coverage (<span data-fact="cov-now">98%</span> in <span data-fact="cov-year">2025</span>).</span></li>
         <li class="st-future" style="--c: var(--sc-custom)"><i class="key key-dash" aria-hidden="true"></i><span><strong>Halved.</strong> Routine immunisation runs at half that coverage.</span></li>
         <li class="st-future" style="--c: var(--sc-disruption)"><i class="key" aria-hidden="true"></i><span><strong>Stopped.</strong> Routine immunisation stops completely.</span></li>
       </ul>
@@ -87,7 +87,7 @@
           <h3 id="sh-history">Before the crisis</h3>
           <p>WHO and UNICEF estimate that <strong data-fact="cov-decade">99%</strong> of children in Palestine received a first dose of measles vaccine, on average, from <span data-fact="cov-decade-from">2013</span> to <span data-fact="cov-decade-to">2022</span>. In <span data-fact="cov-last-year">2023</span> the estimate fell to <strong data-fact="cov-last">89%</strong>.</p>
           <p>Reported measles was rare. The highest number reported in one year was <strong data-fact="cases-max">1,001</strong>, in <span data-fact="cases-max-year">2020</span>.</p>
-          <p>Neither record can be taken at face value. Coverage estimates can be too high or too low, and reported cases are a fraction of infections: about <span data-fact="reporting">16%</span> of them here, the model suggests (between <span data-fact="reporting-lo">13%</span> and <span data-fact="reporting-hi">33%</span>).</p>
+          <p>Neither record can be taken at face value. Coverage estimates can be too high or too low, and reported cases are a fraction of infections: running the model through this setting's history suggests about <span data-fact="reporting">16%</span> of infections were reported here (between <span data-fact="reporting-lo">13%</span> and <span data-fact="reporting-hi">33%</span>).</p>
         </div>
       </article>
 
@@ -95,9 +95,9 @@
         <p class="st-step-num">2 of 9</p>
         <div class="st-step-body">
           <h3 id="sh-immunity">Who is immune today</h3>
-          <p>JICVP reconstructs today's immunity by running the model through Palestine's history from <span data-fact="year0">1950</span>: who was vaccinated, who was infected and who is still unprotected. Most children are protected by vaccination, most older adults by past infection.</p>
-          <p>In the reconstruction <strong data-fact="susc-now">9.1%</strong> of people can still be infected: those never vaccinated, and the few whom the vaccine did not protect. It varies with age: <span data-fact="susc-u5">14%</span> of children under five, <span data-fact="susc-min">5.4%</span> of those aged <span data-fact="susc-min-age">10 to 14</span> and <span data-fact="susc-adult">12%</span> of adults aged <span data-fact="susc-adult-age">40 to 44</span>.</p>
-          <p>This picture is reconstructed, not measured. Across <span data-fact="n-worlds">70</span> versions of the history, which differ in how transmissible measles is and in how far the coverage data are trusted, the share ranges from <strong data-fact="susc-lo">7.0%</strong> to <strong data-fact="susc-hi">11.3%</strong>.</p>
+          <p>Today's immunity comes from fitting the model to serosurveys: surveys that test blood samples for antibodies and so measure, age group by age group, who has already been infected or vaccinated. The fit keeps the versions of the past that reproduce those antibody patterns and carries each one forward to today. Most children here are protected by vaccination, most older adults by past infection.</p>
+          <p>In the middle of those versions <strong data-fact="susc-now">8.8%</strong> of people can still be infected: those never vaccinated, and the few whom the vaccine did not protect. It varies with age: <span data-fact="susc-u5">26%</span> of children under five, <span data-fact="susc-min">3.8%</span> of those aged <span data-fact="susc-min-age">10 to 14</span> and <span data-fact="susc-adult">17%</span> of adults aged <span data-fact="susc-adult-age">30 to 34</span>.</p>
+          <p>It is fitted, not measured here. Across the <span data-fact="n-worlds">148</span> versions of today the fit kept, the share ranges from <strong data-fact="susc-lo">6.6%</strong> to <strong data-fact="susc-hi">11.4%</strong>. <span data-fact="survey-case">Palestine has no serosurvey of its own for measles, so the fit borrows from countries that do, which widens the range.</span></p>
         </div>
       </article>
 
@@ -106,8 +106,8 @@
         <div class="st-step-body">
           <h3 id="sh-reff"><span data-fact="n-settings-word">Thirteen</span> settings, three starting points</h3>
           <p>The reproduction number, R, is how many people one infected person goes on to infect. Below 1, introduced infections fade out. Above 1, an outbreak can grow.</p>
-          <p>In <span data-fact="gap-names">Guatemala, Haiti, Myanmar, Papua New Guinea and Venezuela</span> measles is not circulating, immunity gaps have opened and <span data-fact="gap-r">R is above 1</span>. It is highest in <span data-fact="top-name">Haiti</span>, where measles <span data-fact="top-last">last circulated in 2001</span>: <strong data-fact="top-reff">3.0</strong> (between <span data-fact="top-reff-lo">1.9</span> and <span data-fact="top-reff-hi">4.3</span>). An outbreak there is waiting for a spark.</p>
-          <p>In <span data-fact="recurring-names">Afghanistan, Chad, the Democratic Republic of the Congo, Somalia and Sudan</span> measles circulates today, R is close to 1 (<span data-fact="recurring-range">0.95 to 1.32</span>) and epidemics recur. <span data-fact="protected-names">Burkina Faso, Palestine and the United Kingdom</span> are protected for now. In Palestine R is <strong data-fact="reff-now">0.88</strong> (between <span data-fact="reff-lo">0.59</span> and <span data-fact="reff-hi">1.10</span>), <span data-fact="reff-below">below 1 in about 9 in 10 reconstructions</span>.</p>
+          <p>In <span data-fact="gap-names"></span> measles is not circulating, immunity gaps have opened and <span data-fact="gap-r">R is above 1</span>. It is highest in <span data-fact="top-name">Papua New Guinea</span>, where measles <span data-fact="top-last">is not circulating</span>: <strong data-fact="top-reff">1.1</strong> (between <span data-fact="top-reff-lo">0.8</span> and <span data-fact="top-reff-hi">1.3</span>). An outbreak there is waiting for a spark.</p>
+          <p>In <span data-fact="recurring-names">Afghanistan, Chad, the Democratic Republic of the Congo, Haiti, Myanmar, Papua New Guinea, Somalia, Sudan and Venezuela</span> measles circulates today, R is close to 1 (<span data-fact="recurring-range">0.64 to 1.07</span>) and epidemics recur. <span data-fact="protected-names">Burkina Faso, Guatemala, Palestine and the United Kingdom</span> are protected for now. In Palestine R is <strong data-fact="reff-now">0.66</strong> (between <span data-fact="reff-lo">0.47</span> and <span data-fact="reff-hi">1.09</span>), <span data-fact="reff-below">below 1 in about 9 in 10 of them</span>.</p>
         </div>
       </article>
 
@@ -115,9 +115,9 @@
         <p class="st-step-num">4 of 9</p>
         <div class="st-step-body">
           <h3 id="sh-drift">Vaccination stops, and the gap opens</h3>
-          <p>Now suppose routine immunisation in Palestine stops. Every child born from then on is unprotected, and the share of people who can be infected climbs: from <span data-fact="susc-now">9.1%</span> to about <strong data-fact="susc-12-stop">12%</strong> after a year in the middle run (between <span data-fact="susc-12-lo">9%</span> and <span data-fact="susc-12-hi">14%</span>).</p>
-          <p>R climbs with it. <span data-fact="cross">It passes 1 after about 5 months in the middle run; in about 1 in 10 runs it is above 1 from the start.</span> Above 1, an introduced infection can start an outbreak.</p>
-          <p>With routine immunisation maintained, R rises more slowly. <span data-fact="keep-reff">It stays below 1 in the middle run (0.96 after five years), but not in every run.</span></p>
+          <p>Now suppose routine immunisation in Palestine stops. Every child born from then on is unprotected, and the share of people who can be infected climbs: from <span data-fact="susc-now">8.8%</span> to about <strong data-fact="susc-12-stop">11%</strong> after a year in the middle run (between <span data-fact="susc-12-lo">8%</span> and <span data-fact="susc-12-hi">14%</span>).</p>
+          <p>R climbs with it. <span data-fact="cross">It passes 1 after about 11 months in the middle run; in about 1 in 20 runs it is above 1 from the start.</span> Above 1, an introduced infection can start an outbreak.</p>
+          <p>With routine immunisation maintained, R rises more slowly. <span data-fact="keep-reff">It stays below 1 in the middle run (0.32 after five years), and in every run.</span></p>
         </div>
       </article>
 
@@ -125,9 +125,9 @@
         <p class="st-step-num">5 of 9</p>
         <div class="st-step-body">
           <h3 id="sh-chance">So how soon does an outbreak follow?</h3>
-          <p>Not at once. In the first year <span data-fact="y1-stop">only 2 of 200 runs have a large outbreak</span>. By the end of year 2, <strong data-fact="y2-stop">about 3 in 5</strong> runs have had one (<span data-fact="y2-stop-n">115 of 200</span>). By the end of year 3, <strong data-fact="y3-stop">nearly all</strong> (<span data-fact="y3-stop-n">197 of 200</span>).</p>
-          <p><span data-fact="arrive-where">The outbreak has arrived</span> after <strong data-fact="arrive-med">2.0 years</strong> in the middle run (between <span data-fact="arrive-lo">1.2</span> and <span data-fact="arrive-hi">2.9</span>).</p>
-          <p>Halving routine immunisation, instead of stopping it, delays the outbreak by about <span data-fact="delay-half">3 months</span> in the middle run: <span data-fact="y5-half">every run still has</span> one within five years. With it maintained, <span data-fact="y5-keep">about 1 in 6</span> runs do (<span data-fact="y5-keep-n">35 of 200</span>).</p>
+          <p>Not at once. In the first year <span data-fact="y1-stop">only 7 of 200 runs have a large outbreak</span>. By the end of year 2, <strong data-fact="y2-stop">about 3 in 10</strong> runs have had one (<span data-fact="y2-stop-n">55 of 200</span>). By the end of year 3, <strong data-fact="y3-stop">about 2 in 3</strong> (<span data-fact="y3-stop-n">136 of 200</span>).</p>
+          <p><span data-fact="arrive-where">Where it happens, the outbreak has arrived</span> after <strong data-fact="arrive-med">2.5 years</strong> in the middle run (between <span data-fact="arrive-lo">0.9</span> and <span data-fact="arrive-hi">4.2</span>).</p>
+          <p>Halving routine immunisation, instead of stopping it, delays the outbreak by about <span data-fact="delay-half">7 months</span> in the middle run: <span data-fact="y5-half">180 of 200 runs still have</span> one within five years. With it maintained, <span data-fact="y5-keep-text">no run has one within five years</span>.</p>
         </div>
       </article>
 
@@ -135,9 +135,9 @@
         <p class="st-step-num">6 of 9</p>
         <div class="st-step-body">
           <h3 id="sh-futures">No future follows the middle line</h3>
-          <p>Each thin line is one run of the model: one possible epidemic. With routine immunisation stopped the epidemic is sharp, peaking at <strong data-fact="peak-lo">23,000</strong> to <strong data-fact="peak-hi">44,000</strong> new infections a week. What differs is when: in the <span data-fact="n-sample">12</span> runs drawn here, between month <span data-fact="peak-first">15</span> and month <span data-fact="peak-last">42</span>. A second, smaller wave follows as more unprotected children are born.</p>
-          <p>The thick line is the middle of all <span data-fact="n-runs">200</span> runs, week by week. It peaks at <span data-fact="mid-peak">8,900</span>, lower and flatter than any single run, because it averages over peaks that fall at different times. Read the bands as where an epidemic may fall, not as the shape of one.</p>
-          <p>With routine immunisation maintained, <span data-fact="y5-keep-none">165 of 200</span> runs have no large outbreak in the five years. In the rest, one still comes.</p>
+          <p>Each thin line is one run of the model: one possible epidemic. With routine immunisation stopped the epidemic is sharp, peaking at <strong data-fact="peak-lo">20,000</strong> to <strong data-fact="peak-hi">52,000</strong> new infections a week. What differs is when: in the <span data-fact="n-sample">12</span> runs drawn here, between month <span data-fact="peak-first">10</span> and month <span data-fact="peak-last">51</span>. A second, smaller wave follows as more unprotected children are born.</p>
+          <p>The thick line is the middle of all <span data-fact="n-runs">200</span> runs, week by week. It peaks at <span data-fact="mid-peak">1,400</span>, lower and flatter than any single run, because it averages over peaks that fall at different times. Read the bands as where an epidemic may fall, not as the shape of one.</p>
+          <p>With routine immunisation maintained, <span data-fact="keep-none-text">no run has a large outbreak in the five years.</span></p>
         </div>
       </article>
 
@@ -145,8 +145,8 @@
         <p class="st-step-num">7 of 9</p>
         <div class="st-step-body">
           <h3 id="sh-ages">Young children are infected most</h3>
-          <p>Children born after vaccination stops have no vaccine protection at all. Over five years the model has between <strong data-fact="u5-stop-lo">320,000</strong> and <strong data-fact="u5-stop-hi">550,000</strong> infections in children under five if routine immunisation stops (<span data-fact="u5-stop">510,000</span> in the middle run).</p>
-          <p>If it is maintained, between <span data-fact="u5-keep-lo">21</span> and <span data-fact="u5-keep-hi">82,000</span> (<span data-fact="u5-keep">270</span> in the middle run). The top of that range comes from the runs in which an outbreak still happens.</p>
+          <p>Children born after vaccination stops have no vaccine protection at all. Over five years the model has between <strong data-fact="u5-stop-lo">260,000</strong> and <strong data-fact="u5-stop-hi">680,000</strong> infections in children under five if routine immunisation stops (<span data-fact="u5-stop">350,000</span> in the middle run).</p>
+          <p>If it is maintained, between <span data-fact="u5-keep-lo">6</span> and <span data-fact="u5-keep-hi">59</span> (<span data-fact="u5-keep">14</span> in the middle run). The top of that range comes from the runs in which an outbreak still happens.</p>
           <p>Under-fives are <span data-fact="u5-pop">1 in 8</span> of the population and, if routine immunisation stops, <span data-fact="u5-share">about 2 in 5</span> of the infections.</p>
         </div>
       </article>
@@ -155,21 +155,22 @@
         <p class="st-step-num">8 of 9</p>
         <div class="st-step-body">
           <h3 id="sh-settings">Not every setting has two years</h3>
-          <p>Palestine has time because it starts protected. Where immunity gaps are already open there is little or none: <span data-fact="first-year">in Haiti and Papua New Guinea the model has a large outbreak within the first year in every run</span>, whatever happens to routine immunisation.</p>
-          <p>Where measles already circulates, epidemics continue either way: even with routine immunisation maintained, <span data-fact="recurring-y1">61% to 100%</span> of runs have a large outbreak in the first year. What matters there is how much stopping adds. In <span data-fact="ex-name">Sudan</span> the model has about <strong data-fact="ex-extra">2.7 million</strong> more infections over five years (between <span data-fact="ex-extra-lo">1.1 million</span> and <span data-fact="ex-extra-hi">5.3 million</span>), about <span data-fact="ex-u5">1.8 million</span> of them in children under five.</p>
-          <p><span data-fact="others">Burkina Faso and the United Kingdom</span> start protected, as Palestine does. If routine immunisation stops there, a large outbreak follows within a year in <span data-fact="others-y1">up to 16% of runs</span> and within two years in <span data-fact="others-y2">71% to 75%</span>. If it is maintained, the two-year figure is <span data-fact="others-y2-keep">at most 6%</span>. Each setting has a <a href="briefs.html">country brief</a>.</p>
+          <p>Palestine has time because it starts protected. Where immunity gaps are already open there is little or none: <span data-fact="first-year">the model has a large outbreak within two years in most runs</span>, whatever happens to routine immunisation.</p>
+          <p>Where measles already circulates, epidemics continue either way: even with routine immunisation maintained, <span data-fact="recurring-y1">1% to 70%</span> of runs have a large outbreak in the first year. What matters there is how much stopping adds. In <span data-fact="ex-name">Sudan</span> the model has about <strong data-fact="ex-extra">5.9 million</strong> more infections over five years (between <span data-fact="ex-extra-lo">3.5 million</span> and <span data-fact="ex-extra-hi">9.5 million</span>), about <span data-fact="ex-u5">3.8 million</span> of them in children under five.</p>
+          <p><span data-fact="others">Burkina Faso, Guatemala and the United Kingdom</span> start protected, as Palestine does. If routine immunisation stops there, a large outbreak follows within a year in <span data-fact="others-y1">up to 10% of runs</span> and within two years in <span data-fact="others-y2">23% to 44%</span>. If it is maintained, the two-year figure is <span data-fact="others-y2-keep">at most 2%</span>. Each setting has a <a href="briefs.html">country brief</a>.</p>
         </div>
       </article>
 
       <article class="st-step" data-step="explore" id="step-explore" aria-labelledby="sh-explore">
         <p class="st-step-num">9 of 9</p>
         <div class="st-step-body">
-          <h3 id="sh-explore">Planning, not prediction</h3>
-          <p>These are scenarios from a model, not forecasts. Their ranges are wide because nobody knows exactly how immune a population is. If routine immunisation stops, the outbreak arrives after about <span data-fact="acc-early">1.3</span> years in runs that assume true coverage is much lower than reported, and after <span data-fact="acc-late">2.5 years</span> in runs that assume it is much higher. If it is maintained, a large outbreak happens in <span data-fact="acc-keep-low">35 of the 60</span> runs that assume coverage is over-reported, and in <span data-fact="acc-keep-rest">none of the other 140</span>.</p>
+          <h3 id="sh-explore">Why the starting point is the hard part</h3>
+          <p>How immune a population already is decides almost everything that follows, and it is hard to pin down. Three things have to be known at once: how easily measles spreads where people live and mix (here between <span data-fact="r0-lo">8</span> and <span data-fact="r0-hi">24</span> people infected by each case in a fully susceptible population); how many children vaccination really reached and protected, which is not the same as the coverage that was reported; and how much infection went unrecorded, since reported cases are a small share of infections. Serosurveys tie all three down at once, because antibodies show who has met the disease or the vaccine, whoever counted them. Where a setting has none, the fit borrows from countries that do.</p>
+          <p>What is left shows in the runs. Split them in three by how easily measles spreads in the version of today each one started from: with routine immunisation stopped, the large outbreak arrives after about <span data-fact="imm-early">1.8</span> years in the least immune third and <span data-fact="imm-late">3.5 years</span> in the most immune third. Within two years it has happened in <span data-fact="imm-y2-less">52 of the 66 runs</span> at the less immune end and <span data-fact="imm-y2-more">0 of the 66</span> at the more immune end. Same model, same vaccination: the starting point does that.</p>
           <p>A national run is not a local forecast either. The model treats a country as one well-mixed population. Real outbreaks start in pockets of low immunity, where they can come sooner and stay smaller. And it counts infections, not reported cases or deaths.</p>
-          <p>So try your own setting. In the explorer you can describe a region, district or camp, set routine immunisation year by year, add a catch-up campaign and print the result as a brief.</p>
+          <p>In the explorer, the <strong>Starting immunity</strong> control holds the same runs to the more immune or the less immune end, so you can see how much of an answer rests on it. You can also describe a region, district or camp, set routine immunisation year by year, add a catch-up campaign and print the result as a brief.</p>
           <p class="st-step-cta"><a class="btn btn-primary" href="explore.html" data-explore="">Open the scenario explorer <!--icon:cilArrowRight--></a></p>
-          <p class="st-step-alt">Or start from <a href="explore.html?pop=100000" data-explore="pop=100000">a district of 100,000 people</a>, which runs the model live.</p>
+          <p class="st-step-alt">Or open it at <a href="explore.html?imm=less" data-explore="imm=less">the less immune end</a>, or start from <a href="explore.html?pop=100000" data-explore="pop=100000">a district of 100,000 people</a>, which runs the model live.</p>
         </div>
       </article>
     </div>
@@ -211,7 +212,7 @@
       <div class="st-how-head">
         <div>
           <p class="kicker">How it works, and what changed</p>
-          <h2 id="how-title">The same model, rebuilt inputs, ranges throughout</h2>
+          <h2 id="how-title">The same model, immunity fitted to surveys, ranges throughout</h2>
         </div>
         <a class="btn btn-light btn-scenario-header" href="methods.html"><!--icon:cilInfo text-muted me-2-->Read the methods</a>
       </div>
@@ -221,16 +222,16 @@
           <p>An age-structured, stochastic transmission model from the Jameel Institute, tracking infection, recovery and vaccination across 17 age groups. Its equations are unchanged. It runs in your browser; no server does the computing.</p>
         </li>
         <li>
-          <h3>Inputs rebuilt and benchmarked</h3>
-          <p>The inputs first shipped with the model gave vaccine doses at the wrong ages and counted too little immunity from past infection, so large outbreaks looked imminent everywhere: they implied R = <span data-fact="uk-old">8.0</span> for measles in the United Kingdom. Rebuilt from coverage and case data, they give <span data-fact="uk-reff">0.95</span> (<span data-fact="uk-reff-lo">0.62</span> to <span data-fact="uk-reff-hi">1.09</span>). The UK Health Security Agency's 2023 estimates for England are 0.48 to 0.83 outside London and 0.92 to 1.6 in London.</p>
+          <h3>Immunity fitted to blood-sample surveys</h3>
+          <p>The inputs first shipped with the model gave vaccine doses at the wrong ages and counted too little immunity from past infection, so large outbreaks looked imminent everywhere: they implied R = <span data-fact="uk-old">8.0</span> for measles in the United Kingdom. Fitted to serosurveys, the model gives <span data-fact="uk-reff">0.95</span> (<span data-fact="uk-reff-lo">0.84</span> to <span data-fact="uk-reff-hi">1.12</span>). The UK Health Security Agency's 2023 estimates for England are 0.48 to 0.83 outside London and 0.92 to 1.6 in London.</p>
         </li>
         <li>
           <h3>Uncertainty sampled, not hidden</h3>
-          <p>Every run draws how transmissible the disease is, how far the coverage data can be trusted and where the setting is in its epidemic cycle. Results are given as the middle run and the range that holds 95% of runs.</p>
+          <p>Every run draws one of the fitted versions of today, with its own transmissibility, its own level of protection and its own point in the epidemic cycle. Results are given as the middle run and the range that holds 95% of runs.</p>
         </li>
       </ol>
       <aside class="alert alert-warning st-caveat" aria-label="Caveats">
-        <p><strong>Read with care.</strong> JICVP is a prototype planning tool, not a forecast. It treats each setting as one well-mixed population, so real outbreaks, which start in pockets of low immunity, can be smaller and more local, or arrive sooner in those pockets, than a national run suggests. It counts model infections, including mild ones, not reported cases, and does not model deaths. Starting immunity is reconstructed from coverage and case data that are themselves uncertain, and has been checked against one benchmark, the United Kingdom. Diphtheria and pertussis results are experimental. See the <a href="methods.html#limitations">limitations</a>.</p>
+        <p><strong>Read with care.</strong> JICVP is a prototype planning tool, not a forecast. It treats each setting as one well-mixed population, so real outbreaks, which start in pockets of low immunity, can be smaller and more local, or arrive sooner in those pockets, than a national run suggests. It counts model infections, including mild ones, not reported cases, and does not model deaths. Starting immunity is fitted to serosurveys, which most settings do not have for most of these diseases, and has been checked against one benchmark, the United Kingdom. Diphtheria and pertussis results are experimental. See the <a href="methods.html#limitations">limitations</a>.</p>
       </aside>
     </div>
   </section>
