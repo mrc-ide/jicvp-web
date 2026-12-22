@@ -57,46 +57,39 @@
     {
       "id": "measles",
       "label": "Measles",
-      "R0_default": 15,
-      "R0": [12, 13, 14, 15, 16, 17, 18],
       "vaccines": ["MCV1", "MCV2"]
     },
     {
       "id": "diphtheria",
       "label": "Diphtheria",
-      "R0_default": 4,
-      "R0": [1, 2, 3, 4, 5, 6, 7],
       "vaccines": ["DTPCV1", "DTPCV3"]
     },
     {
       "id": "pertussis",
       "label": "Pertussis",
-      "R0_default": 12,
-      "R0": [9, 10, 11, 12, 13, 14, 15],
       "vaccines": ["DTPCV1", "DTPCV3"]
     }
   ],
-  "age_groups": ["0-4", "5-9", "10-14", "15-19", "20-24", "25-29", "30-34", "35-39", "40-44", "45-49", "50-54", "55-59", "60-64", "65-69", "70-74", "75-79", "80+"],
   "disease_parameters": [
     {
       "parameter": "incubation period",
       "description": "Time from infection to symptoms",
       "disease": "Measles",
-      "mean": 11,
-      "lower": 7,
-      "upper": 18,
+      "mean": 12.5,
+      "lower": 11.8,
+      "upper": 13.3,
       "unit": "days",
-      "source": "CDC Pink Book (Measles); Moss 2017"
+      "source": "Lessler et al. 2009 Lancet Infect Dis 9:291"
     },
     {
       "parameter": "incubation period",
       "description": "Time from infection to symptoms",
       "disease": "Diphtheria",
-      "mean": 4,
+      "mean": 1.4,
       "lower": 1,
       "upper": 10,
       "unit": "days",
-      "source": "CDC Pink Book (Diphtheria); Clarke 2019"
+      "source": "Truelove et al. 2020 Clin Infect Dis 71:89"
     },
     {
       "parameter": "incubation period",
@@ -122,11 +115,11 @@
       "parameter": "infectious period",
       "description": "Duration infectious",
       "disease": "Diphtheria",
-      "mean": 14,
-      "lower": 7,
-      "upper": 28,
+      "mean": 18.5,
+      "lower": 17.7,
+      "upper": 19.4,
       "unit": "days",
-      "source": "CDC Pink Book (Diphtheria); Clarke 2019"
+      "source": "Truelove et al. 2020 Clin Infect Dis 71:89 (colonisation)"
     },
     {
       "parameter": "infectious period",
@@ -162,11 +155,11 @@
       "parameter": "R0",
       "description": "Basic reproduction number",
       "disease": "Pertussis",
-      "mean": 15,
-      "lower": 12,
-      "upper": 17,
+      "mean": 5.5,
+      "lower": 5,
+      "upper": 20,
       "unit": null,
-      "source": "Cherry 2019; CDC Pink Book (Pertussis)"
+      "source": "serosurvey-calibration review 2026 (bank prior 5-20)"
     },
     {
       "parameter": "natural immunity waning period",
@@ -182,21 +175,21 @@
       "parameter": "natural immunity waning period",
       "description": "Duration of natural immunity",
       "disease": "Diphtheria",
-      "mean": 10,
-      "lower": 5,
-      "upper": 20,
+      "mean": 50,
+      "lower": 20,
+      "upper": null,
       "unit": "years",
-      "source": "Clarke 2019; CDC Pink Book (Diphtheria)"
+      "source": "Swart et al. 2016 PLoS One 11:e0148605; di Giovine et al. 2013 Epidemiol Infect 141:132 (finite, ~50 y)"
     },
     {
       "parameter": "natural immunity waning period",
       "description": "Duration of natural immunity",
       "disease": "Pertussis",
-      "mean": 10,
-      "lower": 4,
-      "upper": 20,
+      "mean": 20,
+      "lower": 7,
+      "upper": 60,
       "unit": "years",
-      "source": "Cherry 2019; CDC Pink Book (Pertussis)"
+      "source": "Wendelboe et al. 2005 Pediatr Infect Dis J 24:S58"
     },
     {
       "parameter": "proportion severe (hospitalized)",
@@ -382,11 +375,11 @@
       "parameter": "age maternal protection ends",
       "description": "Age when maternal protection ends",
       "disease": "Measles",
-      "mean": 9,
-      "lower": 6,
-      "upper": 12,
+      "mean": 4,
+      "lower": 2,
+      "upper": 6,
       "unit": "months",
-      "source": "Leuridan 2010; Moss 2017"
+      "source": "Leuridan et al. 2010 BMJ 340:c1626; Guerra et al. 2018 Vaccine 36:1248; Wang et al. 2023 Nat Commun 14:1746"
     },
     {
       "parameter": "age maternal protection ends",
@@ -411,132 +404,256 @@
   ],
   "vaccine_parameters": [
     {
-      "vaccine": "DTP",
-      "disease": "diphtheria",
-      "parameter": "short_term_waning",
-      "value": 10,
-      "unit": "years",
-      "dose": 1
-    },
-    {
-      "vaccine": "DTP",
-      "disease": "diphtheria",
-      "parameter": "long_term_waning",
-      "value": 66,
-      "unit": "years",
-      "dose": 1
-    },
-    {
-      "vaccine": "DTP",
-      "disease": "diphtheria",
-      "parameter": "short_term_protection",
-      "value": 0.97,
-      "unit": "proportion",
-      "dose": 1
-    },
-    {
-      "vaccine": "DTP",
-      "disease": "diphtheria",
-      "parameter": "long_term_protection",
-      "value": 0.5,
-      "unit": "proportion",
-      "dose": 1
-    },
-    {
-      "vaccine": "DTP",
-      "disease": "diphtheria",
-      "parameter": "short_term_waning",
-      "value": 10,
-      "unit": "years",
-      "dose": 6
-    },
-    {
-      "vaccine": "DTP",
-      "disease": "diphtheria",
-      "parameter": "long_term_waning",
-      "value": 66,
-      "unit": "years",
-      "dose": 6
-    },
-    {
-      "vaccine": "DTP",
-      "disease": "diphtheria",
-      "parameter": "short_term_protection",
-      "value": 0.99,
-      "unit": "proportion",
-      "dose": 6
-    },
-    {
-      "vaccine": "DTP",
-      "disease": "diphtheria",
-      "parameter": "long_term_protection",
-      "value": 0.8,
-      "unit": "proportion",
-      "dose": 6
-    },
-    {
-      "vaccine": "MMR",
+      "vaccine": "MCV1 9-11 months",
       "disease": "measles",
       "parameter": "short_term_waning",
-      "value": 15,
+      "value": 1,
       "unit": "years",
-      "dose": 1
+      "dose": 1,
+      "source": "Uzicanin & Zimmerman 2011 J Infect Dis 204:S133; Carazo et al. 2020 BMC Infect Dis 20:251; Hughes et al. 2020 Vaccine 38:460; Franconeri et al. 2023 Vaccine 41:5797; Schenk et al. 2021 Lancet Infect Dis 21:286"
     },
     {
-      "vaccine": "MMR",
+      "vaccine": "MCV1 9-11 months",
       "disease": "measles",
       "parameter": "long_term_waning",
-      "value": 25,
+      "value": 500,
       "unit": "years",
-      "dose": 1
+      "dose": 1,
+      "source": "Uzicanin & Zimmerman 2011 J Infect Dis 204:S133; Carazo et al. 2020 BMC Infect Dis 20:251; Hughes et al. 2020 Vaccine 38:460; Franconeri et al. 2023 Vaccine 41:5797; Schenk et al. 2021 Lancet Infect Dis 21:286"
     },
     {
-      "vaccine": "MMR",
+      "vaccine": "MCV1 9-11 months",
       "disease": "measles",
       "parameter": "short_term_protection",
-      "value": 0.93,
+      "value": 0.85,
       "unit": "proportion",
-      "dose": 1
+      "dose": 1,
+      "source": "Uzicanin & Zimmerman 2011 J Infect Dis 204:S133; Carazo et al. 2020 BMC Infect Dis 20:251; Hughes et al. 2020 Vaccine 38:460; Franconeri et al. 2023 Vaccine 41:5797; Schenk et al. 2021 Lancet Infect Dis 21:286"
     },
     {
-      "vaccine": "MMR",
+      "vaccine": "MCV1 9-11 months",
       "disease": "measles",
       "parameter": "long_term_protection",
       "value": 0.85,
       "unit": "proportion",
-      "dose": 1
+      "dose": 1,
+      "source": "Uzicanin & Zimmerman 2011 J Infect Dis 204:S133; Carazo et al. 2020 BMC Infect Dis 20:251; Hughes et al. 2020 Vaccine 38:460; Franconeri et al. 2023 Vaccine 41:5797; Schenk et al. 2021 Lancet Infect Dis 21:286"
     },
     {
-      "vaccine": "MMR",
+      "vaccine": "MCV1 12+ months",
       "disease": "measles",
       "parameter": "short_term_waning",
-      "value": 25,
+      "value": 1,
       "unit": "years",
-      "dose": 2
+      "dose": 1,
+      "source": "Uzicanin & Zimmerman 2011 J Infect Dis 204:S133; Carazo et al. 2020 BMC Infect Dis 20:251; Hughes et al. 2020 Vaccine 38:460; Franconeri et al. 2023 Vaccine 41:5797; Schenk et al. 2021 Lancet Infect Dis 21:286"
     },
     {
-      "vaccine": "MMR",
+      "vaccine": "MCV1 12+ months",
       "disease": "measles",
       "parameter": "long_term_waning",
-      "value": 75,
+      "value": 500,
       "unit": "years",
-      "dose": 2
+      "dose": 1,
+      "source": "Uzicanin & Zimmerman 2011 J Infect Dis 204:S133; Carazo et al. 2020 BMC Infect Dis 20:251; Hughes et al. 2020 Vaccine 38:460; Franconeri et al. 2023 Vaccine 41:5797; Schenk et al. 2021 Lancet Infect Dis 21:286"
     },
     {
-      "vaccine": "MMR",
+      "vaccine": "MCV1 12+ months",
+      "disease": "measles",
+      "parameter": "short_term_protection",
+      "value": 0.93,
+      "unit": "proportion",
+      "dose": 1,
+      "source": "Uzicanin & Zimmerman 2011 J Infect Dis 204:S133; Carazo et al. 2020 BMC Infect Dis 20:251; Hughes et al. 2020 Vaccine 38:460; Franconeri et al. 2023 Vaccine 41:5797; Schenk et al. 2021 Lancet Infect Dis 21:286"
+    },
+    {
+      "vaccine": "MCV1 12+ months",
+      "disease": "measles",
+      "parameter": "long_term_protection",
+      "value": 0.93,
+      "unit": "proportion",
+      "dose": 1,
+      "source": "Uzicanin & Zimmerman 2011 J Infect Dis 204:S133; Carazo et al. 2020 BMC Infect Dis 20:251; Hughes et al. 2020 Vaccine 38:460; Franconeri et al. 2023 Vaccine 41:5797; Schenk et al. 2021 Lancet Infect Dis 21:286"
+    },
+    {
+      "vaccine": "MCV2",
+      "disease": "measles",
+      "parameter": "short_term_waning",
+      "value": 1,
+      "unit": "years",
+      "dose": 2,
+      "source": "Uzicanin & Zimmerman 2011 J Infect Dis 204:S133; Carazo et al. 2020 BMC Infect Dis 20:251; Hughes et al. 2020 Vaccine 38:460; Franconeri et al. 2023 Vaccine 41:5797; Schenk et al. 2021 Lancet Infect Dis 21:286"
+    },
+    {
+      "vaccine": "MCV2",
+      "disease": "measles",
+      "parameter": "long_term_waning",
+      "value": 500,
+      "unit": "years",
+      "dose": 2,
+      "source": "Uzicanin & Zimmerman 2011 J Infect Dis 204:S133; Carazo et al. 2020 BMC Infect Dis 20:251; Hughes et al. 2020 Vaccine 38:460; Franconeri et al. 2023 Vaccine 41:5797; Schenk et al. 2021 Lancet Infect Dis 21:286"
+    },
+    {
+      "vaccine": "MCV2",
       "disease": "measles",
       "parameter": "short_term_protection",
       "value": 0.97,
       "unit": "proportion",
-      "dose": 2
+      "dose": 2,
+      "source": "Uzicanin & Zimmerman 2011 J Infect Dis 204:S133; Carazo et al. 2020 BMC Infect Dis 20:251; Hughes et al. 2020 Vaccine 38:460; Franconeri et al. 2023 Vaccine 41:5797; Schenk et al. 2021 Lancet Infect Dis 21:286"
     },
     {
-      "vaccine": "MMR",
+      "vaccine": "MCV2",
       "disease": "measles",
       "parameter": "long_term_protection",
-      "value": 0.9,
+      "value": 0.97,
       "unit": "proportion",
-      "dose": 2
+      "dose": 2,
+      "source": "Uzicanin & Zimmerman 2011 J Infect Dis 204:S133; Carazo et al. 2020 BMC Infect Dis 20:251; Hughes et al. 2020 Vaccine 38:460; Franconeri et al. 2023 Vaccine 41:5797; Schenk et al. 2021 Lancet Infect Dis 21:286"
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "short_term_waning",
+      "value": 1.4427,
+      "unit": "years",
+      "dose": 1,
+      "source": "Truelove et al. 2020 Clin Infect Dis 71:89; Kitamura et al. 2022 Hum Vaccin Immunother 18:2099700; Swart et al. 2016 PLoS One 11:e0148605; Hammarlund et al. 2016 Clin Infect Dis 62:1111"
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "long_term_waning",
+      "value": null,
+      "unit": "years",
+      "dose": 1,
+      "source": "Truelove et al. 2020 Clin Infect Dis 71:89; Kitamura et al. 2022 Hum Vaccin Immunother 18:2099700; Swart et al. 2016 PLoS One 11:e0148605; Hammarlund et al. 2016 Clin Infect Dis 62:1111"
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "short_term_protection",
+      "value": 0.3,
+      "unit": "proportion",
+      "dose": 1,
+      "source": "Truelove et al. 2020 Clin Infect Dis 71:89; Kitamura et al. 2022 Hum Vaccin Immunother 18:2099700; Swart et al. 2016 PLoS One 11:e0148605; Hammarlund et al. 2016 Clin Infect Dis 62:1111"
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "long_term_protection",
+      "value": 0.25,
+      "unit": "proportion",
+      "dose": 1,
+      "source": "Truelove et al. 2020 Clin Infect Dis 71:89; Kitamura et al. 2022 Hum Vaccin Immunother 18:2099700; Swart et al. 2016 PLoS One 11:e0148605; Hammarlund et al. 2016 Clin Infect Dis 62:1111"
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "short_term_waning",
+      "value": 3.60674,
+      "unit": "years",
+      "dose": 3,
+      "source": "Truelove et al. 2020 Clin Infect Dis 71:89; Kitamura et al. 2022 Hum Vaccin Immunother 18:2099700; Swart et al. 2016 PLoS One 11:e0148605; Hammarlund et al. 2016 Clin Infect Dis 62:1111"
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "long_term_waning",
+      "value": null,
+      "unit": "years",
+      "dose": 3,
+      "source": "Truelove et al. 2020 Clin Infect Dis 71:89; Kitamura et al. 2022 Hum Vaccin Immunother 18:2099700; Swart et al. 2016 PLoS One 11:e0148605; Hammarlund et al. 2016 Clin Infect Dis 62:1111"
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "short_term_protection",
+      "value": 0.4,
+      "unit": "proportion",
+      "dose": 3,
+      "source": "Truelove et al. 2020 Clin Infect Dis 71:89; Kitamura et al. 2022 Hum Vaccin Immunother 18:2099700; Swart et al. 2016 PLoS One 11:e0148605; Hammarlund et al. 2016 Clin Infect Dis 62:1111"
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "long_term_protection",
+      "value": 0.25,
+      "unit": "proportion",
+      "dose": 3,
+      "source": "Truelove et al. 2020 Clin Infect Dis 71:89; Kitamura et al. 2022 Hum Vaccin Immunother 18:2099700; Swart et al. 2016 PLoS One 11:e0148605; Hammarlund et al. 2016 Clin Infect Dis 62:1111"
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "short_term_waning",
+      "value": 14.8598,
+      "unit": "years",
+      "dose": 4,
+      "source": "Truelove et al. 2020 Clin Infect Dis 71:89; Kitamura et al. 2022 Hum Vaccin Immunother 18:2099700; Swart et al. 2016 PLoS One 11:e0148605; Hammarlund et al. 2016 Clin Infect Dis 62:1111"
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "long_term_waning",
+      "value": null,
+      "unit": "years",
+      "dose": 4,
+      "source": "Truelove et al. 2020 Clin Infect Dis 71:89; Kitamura et al. 2022 Hum Vaccin Immunother 18:2099700; Swart et al. 2016 PLoS One 11:e0148605; Hammarlund et al. 2016 Clin Infect Dis 62:1111"
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "short_term_protection",
+      "value": 0.4,
+      "unit": "proportion",
+      "dose": 4,
+      "source": "Truelove et al. 2020 Clin Infect Dis 71:89; Kitamura et al. 2022 Hum Vaccin Immunother 18:2099700; Swart et al. 2016 PLoS One 11:e0148605; Hammarlund et al. 2016 Clin Infect Dis 62:1111"
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "long_term_protection",
+      "value": 0.25,
+      "unit": "proportion",
+      "dose": 4,
+      "source": "Truelove et al. 2020 Clin Infect Dis 71:89; Kitamura et al. 2022 Hum Vaccin Immunother 18:2099700; Swart et al. 2016 PLoS One 11:e0148605; Hammarlund et al. 2016 Clin Infect Dis 62:1111"
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "short_term_waning",
+      "value": 21.6404,
+      "unit": "years",
+      "dose": 5,
+      "source": "Truelove et al. 2020 Clin Infect Dis 71:89; Kitamura et al. 2022 Hum Vaccin Immunother 18:2099700; Swart et al. 2016 PLoS One 11:e0148605; Hammarlund et al. 2016 Clin Infect Dis 62:1111"
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "long_term_waning",
+      "value": null,
+      "unit": "years",
+      "dose": 5,
+      "source": "Truelove et al. 2020 Clin Infect Dis 71:89; Kitamura et al. 2022 Hum Vaccin Immunother 18:2099700; Swart et al. 2016 PLoS One 11:e0148605; Hammarlund et al. 2016 Clin Infect Dis 62:1111"
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "short_term_protection",
+      "value": 0.4,
+      "unit": "proportion",
+      "dose": 5,
+      "source": "Truelove et al. 2020 Clin Infect Dis 71:89; Kitamura et al. 2022 Hum Vaccin Immunother 18:2099700; Swart et al. 2016 PLoS One 11:e0148605; Hammarlund et al. 2016 Clin Infect Dis 62:1111"
+    },
+    {
+      "vaccine": "DTP",
+      "disease": "diphtheria",
+      "parameter": "long_term_protection",
+      "value": 0.3,
+      "unit": "proportion",
+      "dose": 5,
+      "source": "Truelove et al. 2020 Clin Infect Dis 71:89; Kitamura et al. 2022 Hum Vaccin Immunother 18:2099700; Swart et al. 2016 PLoS One 11:e0148605; Hammarlund et al. 2016 Clin Infect Dis 62:1111"
     },
     {
       "vaccine": "DTP",
@@ -544,7 +661,8 @@
       "parameter": "short_term_waning",
       "value": 4,
       "unit": "years",
-      "dose": 3
+      "dose": 3,
+      "source": "Witt et al. 2012; Klein et al. 2012; McGirr & Fisman 2015 Pediatrics 135:331; Wendelboe et al. 2005 Pediatr Infect Dis J 24:S58"
     },
     {
       "vaccine": "DTP",
@@ -552,7 +670,8 @@
       "parameter": "long_term_waning",
       "value": 8,
       "unit": "years",
-      "dose": 3
+      "dose": 3,
+      "source": "Witt et al. 2012; Klein et al. 2012; McGirr & Fisman 2015 Pediatrics 135:331; Wendelboe et al. 2005 Pediatr Infect Dis J 24:S58"
     },
     {
       "vaccine": "DTP",
@@ -560,7 +679,8 @@
       "parameter": "short_term_protection",
       "value": 0.85,
       "unit": "proportion",
-      "dose": 3
+      "dose": 3,
+      "source": "Witt et al. 2012; Klein et al. 2012; McGirr & Fisman 2015 Pediatrics 135:331; Wendelboe et al. 2005 Pediatr Infect Dis J 24:S58"
     },
     {
       "vaccine": "DTP",
@@ -568,23 +688,26 @@
       "parameter": "long_term_protection",
       "value": 0.3,
       "unit": "proportion",
-      "dose": 3
+      "dose": 3,
+      "source": "Witt et al. 2012; Klein et al. 2012; McGirr & Fisman 2015 Pediatrics 135:331; Wendelboe et al. 2005 Pediatr Infect Dis J 24:S58"
     },
     {
       "vaccine": "DTP",
       "disease": "pertussis",
       "parameter": "short_term_waning",
-      "value": 5,
+      "value": 4,
       "unit": "years",
-      "dose": 5
+      "dose": 5,
+      "source": "Witt et al. 2012; Klein et al. 2012; McGirr & Fisman 2015 Pediatrics 135:331; Wendelboe et al. 2005 Pediatr Infect Dis J 24:S58"
     },
     {
       "vaccine": "DTP",
       "disease": "pertussis",
       "parameter": "long_term_waning",
-      "value": 12,
+      "value": 8,
       "unit": "years",
-      "dose": 5
+      "dose": 5,
+      "source": "Witt et al. 2012; Klein et al. 2012; McGirr & Fisman 2015 Pediatrics 135:331; Wendelboe et al. 2005 Pediatr Infect Dis J 24:S58"
     },
     {
       "vaccine": "DTP",
@@ -592,21 +715,95 @@
       "parameter": "short_term_protection",
       "value": 0.9,
       "unit": "proportion",
-      "dose": 5
+      "dose": 5,
+      "source": "Witt et al. 2012; Klein et al. 2012; McGirr & Fisman 2015 Pediatrics 135:331; Wendelboe et al. 2005 Pediatr Infect Dis J 24:S58"
     },
     {
       "vaccine": "DTP",
       "disease": "pertussis",
       "parameter": "long_term_protection",
-      "value": 0.5,
+      "value": 0.3,
       "unit": "proportion",
-      "dose": 5
+      "dose": 5,
+      "source": "Witt et al. 2012; Klein et al. 2012; McGirr & Fisman 2015 Pediatrics 135:331; Wendelboe et al. 2005 Pediatr Infect Dis J 24:S58"
+    },
+    {
+      "vaccine": "DTwP",
+      "disease": "pertussis",
+      "parameter": "short_term_waning",
+      "value": 8,
+      "unit": "years",
+      "dose": 3,
+      "source": "Witt et al. 2012; Klein et al. 2012; McGirr & Fisman 2015 Pediatrics 135:331; Wendelboe et al. 2005 Pediatr Infect Dis J 24:S58"
+    },
+    {
+      "vaccine": "DTwP",
+      "disease": "pertussis",
+      "parameter": "long_term_waning",
+      "value": 16,
+      "unit": "years",
+      "dose": 3,
+      "source": "Witt et al. 2012; Klein et al. 2012; McGirr & Fisman 2015 Pediatrics 135:331; Wendelboe et al. 2005 Pediatr Infect Dis J 24:S58"
+    },
+    {
+      "vaccine": "DTwP",
+      "disease": "pertussis",
+      "parameter": "short_term_protection",
+      "value": 0.9,
+      "unit": "proportion",
+      "dose": 3,
+      "source": "Witt et al. 2012; Klein et al. 2012; McGirr & Fisman 2015 Pediatrics 135:331; Wendelboe et al. 2005 Pediatr Infect Dis J 24:S58"
+    },
+    {
+      "vaccine": "DTwP",
+      "disease": "pertussis",
+      "parameter": "long_term_protection",
+      "value": 0.3,
+      "unit": "proportion",
+      "dose": 3,
+      "source": "Witt et al. 2012; Klein et al. 2012; McGirr & Fisman 2015 Pediatrics 135:331; Wendelboe et al. 2005 Pediatr Infect Dis J 24:S58"
+    },
+    {
+      "vaccine": "DTwP",
+      "disease": "pertussis",
+      "parameter": "short_term_waning",
+      "value": 8,
+      "unit": "years",
+      "dose": 5,
+      "source": "Witt et al. 2012; Klein et al. 2012; McGirr & Fisman 2015 Pediatrics 135:331; Wendelboe et al. 2005 Pediatr Infect Dis J 24:S58"
+    },
+    {
+      "vaccine": "DTwP",
+      "disease": "pertussis",
+      "parameter": "long_term_waning",
+      "value": 16,
+      "unit": "years",
+      "dose": 5,
+      "source": "Witt et al. 2012; Klein et al. 2012; McGirr & Fisman 2015 Pediatrics 135:331; Wendelboe et al. 2005 Pediatr Infect Dis J 24:S58"
+    },
+    {
+      "vaccine": "DTwP",
+      "disease": "pertussis",
+      "parameter": "short_term_protection",
+      "value": 0.9,
+      "unit": "proportion",
+      "dose": 5,
+      "source": "Witt et al. 2012; Klein et al. 2012; McGirr & Fisman 2015 Pediatrics 135:331; Wendelboe et al. 2005 Pediatr Infect Dis J 24:S58"
+    },
+    {
+      "vaccine": "DTwP",
+      "disease": "pertussis",
+      "parameter": "long_term_protection",
+      "value": 0.3,
+      "unit": "proportion",
+      "dose": 5,
+      "source": "Witt et al. 2012; Klein et al. 2012; McGirr & Fisman 2015 Pediatrics 135:331; Wendelboe et al. 2005 Pediatr Infect Dis J 24:S58"
     }
   ],
   "provenance": {
-    "prevail_version": "0.1.0",
-    "prevail_sha": "89434e37cafbd64fa5515ddccfedd297c92bfb4a",
+    "prevail_version": "0.6.7",
+    "prevail_sha": "33cb537fe8d77e3c637481baf8abad72194074f1",
     "jicvp_sha": "1b12052e87bac1107f73e812ff97dd12ac8921e1",
-    "exported": "2026-11-20"
+    "exported": "2026-12-22"
   }
 }
