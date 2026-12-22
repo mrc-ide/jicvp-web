@@ -7,7 +7,6 @@
   "scripts": {
     "skadi": "bash scripts/skadi_build.sh",
     "wasm": "node scripts/wasm_build.mjs build/model.opt.json build/model.wasm",
-    "reconstruct": "node scripts/reconstruct.mjs",
     "worlds": "node scripts/worlds_summary.mjs",
     "precompute": "node scripts/precompute.mjs",
     "build": "node scripts/build.mjs",

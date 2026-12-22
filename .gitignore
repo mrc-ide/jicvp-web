@@ -6,3 +6,8 @@ dist/
 .DS_Store
 dist-*/
 tmp/
+
+# working notes, kept locally
+HANDOVER.md
+NOTES_FOR_PREVAIL.md
+NOTES_FOR_SKADI.md
