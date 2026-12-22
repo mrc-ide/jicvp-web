@@ -1,16 +1,16 @@
 // Validation of the WebAssembly model (build/model.wasm, src/fastsim.js) against PREVAIL in R and against the
 // JavaScript model it was generated from.
 //
-// For each reference in tests/reference/<ISO>_<disease>_<R0>/, both scenarios, from R's parameters and from the
-// site's own scenario builder (exactly the cases of tests/validate.mjs):
+// For each reference in tests/reference/<ISO>_<disease>_w<world>/, both scenarios, from the parameters R ran and from
+// the site's own scenario builder (exactly the cases of tests/validate.mjs):
 //   1. each particle started from R's xoshiro256+ state: every daily new-infection count identical to R, total S
 //      within 1e-6 (relative)
 //   2. deterministic mode against dust2's deterministic = TRUE: max relative difference in daily new infections
 //      below 1e-9
 //   3. against the JavaScript model under dust2-js (particle 0, and deterministic): every element of the state
 //      bit-identical on every day
-//   4. skipping the Reff block (step(n, { reff: false | "last" })) leaves every other state variable bit-identical,
-//      and Reff is right again after a step that computes it
+//   4. stepping several days at once, and with the { reff } option the engine passes (which does nothing now that
+//      the model has no Reff output), leaves the state bit-identical
 // plus: { seed } gives the stream of Xoshiro256Plus.fromSeed(seed). Then timings, PSE measles, 3-year run, warm.
 // Exits 1 on any failure.
 //
@@ -20,6 +20,7 @@ import { dirname, join } from "node:path";
 import { System } from "@reside-ic/dust2";
 import { loadGenerator, prepareParams, MontyRandom, DeterministicRandom, Xoshiro256Plus } from "../src/rng.js";
 import { buildParams } from "../src/engine.js";
+import { scenario } from "../data-raw/reference_params.mjs";
 import { FastSim } from "../src/fastsim.js";
 
 const root = join(dirname(new URL(import.meta.url).pathname), "..");
@@ -50,20 +51,15 @@ const refs = readdirSync(join(root, "tests/reference")).sort();
 let pass = true, nChecks = 0, nRows = 0, nPass = 0;
 const t0 = Date.now();
 for (const ref of refs) {
-  const [iso, disease, R0] = ref.split("_");
-  const base = read(`tests/reference/${ref}/shiny_base.json`);   // the Shiny JICVP's inputs for this setting
-  const inputs = read(`tests/reference/${ref}/shiny_inputs.json`);
+  const cs = read(`tests/reference/${ref}/case.json`);
+  const base = read(`stores/prevail/formAssets/${cs.iso.toLowerCase()}__${cs.disease}.json`);
+  const inputs = read(`site/inputs/${cs.iso}_${cs.disease}.json`);
   for (const sc of ["no_change", "change"]) {
     const rp = read(`tests/reference/${ref}/params_${sc}.json`);
     const ex = read(`tests/reference/${ref}/r_exact_${sc}.json`);
     const det = read(`tests/reference/${ref}/r_det_${sc}.json`);
     const bytes = Uint8Array.from(ex.rng_state_hex.match(/../g).map((h) => parseInt(h, 16)));
-    const ages = rp.seeded.slice(0, rp.n_age);
-    const years = rp.tt_vaccination_coverage.length;
-    const site = buildParams(base, inputs, { R0: +R0, accuracy: 1, exact: true, population: 0, S0: inputs.by_R0[R0].S0, Rpop0: inputs.by_R0[R0].Rpop0 }, {
-        days: 365 * years, coverage: Array(years).fill(sc === "change" ? 0 : 1),
-      seeds: [{ day: 0, n: ages.reduce((a, b) => a + b, 0), ages }],
-    });
+    const site = buildParams(base, inputs, inputs.worlds[cs.world], scenario(sc, cs.seed_ages));
     for (const [pname, params] of [["R parameters", prepareParams(rp)], ["site scenario builder", site]]) {
       // 1. against R, particle by particle
       let identical = true, sOk = true;
@@ -83,14 +79,13 @@ for (const ref of refs) {
         if (t > 0) dsim.step(det.time[t] - det.time[t - 1]);
         rel = Math.max(rel, Math.abs(dsim.total("new_case") - det.new_case[t]) / Math.max(1, det.new_case[t]));
       }
-      // 3. against the JavaScript model, whole state, every day; 4. skipping Reff
+      // 3. against the JavaScript model, whole state, every day; 4. stepping in blocks
       const days = ex.time[ex.time.length - 1];
       const rngOf = () => bytes.slice(0, 32);
       const js = jsSystem(params, new MontyRandom(Xoshiro256Plus.fromBytes(bytes, 0)));
       const jsDet = jsSystem(params, new DeterministicRandom());
       const w = mod.create(params, { rng: rngOf() }), wDet = mod.create(params, { rng: "deterministic" });
       const wOff = mod.create(params, { rng: rngOf() }), wLast = mod.create(params, { rng: rngOf() });
-      const reffAt = w.layout.Reff.start;
       let diffs = stateDiff(js, w) + stateDiff(jsDet, wDet), skipDiffs = 0;
       for (let d = 1; d <= days; d++) {
         js.runToTime(d);
@@ -99,31 +94,28 @@ for (const ref of refs) {
         wDet.step(1);
         wOff.step(1, { reff: false });
         diffs += stateDiff(js, w) + stateDiff(jsDet, wDet);
-        skipDiffs += stateDiff(js, wOff, reffAt); // everything but Reff
+        skipDiffs += stateDiff(js, wOff);
         if (d % 7 === 0) {
           wLast.step(7, { reff: "last" });
-          skipDiffs += stateDiff(js, wLast); // including Reff
+          skipDiffs += stateDiff(js, wLast);
         }
       }
-      const rngA = w.rngState(), rngB = wOff.rngState(); // the random number stream is not affected either
+      const rngA = w.rngState(), rngB = wOff.rngState(); // the random number stream is the same too
       const sameRng = rngA.every((b, i) => b === rngB[i]) ? 0 : 1;
-      wOff.step(1); // a step that computes Reff again
-      js.runToTime(days + 1);
-      skipDiffs += stateDiff(js, wOff);
 
       const ok = identical && sOk && rel < 1e-9 && diffs === 0 && skipDiffs === 0 && sameRng === 0;
       if (!ok) pass = false;
       nRows++;
       if (ok) nPass++;
       console.log(`${ok ? "PASS" : "FAIL"} ${ref} · ${sc} · ${pname}: vs R daily infections identical=${identical}, S ok=${sOk}, ` +
-        `deterministic max rel ${rel.toExponential(1)}; vs JS state elements differing=${diffs}, with Reff skipped=${skipDiffs + sameRng}`);
+        `deterministic max rel ${rel.toExponential(1)}; vs JS state elements differing=${diffs}, stepping in blocks=${skipDiffs + sameRng}`);
     }
   }
 }
 
 // { seed }: the stream of Xoshiro256Plus.fromSeed(seed)
 {
-  const params = prepareParams(read("tests/reference/PSE_measles_15/params_change.json"));
+  const params = prepareParams(read("tests/reference/PSE_measles_w37/params_change.json"));
   let diffs = 0;
   for (const seed of [1, 42, 20240117, 2 ** 40 + 3]) {
     const js = jsSystem(params, new MontyRandom(Xoshiro256Plus.fromSeed(seed)));
@@ -140,11 +132,11 @@ console.log(`\n${pass ? "PASS" : "FAIL"}: ${nPass}/${nRows} cases; ${nChecks.toL
   `and the whole state with the JavaScript model on every day (${((Date.now() - t0) / 1000).toFixed(0)} s)\n`);
 
 // ---------------------------------------------------------------------------------------------------------
-// Timing: PSE measles, RI stopped, 3 years, one thread, best of several warm runs
+// Timing: PSE measles (the reference world), RI stopped, 3 years, one thread, best of several warm runs
 {
   const DAYS = 1095;
-  const params = prepareParams(read("tests/reference/PSE_measles_15/params_change.json"));
-  const ex = read("tests/reference/PSE_measles_15/r_exact_change.json");
+  const params = prepareParams(read("tests/reference/PSE_measles_w37/params_change.json"));
+  const ex = read("tests/reference/PSE_measles_w37/r_exact_change.json");
   const bytes = Uint8Array.from(ex.rng_state_hex.match(/../g).map((h) => parseInt(h, 16)));
   const rngOf = (r) => bytes.slice(32 * (r % 4), 32 * (r % 4) + 32);
   const best = (f, reps) => {
@@ -158,8 +150,8 @@ console.log(`\n${pass ? "PASS" : "FAIL"}: ${nPass}/${nRows} cases; ${nChecks.toL
   for (let i = 0; i < 10; i++) wasmRun(1, {})(i);
   rows.push(["WebAssembly, daily steps", best(wasmRun(1, {}), 30)]);
   rows.push(["WebAssembly, weekly steps", best(wasmRun(7, {}), 30)]);
-  rows.push(['WebAssembly, weekly steps, Reff on the last day of each ({ reff: "last" })', best(wasmRun(7, { reff: "last" }), 30)]);
-  rows.push(["WebAssembly, weekly steps, Reff skipped ({ reff: false })", best(wasmRun(7, { reff: false }), 30)]);
+  rows.push(['WebAssembly, weekly steps ({ reff: "last" }, as the engine calls it)', best(wasmRun(7, { reff: "last" }), 30)]);
+  rows.push(["WebAssembly, weekly steps ({ reff: false }, as the engine calls it)", best(wasmRun(7, { reff: false }), 30)]);
   rows.push(["WebAssembly, deterministic, weekly steps", best(wasmRun(7, {}, "deterministic"), 30)]);
   const create = best(() => mod.create(params, { rng: rngOf(0) }), 200);
   console.log(`Timing (PSE measles, ${DAYS} daily steps, state length ${mod.create(params, { rng: rngOf(0) }).length}, node ${process.version}):`);
