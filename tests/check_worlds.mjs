@@ -28,7 +28,7 @@ for (const k of keys) {
   const inputs = read(`site/inputs/${k}.json`);
   const [iso, disease] = k.split("_");
   const base = read(`stores/prevail/formAssets/${iso.toLowerCase()}__${disease}.json`);
-  if (!inputs.worlds.some((w) => "params" in w)) { console.log(`${k}: skipped (not written by PREVAIL::write_jicvp_inputs)`); continue; }
+  if (!inputs.worlds.some((w) => "params" in w)) { console.log(`FAIL ${k}: no world has its own params (not written by PREVAIL::write_jicvp_inputs); a skipped file counts as a failure`); fail++; checked++; continue; }
   let worst = 0, worstBase = 0;
   for (const w of inputs.worlds) {
     const rel = (x) => Math.abs(x - w.reff) / Math.max(w.reff, 1e-9);

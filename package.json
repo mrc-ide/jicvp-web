@@ -11,7 +11,7 @@
     "worlds": "node scripts/worlds_summary.mjs",
     "precompute": "node scripts/precompute.mjs",
     "build": "node scripts/build.mjs",
-    "validate": "node tests/validate.mjs && node tests/validate_wasm.mjs",
+    "validate": "node tests/check_worlds.mjs && node tests/validate.mjs && node tests/validate_wasm.mjs",
     "serve": "python3 -m http.server --bind 127.0.0.1 --directory dist 8000",
     "test": "node tests/check_page.mjs"
   },
