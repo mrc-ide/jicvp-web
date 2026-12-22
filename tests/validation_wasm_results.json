@@ -1,9 +1,9 @@
 {
   "pass": true,
-  "cases": 16,
-  "passed": 16,
-  "daily_counts": 70144,
+  "cases": 32,
+  "passed": 32,
+  "daily_counts": 140288,
   "date": "2026-12-22",
-  "summary": "16/16 cases: the WebAssembly model gives the same 70,144 daily infection counts as PREVAIL in R (dust2) and the same state as the JavaScript model on every day",
-  "speedup_over_javascript": 4.6
+  "summary": "32/32 cases: the WebAssembly model gives the same 140,288 daily infection counts as PREVAIL in R (dust2) and the same state as the JavaScript model on every day",
+  "speedup_over_javascript": 5.4
 }

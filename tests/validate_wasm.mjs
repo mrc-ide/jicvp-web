@@ -19,7 +19,7 @@ import { readFileSync, readdirSync, existsSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { System } from "@reside-ic/dust2";
 import { loadGenerator, prepareParams, MontyRandom, DeterministicRandom, Xoshiro256Plus } from "../src/rng.js";
-import { buildParams } from "../src/engine.js";
+import { buildParams, runScenario } from "../src/engine.js";
 import { scenario } from "../data-raw/reference_params.mjs";
 import { FastSim } from "../src/fastsim.js";
 
@@ -59,7 +59,7 @@ for (const ref of refs) {
     const ex = read(`tests/reference/${ref}/r_exact_${sc}.json`);
     const det = read(`tests/reference/${ref}/r_det_${sc}.json`);
     const bytes = Uint8Array.from(ex.rng_state_hex.match(/../g).map((h) => parseInt(h, 16)));
-    const site = buildParams(base, inputs, inputs.worlds[cs.world], scenario(sc, cs.seed_ages));
+    const site = buildParams(base, inputs, inputs.worlds[cs.world], scenario(sc, cs.seed_ages, cs.r0_factor));
     for (const [pname, params] of [["R parameters", prepareParams(rp)], ["site scenario builder", site]]) {
       // 1. against R, particle by particle
       let identical = true, sOk = true;
@@ -111,6 +111,20 @@ for (const ref of refs) {
         `deterministic max rel ${rel.toExponential(1)}; vs JS state elements differing=${diffs}, stepping in blocks=${skipDiffs + sameRng}`);
     }
   }
+}
+
+// the R0 factor through the engine's run loop, WebAssembly against JavaScript: with the factor the two give the same
+// runs (every daily infection count and R today), and the factor does move the result (R today by the factor, to 1e-8:
+// src/reff.js finds the dominant eigenvalue by iteration)
+for (const [iso, disease, f] of [["PSE", "measles", 1.4], ["AFG", "diphtheria", 0.7]]) {
+  const base = read(`stores/prevail/formAssets/${iso.toLowerCase()}__${disease}.json`), inputs = read(`site/inputs/${iso}_${disease}.json`);
+  const sc = { days: 365, coverage: [1], seeds: [{ day: 0, n: 10 }], r0Factor: f };
+  const w = runScenario({ wasm: mod }, base, inputs, sc, { to: 3 }), j = runScenario({ generator: gen }, base, inputs, sc, { to: 3 });
+  const plain = runScenario({ wasm: mod }, base, inputs, { ...sc, r0Factor: undefined }, { to: 3 });
+  const same = w.every((r, i) => r.inc.every((v, d) => v === j[i].inc[d]) && r.reff.every((v, k) => v === j[i].reff[k]) && r.R0 === j[i].R0);
+  const moved = w.every((r, i) => Math.abs(r.reff[0] / plain[i].reff[0] - f) < 1e-8) && w.some((r, i) => r.total !== plain[i].total);
+  if (!same || !moved) pass = false;
+  console.log(`${same && moved ? "PASS" : "FAIL"} R0 factor ${f} · ${iso} ${disease}: WebAssembly = JavaScript on every daily count and R today (${same}); R today scaled by the factor and results moved (${moved})`);
 }
 
 // { seed }: the stream of Xoshiro256Plus.fromSeed(seed)

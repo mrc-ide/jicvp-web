@@ -3,7 +3,8 @@
 #
 # data-raw/reference_params.mjs first writes, for each case in tests/reference/<ISO>_<disease>_w<world>/, the exact
 # parameters the site's engine passes to the model (src/engine.js buildParams, for one fitted world and two
-# scenarios). This script runs those same parameters with PREVAIL's model, PREVAIL:::transmission_model(), and writes:
+# scenarios; some cases with every R0 scaled by a factor, the folder name ending _r0x<factor>). This script runs those
+# same parameters with PREVAIL's model, PREVAIL:::transmission_model(), and writes:
 #   r_exact_<scenario>.json  4 particles + their initial random number generator state (xoshiro256+ raw bytes), and
 #                            daily new infections, total S and total population per particle, for a bit-for-bit
 #                            comparison
@@ -37,7 +38,10 @@ read_params <- function(path) {
   p
 }
 
+# REF_ONLY: a pattern; only the cases whose folder name matches it are run (to add cases without redoing the others)
+only <- Sys.getenv("REF_ONLY", "")
 for (case in list.dirs(ref_root, recursive = FALSE)) {
+  if (nzchar(only) && !grepl(only, basename(case))) next
   info <- jsonlite::read_json(file.path(case, "case.json"))
   times <- 0:(365 * info$years)
   for (sc in c("no_change", "change")) {

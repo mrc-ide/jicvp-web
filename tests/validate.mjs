@@ -10,13 +10,17 @@
 //   3. deterministic mode (every draw replaced by its expectation) against dust2's deterministic = TRUE: max relative
 //      difference in daily new infections below 1e-9
 // for both the Skadi-built model.json and the hoisted build the site serves (scripts/optimise_model.mjs).
+// Cases whose folder ends _r0x<factor> multiply the fitted run's R0 by that factor (the explorer's R0 slider, the
+// scenario's r0Factor): R ran R0 = the run's own R0 x factor, with the same starting state, and 1 and 2 above check that
+// the site's builder gives exactly that. After the loop, the reproduction number today (src/reff.js) is checked to scale
+// by the factor, and the starting state not to move.
 // Writes tests/validation_results.{json,md}; exits 1 on any failure.
 //
 //   node tests/validate.mjs
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { loadGenerator, prepareParams, simulate, MontyRandom, DeterministicRandom, Xoshiro256Plus } from "../src/rng.js";
-import { buildParams } from "../src/engine.js";
+import { buildParams, runScenario } from "../src/engine.js";
 import { scenario } from "../data-raw/reference_params.mjs";
 
 const root = join(dirname(new URL(import.meta.url).pathname), "..");
@@ -37,8 +41,10 @@ for (const [mname, mpath] of Object.entries(models)) {
       const rp = read(`tests/reference/${ref}/params_${sc}.json`);
       const ex = read(`tests/reference/${ref}/r_exact_${sc}.json`);
       const bytes = Uint8Array.from(ex.rng_state_hex.match(/../g).map((h) => parseInt(h, 16)));
-      const site = buildParams(base, inputs, inputs.worlds[cs.world], scenario(sc, cs.seed_ages));
+      const site = buildParams(base, inputs, inputs.worlds[cs.world], scenario(sc, cs.seed_ages, cs.r0_factor));
       const sameParams = JSON.stringify(JSON.parse(JSON.stringify(site))) === JSON.stringify(rp);
+      const world = inputs.worlds[cs.world];
+      if (cs.r0_factor && !(site.R0.length === 1 && site.R0[0] === world.R0 * cs.r0_factor)) { pass = false; console.log(`FAIL ${ref} · ${sc}: R0 is not the fitted run's R0 times ${cs.r0_factor}`); }
       if (!sameParams) { pass = false; console.log(`FAIL ${ref} · ${sc}: the site's scenario builder no longer gives the parameters R ran`); }
       for (const [pname, params] of [["R parameters", prepareParams(rp)], ["site scenario builder", site]]) {
         const rands = Array.from({ length: ex.n_particles }, (_, p) => new MontyRandom(Xoshiro256Plus.fromBytes(bytes, 32 * p)));
@@ -59,6 +65,23 @@ for (const [mname, mpath] of Object.entries(models)) {
         console.log(`${ok ? "PASS" : "FAIL"} ${mname} · ${ref} · ${sc} · ${pname}: daily infections identical=${identical}, S ok=${sOk}, deterministic max rel ${rel.toExponential(1)}`);
       }
     }
+  }
+}
+// the R0 factor on its own, through the engine's run loop: starting state untouched, R0 scaled by exactly the factor, R today by
+// the factor to 1e-8 (src/reff.js finds the dominant eigenvalue by iteration), the fitted R0 reported unscaled, and a factor
+// of 1 (or none) the same as before
+{
+  const model = { generator: loadGenerator(read(models["served build (hoisted)"])) };
+  for (const [iso, disease, f] of [["PSE", "measles", 0.7], ["SDN", "pertussis", 1.4]]) {
+    const base = read(`stores/prevail/formAssets/${iso.toLowerCase()}__${disease}.json`), inputs = read(`site/inputs/${iso}_${disease}.json`);
+    const sc = { days: 56, coverage: [1], seeds: [{ day: 0, n: 10 }] };
+    const a = runScenario(model, base, inputs, sc, { to: 3 }), b = runScenario(model, base, inputs, { ...sc, r0Factor: f }, { to: 3 }), one = runScenario(model, base, inputs, { ...sc, r0Factor: 1 }, { to: 3 });
+    const w = inputs.worlds[a[0].world];
+    const start = (x) => JSON.stringify(["S0", "Rpop0", "I0"].map((k) => buildParams(base, inputs, w, x, () => 0.5)[k]));
+    const ok = a.every((r, i) => b[i].world === r.world && b[i].R0 === r.R0 * f && b[i].R0fit === r.R0 && Math.abs(b[i].reff[0] / r.reff[0] - f) < 1e-8 && one[i].R0 === r.R0 && one[i].inc.every((v, d) => v === r.inc[d]))
+      && start(sc) === start({ ...sc, r0Factor: f });
+    if (!ok) pass = false;
+    console.log(`${ok ? "PASS" : "FAIL"} R0 factor ${f} · ${iso} ${disease}: starting state unchanged, R0 scaled by exactly the factor, R today by the factor, factor 1 identical to none`);
   }
 }
 const nChecks = rows.reduce((a, r) => a + r.particles * r.days, 0);

@@ -49,6 +49,24 @@ async function check(label, { width, height, mobile, cpu }) {
     if (marks < 3) problems.push(`${label} explorer: ${id} not drawn`);
   }
   await shot("explore-default");
+  // the R0 slider: moving it runs the model live and changes the result (R today scales with R0); reset restores the
+  // precomputed default
+  const reffTile = "document.querySelectorAll('#ex-tiles .tile-value')[3].textContent";
+  const reff0 = await p.evaluate(reffTile);
+  const resetShown = "getComputedStyle(document.querySelector('#ex-r0-reset')).display !== 'none'";
+  if (await p.evaluate(resetShown)) problems.push(`${label} explorer: the R0 reset button shows at the default`);
+  await p.evaluate("window.__explore.done = undefined; const r = document.querySelector('#ex-r0'); r.value = String(+r.value * 1.5); r.dispatchEvent(new Event('input', { bubbles: true }))");
+  if ((await p.waitFor(ready, 180000)) < 0) problems.push(`${label} explorer: the live run after moving the R0 slider never finished`);
+  const moved = await p.evaluate(`({ source: window.__explore?.source, reff: ${reffTile}, url: location.search, help: document.querySelector('#ex-r0-help').textContent })`);
+  if (!(await p.evaluate(resetShown))) problems.push(`${label} explorer: the R0 reset button is hidden after moving the slider`);
+  if (moved.source !== "live") problems.push(`${label} explorer: moving R0 did not run the model live`);
+  if (!(parseFloat(moved.reff) > 1.2 * parseFloat(reff0))) problems.push(`${label} explorer: R today did not rise with R0 (${reff0} -> ${moved.reff})`);
+  if (!/r0=/.test(moved.url) || !/multiplied by 1\.5/.test(moved.help)) problems.push(`${label} explorer: R0 not in the URL or the help text (${moved.url})`);
+  await p.evaluate("window.__explore.done = undefined; document.querySelector('#ex-r0-reset').click()");
+  if ((await p.waitFor(ready, 60000)) < 0) problems.push(`${label} explorer: reset of the R0 slider never finished`);
+  if (await p.evaluate(resetShown)) problems.push(`${label} explorer: the R0 reset button still shows after reset`);
+  const back = await p.evaluate(`({ source: window.__explore?.source, reff: ${reffTile}, url: location.search })`);
+  if (back.source !== "precomputed" || back.reff !== reff0 || /r0=/.test(back.url)) problems.push(`${label} explorer: reset did not restore the default (${JSON.stringify(back)} against ${reff0})`);
   // a custom population with a campaign runs the model live (WebAssembly where the browser has it)
   await p.goto(`${url}explore.html?c=SDN&pop=100000&gap=20&y=3&camp=6:80:u15&n=16`);
   if ((await p.waitFor(ready, 180000)) < 0) problems.push(`${label} explorer: the live model never finished`);

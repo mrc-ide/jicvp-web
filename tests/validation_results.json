@@ -1,13 +1,17 @@
 {
   "pass": true,
-  "summary": "32/32 checks passed: 140,160 daily infection counts identical to PREVAIL in R (dust2), 4 fitted runs (AFG_diphtheria_w155, GBR_measles_w27, PSE_measles_w37, SDN_pertussis_w151), both the Skadi build and the served build, from the parameters R ran and the site's own",
+  "summary": "64/64 checks passed: 280,320 daily infection counts identical to PREVAIL in R (dust2), 8 fitted runs (AFG_diphtheria_w155, AFG_diphtheria_w155_r0x1.4, GBR_measles_w27, GBR_measles_w27_r0x1.4, PSE_measles_w37, PSE_measles_w37_r0x0.7, SDN_pertussis_w151, SDN_pertussis_w151_r0x0.7), both the Skadi build and the served build, from the parameters R ran and the site's own",
   "date": "2026-12-22",
-  "seconds": 122.481,
+  "seconds": 243.557,
   "references": [
     "AFG_diphtheria_w155",
+    "AFG_diphtheria_w155_r0x1.4",
     "GBR_measles_w27",
+    "GBR_measles_w27_r0x1.4",
     "PSE_measles_w37",
-    "SDN_pertussis_w151"
+    "PSE_measles_w37_r0x0.7",
+    "SDN_pertussis_w151",
+    "SDN_pertussis_w151_r0x0.7"
   ],
   "rows": [
     {
@@ -92,6 +96,86 @@
     },
     {
       "model": "Skadi build (model.json)",
+      "reference": "AFG_diphtheria_w155_r0x1.4",
+      "maternal_protection": 0.0036,
+      "same_params": true,
+      "scenario": "RI maintained",
+      "params": "R parameters",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 1.3127465306451667e-15,
+      "total_infections": [
+        15998756,
+        16000648,
+        15974655,
+        15995360
+      ],
+      "pass": true
+    },
+    {
+      "model": "Skadi build (model.json)",
+      "reference": "AFG_diphtheria_w155_r0x1.4",
+      "maternal_protection": 0.0036,
+      "same_params": true,
+      "scenario": "RI maintained",
+      "params": "site scenario builder",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 1.3127465306451667e-15,
+      "total_infections": [
+        15998756,
+        16000648,
+        15974655,
+        15995360
+      ],
+      "pass": true
+    },
+    {
+      "model": "Skadi build (model.json)",
+      "reference": "AFG_diphtheria_w155_r0x1.4",
+      "maternal_protection": 0.0036,
+      "same_params": true,
+      "scenario": "RI stopped",
+      "params": "R parameters",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 1.222403477488251e-15,
+      "total_infections": [
+        16613540,
+        16585724,
+        16581656,
+        16607813
+      ],
+      "pass": true
+    },
+    {
+      "model": "Skadi build (model.json)",
+      "reference": "AFG_diphtheria_w155_r0x1.4",
+      "maternal_protection": 0.0036,
+      "same_params": true,
+      "scenario": "RI stopped",
+      "params": "site scenario builder",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 1.222403477488251e-15,
+      "total_infections": [
+        16613540,
+        16585724,
+        16581656,
+        16607813
+      ],
+      "pass": true
+    },
+    {
+      "model": "Skadi build (model.json)",
       "reference": "GBR_measles_w27",
       "maternal_protection": 0.1979,
       "same_params": true,
@@ -167,6 +251,86 @@
         40,
         33,
         10
+      ],
+      "pass": true
+    },
+    {
+      "model": "Skadi build (model.json)",
+      "reference": "GBR_measles_w27_r0x1.4",
+      "maternal_protection": 0.1979,
+      "same_params": true,
+      "scenario": "RI maintained",
+      "params": "R parameters",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 2.1264969930179293e-15,
+      "total_infections": [
+        8,
+        1513577,
+        160192,
+        1251681
+      ],
+      "pass": true
+    },
+    {
+      "model": "Skadi build (model.json)",
+      "reference": "GBR_measles_w27_r0x1.4",
+      "maternal_protection": 0.1979,
+      "same_params": true,
+      "scenario": "RI maintained",
+      "params": "site scenario builder",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 2.1264969930179293e-15,
+      "total_infections": [
+        8,
+        1513577,
+        160192,
+        1251681
+      ],
+      "pass": true
+    },
+    {
+      "model": "Skadi build (model.json)",
+      "reference": "GBR_measles_w27_r0x1.4",
+      "maternal_protection": 0.1979,
+      "same_params": true,
+      "scenario": "RI stopped",
+      "params": "R parameters",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 3.4266970981982547e-15,
+      "total_infections": [
+        4061145,
+        3796169,
+        3810996,
+        3807067
+      ],
+      "pass": true
+    },
+    {
+      "model": "Skadi build (model.json)",
+      "reference": "GBR_measles_w27_r0x1.4",
+      "maternal_protection": 0.1979,
+      "same_params": true,
+      "scenario": "RI stopped",
+      "params": "site scenario builder",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 3.4266970981982547e-15,
+      "total_infections": [
+        4061145,
+        3796169,
+        3810996,
+        3807067
       ],
       "pass": true
     },
@@ -252,6 +416,86 @@
     },
     {
       "model": "Skadi build (model.json)",
+      "reference": "PSE_measles_w37_r0x0.7",
+      "maternal_protection": 0.1565,
+      "same_params": true,
+      "scenario": "RI maintained",
+      "params": "R parameters",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 6.661338147750939e-16,
+      "total_infections": [
+        8,
+        9,
+        21,
+        25
+      ],
+      "pass": true
+    },
+    {
+      "model": "Skadi build (model.json)",
+      "reference": "PSE_measles_w37_r0x0.7",
+      "maternal_protection": 0.1565,
+      "same_params": true,
+      "scenario": "RI maintained",
+      "params": "site scenario builder",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 6.661338147750939e-16,
+      "total_infections": [
+        8,
+        9,
+        21,
+        25
+      ],
+      "pass": true
+    },
+    {
+      "model": "Skadi build (model.json)",
+      "reference": "PSE_measles_w37_r0x0.7",
+      "maternal_protection": 0.1565,
+      "same_params": true,
+      "scenario": "RI stopped",
+      "params": "R parameters",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 3.3306690738754696e-16,
+      "total_infections": [
+        21,
+        3,
+        15,
+        8
+      ],
+      "pass": true
+    },
+    {
+      "model": "Skadi build (model.json)",
+      "reference": "PSE_measles_w37_r0x0.7",
+      "maternal_protection": 0.1565,
+      "same_params": true,
+      "scenario": "RI stopped",
+      "params": "site scenario builder",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 3.3306690738754696e-16,
+      "total_infections": [
+        21,
+        3,
+        15,
+        8
+      ],
+      "pass": true
+    },
+    {
+      "model": "Skadi build (model.json)",
       "reference": "SDN_pertussis_w151",
       "maternal_protection": 0.1209,
       "same_params": true,
@@ -327,6 +571,86 @@
         10482025,
         10510571,
         10491336
+      ],
+      "pass": true
+    },
+    {
+      "model": "Skadi build (model.json)",
+      "reference": "SDN_pertussis_w151_r0x0.7",
+      "maternal_protection": 0.1209,
+      "same_params": true,
+      "scenario": "RI maintained",
+      "params": "R parameters",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 1.486748482787862e-15,
+      "total_infections": [
+        805344,
+        801315,
+        807846,
+        802416
+      ],
+      "pass": true
+    },
+    {
+      "model": "Skadi build (model.json)",
+      "reference": "SDN_pertussis_w151_r0x0.7",
+      "maternal_protection": 0.1209,
+      "same_params": true,
+      "scenario": "RI maintained",
+      "params": "site scenario builder",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 1.486748482787862e-15,
+      "total_infections": [
+        805344,
+        801315,
+        807846,
+        802416
+      ],
+      "pass": true
+    },
+    {
+      "model": "Skadi build (model.json)",
+      "reference": "SDN_pertussis_w151_r0x0.7",
+      "maternal_protection": 0.1209,
+      "same_params": true,
+      "scenario": "RI stopped",
+      "params": "R parameters",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 1.7350820322887736e-15,
+      "total_infections": [
+        886383,
+        885557,
+        877426,
+        893879
+      ],
+      "pass": true
+    },
+    {
+      "model": "Skadi build (model.json)",
+      "reference": "SDN_pertussis_w151_r0x0.7",
+      "maternal_protection": 0.1209,
+      "same_params": true,
+      "scenario": "RI stopped",
+      "params": "site scenario builder",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 1.7350820322887736e-15,
+      "total_infections": [
+        886383,
+        885557,
+        877426,
+        893879
       ],
       "pass": true
     },
@@ -412,6 +736,86 @@
     },
     {
       "model": "served build (hoisted)",
+      "reference": "AFG_diphtheria_w155_r0x1.4",
+      "maternal_protection": 0.0036,
+      "same_params": true,
+      "scenario": "RI maintained",
+      "params": "R parameters",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 1.3127465306451667e-15,
+      "total_infections": [
+        15998756,
+        16000648,
+        15974655,
+        15995360
+      ],
+      "pass": true
+    },
+    {
+      "model": "served build (hoisted)",
+      "reference": "AFG_diphtheria_w155_r0x1.4",
+      "maternal_protection": 0.0036,
+      "same_params": true,
+      "scenario": "RI maintained",
+      "params": "site scenario builder",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 1.3127465306451667e-15,
+      "total_infections": [
+        15998756,
+        16000648,
+        15974655,
+        15995360
+      ],
+      "pass": true
+    },
+    {
+      "model": "served build (hoisted)",
+      "reference": "AFG_diphtheria_w155_r0x1.4",
+      "maternal_protection": 0.0036,
+      "same_params": true,
+      "scenario": "RI stopped",
+      "params": "R parameters",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 1.222403477488251e-15,
+      "total_infections": [
+        16613540,
+        16585724,
+        16581656,
+        16607813
+      ],
+      "pass": true
+    },
+    {
+      "model": "served build (hoisted)",
+      "reference": "AFG_diphtheria_w155_r0x1.4",
+      "maternal_protection": 0.0036,
+      "same_params": true,
+      "scenario": "RI stopped",
+      "params": "site scenario builder",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 1.222403477488251e-15,
+      "total_infections": [
+        16613540,
+        16585724,
+        16581656,
+        16607813
+      ],
+      "pass": true
+    },
+    {
+      "model": "served build (hoisted)",
       "reference": "GBR_measles_w27",
       "maternal_protection": 0.1979,
       "same_params": true,
@@ -487,6 +891,86 @@
         40,
         33,
         10
+      ],
+      "pass": true
+    },
+    {
+      "model": "served build (hoisted)",
+      "reference": "GBR_measles_w27_r0x1.4",
+      "maternal_protection": 0.1979,
+      "same_params": true,
+      "scenario": "RI maintained",
+      "params": "R parameters",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 2.1264969930179293e-15,
+      "total_infections": [
+        8,
+        1513577,
+        160192,
+        1251681
+      ],
+      "pass": true
+    },
+    {
+      "model": "served build (hoisted)",
+      "reference": "GBR_measles_w27_r0x1.4",
+      "maternal_protection": 0.1979,
+      "same_params": true,
+      "scenario": "RI maintained",
+      "params": "site scenario builder",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 2.1264969930179293e-15,
+      "total_infections": [
+        8,
+        1513577,
+        160192,
+        1251681
+      ],
+      "pass": true
+    },
+    {
+      "model": "served build (hoisted)",
+      "reference": "GBR_measles_w27_r0x1.4",
+      "maternal_protection": 0.1979,
+      "same_params": true,
+      "scenario": "RI stopped",
+      "params": "R parameters",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 3.4266970981982547e-15,
+      "total_infections": [
+        4061145,
+        3796169,
+        3810996,
+        3807067
+      ],
+      "pass": true
+    },
+    {
+      "model": "served build (hoisted)",
+      "reference": "GBR_measles_w27_r0x1.4",
+      "maternal_protection": 0.1979,
+      "same_params": true,
+      "scenario": "RI stopped",
+      "params": "site scenario builder",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 3.4266970981982547e-15,
+      "total_infections": [
+        4061145,
+        3796169,
+        3810996,
+        3807067
       ],
       "pass": true
     },
@@ -572,6 +1056,86 @@
     },
     {
       "model": "served build (hoisted)",
+      "reference": "PSE_measles_w37_r0x0.7",
+      "maternal_protection": 0.1565,
+      "same_params": true,
+      "scenario": "RI maintained",
+      "params": "R parameters",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 6.661338147750939e-16,
+      "total_infections": [
+        8,
+        9,
+        21,
+        25
+      ],
+      "pass": true
+    },
+    {
+      "model": "served build (hoisted)",
+      "reference": "PSE_measles_w37_r0x0.7",
+      "maternal_protection": 0.1565,
+      "same_params": true,
+      "scenario": "RI maintained",
+      "params": "site scenario builder",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 6.661338147750939e-16,
+      "total_infections": [
+        8,
+        9,
+        21,
+        25
+      ],
+      "pass": true
+    },
+    {
+      "model": "served build (hoisted)",
+      "reference": "PSE_measles_w37_r0x0.7",
+      "maternal_protection": 0.1565,
+      "same_params": true,
+      "scenario": "RI stopped",
+      "params": "R parameters",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 3.3306690738754696e-16,
+      "total_infections": [
+        21,
+        3,
+        15,
+        8
+      ],
+      "pass": true
+    },
+    {
+      "model": "served build (hoisted)",
+      "reference": "PSE_measles_w37_r0x0.7",
+      "maternal_protection": 0.1565,
+      "same_params": true,
+      "scenario": "RI stopped",
+      "params": "site scenario builder",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 3.3306690738754696e-16,
+      "total_infections": [
+        21,
+        3,
+        15,
+        8
+      ],
+      "pass": true
+    },
+    {
+      "model": "served build (hoisted)",
       "reference": "SDN_pertussis_w151",
       "maternal_protection": 0.1209,
       "same_params": true,
@@ -647,6 +1211,86 @@
         10482025,
         10510571,
         10491336
+      ],
+      "pass": true
+    },
+    {
+      "model": "served build (hoisted)",
+      "reference": "SDN_pertussis_w151_r0x0.7",
+      "maternal_protection": 0.1209,
+      "same_params": true,
+      "scenario": "RI maintained",
+      "params": "R parameters",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 1.486748482787862e-15,
+      "total_infections": [
+        805344,
+        801315,
+        807846,
+        802416
+      ],
+      "pass": true
+    },
+    {
+      "model": "served build (hoisted)",
+      "reference": "SDN_pertussis_w151_r0x0.7",
+      "maternal_protection": 0.1209,
+      "same_params": true,
+      "scenario": "RI maintained",
+      "params": "site scenario builder",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 1.486748482787862e-15,
+      "total_infections": [
+        805344,
+        801315,
+        807846,
+        802416
+      ],
+      "pass": true
+    },
+    {
+      "model": "served build (hoisted)",
+      "reference": "SDN_pertussis_w151_r0x0.7",
+      "maternal_protection": 0.1209,
+      "same_params": true,
+      "scenario": "RI stopped",
+      "params": "R parameters",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 1.7350820322887736e-15,
+      "total_infections": [
+        886383,
+        885557,
+        877426,
+        893879
+      ],
+      "pass": true
+    },
+    {
+      "model": "served build (hoisted)",
+      "reference": "SDN_pertussis_w151_r0x0.7",
+      "maternal_protection": 0.1209,
+      "same_params": true,
+      "scenario": "RI stopped",
+      "params": "site scenario builder",
+      "particles": 4,
+      "days": 1095,
+      "identical": true,
+      "s_within_1e6": true,
+      "det_max_rel": 1.7350820322887736e-15,
+      "total_infections": [
+        886383,
+        885557,
+        877426,
+        893879
       ],
       "pass": true
     }
