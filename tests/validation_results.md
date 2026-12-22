@@ -4,37 +4,37 @@
 
 | model | reference | scenario | parameters | identical daily infections | S within 1e-6 | deterministic max rel diff | pass |
 |---|---|---|---|---|---|---|---|
-| Skadi build (model.json) | AFG_diphtheria_w155 | RI maintained | R parameters | true | true | 1.2e-15 | yes |
-| Skadi build (model.json) | AFG_diphtheria_w155 | RI maintained | site scenario builder | true | true | 1.2e-15 | yes |
-| Skadi build (model.json) | AFG_diphtheria_w155 | RI stopped | R parameters | true | true | 1.3e-15 | yes |
-| Skadi build (model.json) | AFG_diphtheria_w155 | RI stopped | site scenario builder | true | true | 1.3e-15 | yes |
-| Skadi build (model.json) | GBR_measles_w27 | RI maintained | R parameters | true | true | 5.6e-16 | yes |
-| Skadi build (model.json) | GBR_measles_w27 | RI maintained | site scenario builder | true | true | 5.6e-16 | yes |
-| Skadi build (model.json) | GBR_measles_w27 | RI stopped | R parameters | true | true | 4.0e-15 | yes |
-| Skadi build (model.json) | GBR_measles_w27 | RI stopped | site scenario builder | true | true | 4.0e-15 | yes |
-| Skadi build (model.json) | PSE_measles_w37 | RI maintained | R parameters | true | true | 2.2e-16 | yes |
-| Skadi build (model.json) | PSE_measles_w37 | RI maintained | site scenario builder | true | true | 2.2e-16 | yes |
-| Skadi build (model.json) | PSE_measles_w37 | RI stopped | R parameters | true | true | 1.2e-15 | yes |
-| Skadi build (model.json) | PSE_measles_w37 | RI stopped | site scenario builder | true | true | 1.2e-15 | yes |
-| Skadi build (model.json) | SDN_pertussis_w151 | RI maintained | R parameters | true | true | 1.7e-15 | yes |
-| Skadi build (model.json) | SDN_pertussis_w151 | RI maintained | site scenario builder | true | true | 1.7e-15 | yes |
-| Skadi build (model.json) | SDN_pertussis_w151 | RI stopped | R parameters | true | true | 1.4e-15 | yes |
-| Skadi build (model.json) | SDN_pertussis_w151 | RI stopped | site scenario builder | true | true | 1.4e-15 | yes |
-| served build (hoisted) | AFG_diphtheria_w155 | RI maintained | R parameters | true | true | 1.2e-15 | yes |
-| served build (hoisted) | AFG_diphtheria_w155 | RI maintained | site scenario builder | true | true | 1.2e-15 | yes |
-| served build (hoisted) | AFG_diphtheria_w155 | RI stopped | R parameters | true | true | 1.3e-15 | yes |
-| served build (hoisted) | AFG_diphtheria_w155 | RI stopped | site scenario builder | true | true | 1.3e-15 | yes |
-| served build (hoisted) | GBR_measles_w27 | RI maintained | R parameters | true | true | 5.6e-16 | yes |
-| served build (hoisted) | GBR_measles_w27 | RI maintained | site scenario builder | true | true | 5.6e-16 | yes |
-| served build (hoisted) | GBR_measles_w27 | RI stopped | R parameters | true | true | 4.0e-15 | yes |
-| served build (hoisted) | GBR_measles_w27 | RI stopped | site scenario builder | true | true | 4.0e-15 | yes |
-| served build (hoisted) | PSE_measles_w37 | RI maintained | R parameters | true | true | 2.2e-16 | yes |
-| served build (hoisted) | PSE_measles_w37 | RI maintained | site scenario builder | true | true | 2.2e-16 | yes |
-| served build (hoisted) | PSE_measles_w37 | RI stopped | R parameters | true | true | 1.2e-15 | yes |
-| served build (hoisted) | PSE_measles_w37 | RI stopped | site scenario builder | true | true | 1.2e-15 | yes |
-| served build (hoisted) | SDN_pertussis_w151 | RI maintained | R parameters | true | true | 1.7e-15 | yes |
-| served build (hoisted) | SDN_pertussis_w151 | RI maintained | site scenario builder | true | true | 1.7e-15 | yes |
-| served build (hoisted) | SDN_pertussis_w151 | RI stopped | R parameters | true | true | 1.4e-15 | yes |
-| served build (hoisted) | SDN_pertussis_w151 | RI stopped | site scenario builder | true | true | 1.4e-15 | yes |
+| Skadi build (model.json) | AFG_diphtheria_w155 | RI maintained | R parameters | true | true | 1.4e-15 | yes |
+| Skadi build (model.json) | AFG_diphtheria_w155 | RI maintained | site scenario builder | true | true | 1.4e-15 | yes |
+| Skadi build (model.json) | AFG_diphtheria_w155 | RI stopped | R parameters | true | true | 1.6e-15 | yes |
+| Skadi build (model.json) | AFG_diphtheria_w155 | RI stopped | site scenario builder | true | true | 1.6e-15 | yes |
+| Skadi build (model.json) | GBR_measles_w27 | RI maintained | R parameters | true | true | 3.9e-16 | yes |
+| Skadi build (model.json) | GBR_measles_w27 | RI maintained | site scenario builder | true | true | 3.9e-16 | yes |
+| Skadi build (model.json) | GBR_measles_w27 | RI stopped | R parameters | true | true | 1.4e-15 | yes |
+| Skadi build (model.json) | GBR_measles_w27 | RI stopped | site scenario builder | true | true | 1.4e-15 | yes |
+| Skadi build (model.json) | PSE_measles_w37 | RI maintained | R parameters | true | true | 6.7e-16 | yes |
+| Skadi build (model.json) | PSE_measles_w37 | RI maintained | site scenario builder | true | true | 6.7e-16 | yes |
+| Skadi build (model.json) | PSE_measles_w37 | RI stopped | R parameters | true | true | 2.3e-15 | yes |
+| Skadi build (model.json) | PSE_measles_w37 | RI stopped | site scenario builder | true | true | 2.3e-15 | yes |
+| Skadi build (model.json) | SDN_pertussis_w151 | RI maintained | R parameters | true | true | 1.4e-15 | yes |
+| Skadi build (model.json) | SDN_pertussis_w151 | RI maintained | site scenario builder | true | true | 1.4e-15 | yes |
+| Skadi build (model.json) | SDN_pertussis_w151 | RI stopped | R parameters | true | true | 1.5e-15 | yes |
+| Skadi build (model.json) | SDN_pertussis_w151 | RI stopped | site scenario builder | true | true | 1.5e-15 | yes |
+| served build (hoisted) | AFG_diphtheria_w155 | RI maintained | R parameters | true | true | 1.4e-15 | yes |
+| served build (hoisted) | AFG_diphtheria_w155 | RI maintained | site scenario builder | true | true | 1.4e-15 | yes |
+| served build (hoisted) | AFG_diphtheria_w155 | RI stopped | R parameters | true | true | 1.6e-15 | yes |
+| served build (hoisted) | AFG_diphtheria_w155 | RI stopped | site scenario builder | true | true | 1.6e-15 | yes |
+| served build (hoisted) | GBR_measles_w27 | RI maintained | R parameters | true | true | 3.9e-16 | yes |
+| served build (hoisted) | GBR_measles_w27 | RI maintained | site scenario builder | true | true | 3.9e-16 | yes |
+| served build (hoisted) | GBR_measles_w27 | RI stopped | R parameters | true | true | 1.4e-15 | yes |
+| served build (hoisted) | GBR_measles_w27 | RI stopped | site scenario builder | true | true | 1.4e-15 | yes |
+| served build (hoisted) | PSE_measles_w37 | RI maintained | R parameters | true | true | 6.7e-16 | yes |
+| served build (hoisted) | PSE_measles_w37 | RI maintained | site scenario builder | true | true | 6.7e-16 | yes |
+| served build (hoisted) | PSE_measles_w37 | RI stopped | R parameters | true | true | 2.3e-15 | yes |
+| served build (hoisted) | PSE_measles_w37 | RI stopped | site scenario builder | true | true | 2.3e-15 | yes |
+| served build (hoisted) | SDN_pertussis_w151 | RI maintained | R parameters | true | true | 1.4e-15 | yes |
+| served build (hoisted) | SDN_pertussis_w151 | RI maintained | site scenario builder | true | true | 1.4e-15 | yes |
+| served build (hoisted) | SDN_pertussis_w151 | RI stopped | R parameters | true | true | 1.5e-15 | yes |
+| served build (hoisted) | SDN_pertussis_w151 | RI stopped | site scenario builder | true | true | 1.5e-15 | yes |
 
 Generated by `node tests/validate.mjs` on 2026-12-22.

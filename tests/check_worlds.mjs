@@ -7,7 +7,8 @@
 //   1. PREVAIL computes `reff` from the unrounded state, with the exposed (E) apart from the infectious (I). The file
 //      holds whole people, with E, I and Is together in I0, and six significant figures. Each world's allowance for
 //      rounding is the worst case: the sum over every number in S0, I0 and Rpop0 of how much half a person there
-//      moves the result, plus half a unit in the sixth significant figure.
+//      moves the result, plus half a unit in the sixth significant figure of the stored `reff`, plus what half a unit in
+//      the sixth significant figure of the stored R0 moves it (the result is proportional to R0).
 //   2. For maternal protection, PREVAIL counts the exposed in a vaccinated stratum as vaccinated mothers and the
 //      infectious as infected mothers. The model starts from E = 0 and I = I0, and so treats all of I0 as infected,
 //      which is what the tool shows ("I0 as I" below). The stored `reff` must lie between that and counting all of
@@ -22,7 +23,8 @@ import { reproduction, maternalProtection } from "../src/reff.js";
 
 const root = join(dirname(new URL(import.meta.url).pathname), "..");
 const read = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
-const STORED = 5e-6; // half a unit in the sixth significant figure, relative (at worst, for a value starting with 1)
+// half a unit in the sixth significant figure of a stored number
+const halfUnit = (x) => 0.5 * 10 ** (Math.floor(Math.log10(Math.abs(x))) - 5);
 
 /** the tool's effective reproduction number for a starting state, with vaccine and maternal protection from
  *  `params`. maternal: "I" (the model's view: I0 is infectious), "E" (I0 counted as exposed) or false (none) */
@@ -63,7 +65,7 @@ for (const k of keys) {
     const p = worldBase(base, w);
     const rel = (x) => Math.abs(x - w.reff) / w.reff;
     const a = worldReff(p, inputs, w, "I"), b = worldReff(p, inputs, w, "E");
-    const tol = roundingBound(p, inputs, w) + STORED * w.reff;
+    const tol = roundingBound(p, inputs, w) + halfUnit(w.reff) + w.reff * halfUnit(w.R0) / w.R0;
     if (w.reff < Math.min(a, b) - tol || w.reff > Math.max(a, b) + tol) outside++;
     if (rel(a) < 1e-5) under1e5++;
     worst = Math.max(worst, rel(a));
