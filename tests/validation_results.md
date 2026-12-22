@@ -1,6 +1,6 @@
 # Validation results
 
-32/32 checks passed: 140,160 daily infection counts identical to PREVAIL in R (dust2), 4 fitted worlds (AFG_diphtheria_w155, GBR_measles_w27, PSE_measles_w37, SDN_pertussis_w151), both the Skadi build and the served build, from the parameters R ran and the site's own.
+32/32 checks passed: 140,160 daily infection counts identical to PREVAIL in R (dust2), 4 fitted runs (AFG_diphtheria_w155, GBR_measles_w27, PSE_measles_w37, SDN_pertussis_w151), both the Skadi build and the served build, from the parameters R ran and the site's own.
 
 | model | reference | scenario | parameters | identical daily infections | S within 1e-6 | deterministic max rel diff | pass |
 |---|---|---|---|---|---|---|---|
