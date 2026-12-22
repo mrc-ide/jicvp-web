@@ -12,11 +12,14 @@ export const CAMP_AGES = {
   all: { label: "Everyone", ages: Array.from({ length: 17 }, (_, i) => i) },
 };
 export const CMP = { keep: "Routine immunisation maintained", stop: "Routine immunisation stopped" };
-export const ACCURACY = {
-  0.5: "Coverage over-reported (twice as many children missed)",
-  1: "Coverage as reported",
-  2: "Coverage under-recorded (half as many children missed)",
-};
+// "Starting immunity": which of the fitted runs a scenario draws from. The same runs throughout, split by how much
+// immunity they imply today. A further group of options (what-if assumptions) can be added alongside this one.
+export const IMMUNITY_OPTIONS = [
+  ["", "Best estimate (all runs)"],
+  ["more", "More immune"],
+  ["less", "Less immune"],
+];
+export const IMMUNITY_LABEL = Object.fromEntries(IMMUNITY_OPTIONS.map(([v, l]) => [v || "all", l]));
 export const COV_PRESETS = [
   { id: "stopped", label: "Stopped", f: (n) => Array(n).fill(0) },
   { id: "halved", label: "Halved", f: (n) => Array(n).fill(50) },
@@ -27,12 +30,12 @@ export const COV_PRESETS = [
 export const POP_PRESETS = [10000, 100000, 1000000];
 
 export const DEFAULTS = {
-  c: "PSE", d: "measles", pop: null, gap: 0, r0: null, acc: null, on: 1,
+  c: "PSE", d: "measles", pop: null, gap: 0, imm: null, on: 1,
   y: 5, cov: [0, 0, 0, 0, 0], intro: 10, at: "yearly", camp: null, cmp: "keep", n: 32,
 };
 
-/** state from URL parameters; `r0s` maps disease -> R0 values that have reconstructed worlds */
-export function readState(p, meta, r0s, defaults = DEFAULTS) {
+/** state from URL parameters */
+export function readState(p, meta, defaults = DEFAULTS) {
   const s = structuredClone(defaults);
   if (meta.countries.some((c) => c.iso === p.get("c"))) s.c = p.get("c");
   if (meta.diseases.some((d) => d.id === p.get("d"))) s.d = p.get("d");
@@ -40,8 +43,7 @@ export function readState(p, meta, r0s, defaults = DEFAULTS) {
   if (pop >= 1000 && pop <= 2e8) s.pop = pop;
   const gap = Math.round(+p.get("gap"));
   if (gap > 0 && gap <= 60) s.gap = gap;
-  if ((r0s[s.d] ?? []).includes(+p.get("r0"))) s.r0 = +p.get("r0");
-  if (ACCURACY[+p.get("acc")]) s.acc = +p.get("acc");
+  if (["more", "less"].includes(p.get("imm"))) s.imm = p.get("imm");
   if (p.get("on") === "0") s.on = 0;
   const y = +p.get("y");
   if (y >= 1 && y <= 5) s.y = y;
@@ -62,7 +64,7 @@ export function readState(p, meta, r0s, defaults = DEFAULTS) {
 }
 export function urlState(s, defaults = DEFAULTS) {
   return [{
-    c: s.c, d: s.d, pop: s.pop, gap: s.gap || null, r0: s.r0, acc: s.acc, on: s.on ? null : 0, y: s.y, cov: s.cov, intro: s.intro, at: s.at,
+    c: s.c, d: s.d, pop: s.pop, gap: s.gap || null, imm: s.imm, on: s.on ? null : 0, y: s.y, cov: s.cov, intro: s.intro, at: s.at,
     camp: s.camp ? `${s.camp.month}:${s.camp.cov}:${s.camp.ages}` : null, cmp: s.cmp, n: s.n,
   }, { ...defaults, on: null, gap: null, cov: Array(s.y).fill(0) }];
 }
@@ -74,7 +76,7 @@ export function seeds(s) {
   if (s.at === "y2") return s.y > 1 ? [{ day: YEAR, n: s.intro }] : [];
   return [{ day: 0, n: s.intro }];
 }
-const common = (s) => ({ days: s.y * YEAR, seeds: seeds(s), R0: s.r0, accuracy: s.acc, population: s.pop, gap: s.gap / 100, ongoing: !!s.on });
+const common = (s) => ({ days: s.y * YEAR, seeds: seeds(s), immunity: s.imm, population: s.pop, gap: s.gap / 100, ongoing: !!s.on });
 export function scenario(s) {
   return {
     ...common(s), coverage: s.cov.map((c) => c / 100),
@@ -88,7 +90,7 @@ export function comparison(s) {
 }
 /** the precomputed scenario this state is, if any: "keep" | "half" | "stop" */
 export function precomputedKey(s, pre) {
-  if (!pre || s.pop || s.gap || s.r0 != null || s.acc != null || !s.on || s.camp) return null;
+  if (!pre || s.pop || s.gap || s.imm != null || !s.on || s.camp) return null;
   if (s.y !== pre.years || s.at !== "yearly" || s.intro !== pre.introduced[0].n) return null;
   const u = [...new Set(s.cov)];
   if (u.length !== 1) return null;
@@ -105,10 +107,18 @@ const monthly = (p, years) => Array.from({ length: years * 12 + 1 }, (_, m) => (
 const neg = (q) => (q ? { lo: -q.hi, q1: q.q3 == null ? undefined : -q.q3, med: -q.med, q3: q.q1 == null ? undefined : -q.q1, hi: -q.lo } : q);
 const zero = { lo: 0, q1: 0, med: 0, q3: 0, hi: 0 };
 
-function sensitivity(R0, accuracy, totS, totC, outS) {
+// What drives the spread: the runs split into thirds by what each one assumes. Both quantities are continuous
+// across the fitted runs, so the groups are thirds of the runs rather than fixed values: how transmissible the
+// disease is (R0) and how easily it can spread today (the reproduction number at the start of the run, which also
+// reflects how much immunity the run starts with).
+function thirds(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const at = (q) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
+  return [at(1 / 3), at(2 / 3)];
+}
+function sensitivity(R0, reff, totS, totC, outS) {
   const n = R0.length;
   const idx = Array.from({ length: n }, (_, i) => i);
-  const r0s = [...new Set(R0)].sort((a, b) => a - b);
   const groups = [];
   const add = (label, f) => {
     const ii = idx.filter(f);
@@ -120,15 +130,16 @@ function sensitivity(R0, accuracy, totS, totC, outS) {
       pOut: outS ? ii.filter((i) => outS[i]).length / ii.length : null,
     });
   };
-  if (r0s.length > 1) {
-    const lo = r0s.slice(0, Math.ceil(r0s.length / 3)), hi = r0s.slice(-Math.ceil(r0s.length / 3));
-    add(`Lower R₀ (${lo[0]}${lo.length > 1 ? `–${lo.at(-1)}` : ""})`, (i) => lo.includes(R0[i]) && !hi.includes(R0[i]));
-    add(`Higher R₀ (${hi[0]}${hi.length > 1 ? `–${hi.at(-1)}` : ""})`, (i) => hi.includes(R0[i]) && !lo.includes(R0[i]));
+  const r1 = (v) => (v >= 10 ? Math.round(v) : +v.toFixed(1));
+  if (new Set(R0).size > 2) {
+    const [lo, hi] = thirds(R0);
+    add(`Lower R₀ (under ${r1(lo)})`, (i) => R0[i] < lo);
+    add(`Higher R₀ (over ${r1(hi)})`, (i) => R0[i] >= hi);
   }
-  if (new Set(accuracy).size > 1) {
-    add("Fewer children missed than coverage data say", (i) => accuracy[i] > 1);
-    add("Coverage data taken at face value", (i) => accuracy[i] === 1);
-    add("More children missed than coverage data say", (i) => accuracy[i] < 1);
+  if (reff && new Set(reff).size > 2) {
+    const [lo, hi] = thirds(reff);
+    add(`More immune today (R under ${r1(lo)})`, (i) => reff[i] < lo);
+    add(`Less immune today (R over ${r1(hi)})`, (i) => reff[i] >= hi);
   }
   return groups;
 }
@@ -153,7 +164,7 @@ export function vmFromRuns(s, scnAll, cmpAll, final) {
       byYear: S.byYear.map((_, y) => contrast(scn, cmp, (r) => r.byYear[y])),
     },
     now: { reff: S.reffStart, pReffAbove1: S.pReffAbove1 },
-    sens: sensitivity(scn.map((r) => r.R0), scn.map((r) => r.accuracy), scn.map((r) => r.total), cmp.map((r) => r.total), scn.map((r) => r.first.p100 !== null && r.first.p100 <= lastDay)),
+    sens: sensitivity(scn.map((r) => r.R0), scn.map((r) => r.reff[0]), scn.map((r) => r.total), cmp.map((r) => r.total), scn.map((r) => r.first.p100 !== null && r.first.p100 <= lastDay)),
   };
 }
 
@@ -180,6 +191,6 @@ export function vmFromPrecomputed(s, D, key, cmpKey, years, runs) {
     source: "precomputed", final: true, n: runs, years, population: D.population,
     scn: side(key), cmp: side(cmpKey), diff,
     now: { reff: D.now.reff, pReffAbove1: D.now.pReffAbove1 },
-    sens: sensitivity(D.runs.R0, D.runs.accuracy, D.runs.total[key], D.runs.total[cmpKey], D.runs.p100day[key].map((d) => d !== null && d <= lastDay)),
+    sens: sensitivity(D.runs.R0, D.runs.reff, D.runs.total[key], D.runs.total[cmpKey], D.runs.p100day[key].map((d) => d !== null && d <= lastDay)),
   };
 }

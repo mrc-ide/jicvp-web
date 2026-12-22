@@ -20,6 +20,7 @@ export const loadMeta = () => getJSON("data/meta.json");
 export const loadCountry = (iso) => getJSON(`data/precomputed/${iso}.json`);
 export const loadContext = (iso) => getJSON(`data/context/${iso}.json`);
 export const loadOverview = () => getJSON("data/precomputed/overview.json");
+export const loadWorlds = () => getJSON("data/worlds.json");
 
 export const DISEASE_COLOR = { measles: "--cat-1", diphtheria: "--cat-2", pertussis: "--cat-3" };
 export const SCENARIO = {

@@ -3,7 +3,7 @@
 // scenario and a comparison scenario on the same sampled worlds and random streams, filling in as runs complete.
 // State, scenarios and the view model are in src/explore/vm.js.
 import {
-  $, $$, esc, initPage, loadMeta, getJSON, onRedraw, readParams, writeParams, copyLink, downloadCSV, slug,
+  $, $$, esc, initPage, loadMeta, loadWorlds, getJSON, onRedraw, readParams, writeParams, copyLink, downloadCSV, slug,
   nice, compact, int, pct, signed, AGE_GROUPS, countryOptions, MINUS,
 } from "../common.js";
 import { drawChart, drawBars, setLegend, renderTable, tipHTML } from "../charts.js";
@@ -12,7 +12,7 @@ import { MONTH, YEAR } from "../summary.js";
 import { segmented } from "../ui.js";
 import { icon } from "../icons.js";
 import {
-  DEFAULTS, RUNS, AT, CAMP_AGES, CMP, ACCURACY, COV_PRESETS, POP_PRESETS, CAMP_DAYS,
+  DEFAULTS, RUNS, AT, CAMP_AGES, CMP, IMMUNITY_OPTIONS, IMMUNITY_LABEL, COV_PRESETS, POP_PRESETS, CAMP_DAYS,
   readState, urlState, seeds, scenario, comparison, precomputedKey, describeCov, vmFromRuns, vmFromPrecomputed,
 } from "../explore/vm.js";
 
@@ -25,7 +25,7 @@ const EXPERIMENTAL = {
 const small = matchMedia("(max-width: 700px)").matches || (navigator.hardwareConcurrency || 4) <= 4;
 const BASE_DEFAULTS = { ...DEFAULTS, n: small ? 16 : 32 };
 
-let meta, pool, inputs, pre, r0s = {};
+let meta, pool, inputs, pre, worlds = null;
 let state = structuredClone(BASE_DEFAULTS);
 const view = { cum: false, log: false, runs: true, imm: "susc" };
 let vm = null, shown = null; // the view model drawn, and the state it belongs to
@@ -48,17 +48,16 @@ function buildControls() {
   $("#ex-n").innerHTML = segmented("ex-n", RUNS);
   $("#ex-imm-view").innerHTML = segmented("ex-imm", [["susc", "Susceptible"], ["vacc", "Vaccinated"]], { checked: view.imm });
   $("#ex-cov-presets").innerHTML = COV_PRESETS.map((p) => `<button type="button" class="btn btn-sm btn-outline-primary" data-preset="${p.id}" aria-pressed="false">${p.label}</button>`).join("");
-  $("#ex-acc").innerHTML = [["", "Uncertain"], [1, "As reported"], [0.5, "Over-reported"], [2, "Under-recorded"]]
-    .map(([v, l]) => `<button type="button" class="btn btn-sm btn-outline-primary" data-acc="${v}" aria-pressed="false">${l}</button>`).join("");
+  $("#ex-imm-set").innerHTML = IMMUNITY_OPTIONS
+    .map(([v, l]) => `<button type="button" class="btn btn-sm btn-outline-primary" data-imm="${v}" aria-pressed="false">${l}</button>`).join("");
 
   $("#ex-country").addEventListener("change", (e) => set({ c: e.target.value }));
-  $("#ex-disease").addEventListener("change", (e) => set({ d: e.target.value, r0: null }));
+  $("#ex-disease").addEventListener("change", (e) => set({ d: e.target.value }));
   $("#ex-pop-mode").addEventListener("change", (e) => set(e.target.value === "nat" ? { pop: null, gap: 0 } : { pop: 100000 }));
   $("#ex-pop").addEventListener("change", (e) => { const v = Math.round(+e.target.value); if (v >= 1000 && v <= 2e8) set({ pop: v }); else e.target.value = state.pop; });
   $("#ex-pop-presets").addEventListener("click", (e) => { const b = e.target.closest("[data-pop]"); if (b) set({ pop: +b.dataset.pop }); });
   $("#ex-gap").addEventListener("input", (e) => set({ gap: +e.target.value }, { rebuild: false }));
-  $("#ex-r0").addEventListener("click", (e) => { const b = e.target.closest("[data-r0]"); if (b) set({ r0: b.dataset.r0 === "" ? null : +b.dataset.r0 }); });
-  $("#ex-acc").addEventListener("click", (e) => { const b = e.target.closest("[data-acc]"); if (b) set({ acc: b.dataset.acc === "" ? null : +b.dataset.acc }); });
+  $("#ex-imm-set").addEventListener("click", (e) => { const b = e.target.closest("[data-imm]"); if (b) set({ imm: b.dataset.imm === "" ? null : b.dataset.imm }); });
   $("#ex-on").addEventListener("change", (e) => set({ on: e.target.checked ? 1 : 0 }));
   $("#ex-years").addEventListener("change", (e) => {
     const y = +e.target.value;
@@ -135,10 +134,7 @@ function syncControls() {
   $$("#ex-pop-presets [data-pop]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.pop === state.pop)));
   $("#ex-gap").value = state.gap;
   $("#ex-gap-out").textContent = state.gap ? `${state.gap}% of vaccinated children` : "none";
-  const vals = r0s[state.d] ?? [];
-  $("#ex-r0").innerHTML = [["", `Uncertain (${vals[0]}–${vals.at(-1)})`], ...vals.map((v) => [v, v])]
-    .map(([v, l]) => `<button type="button" class="btn btn-sm btn-outline-primary" data-r0="${v}" aria-pressed="${String(v === "" ? state.r0 == null : v === state.r0)}">${l}</button>`).join("");
-  $$("#ex-acc [data-acc]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.acc === "" ? state.acc == null : +b.dataset.acc === state.acc)));
+  $$("#ex-imm-set [data-imm]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.imm === "" ? state.imm == null : b.dataset.imm === state.imm)));
   $("#ex-on").checked = !!state.on;
   check("#ex-years", state.y);
   check("#ex-at", state.at);
@@ -190,12 +186,21 @@ function changed() {
   debounce = setTimeout(compute, 160);
 }
 
+// how the current scenario draws its starting immunity, in words (the summary bar and the printed brief)
+function startingImmunity(s = state) {
+  const w = worlds?.settings?.[`${s.c}_${s.d}`];
+  const band = s.imm === "more" ? "the third of them in which the disease spreads least easily today"
+    : s.imm === "less" ? "the third of them in which the disease spreads most easily today" : "all of them";
+  const n = s.imm ? w?.bands?.[s.imm]?.n : w?.n_worlds;
+  return `${w ? `${w.n_worlds} fitted versions of today, drawing from ${band}` : "the fitted versions of today"}${n && s.imm ? ` (${n} of them)` : ""}`;
+}
+
 // ------------------------------------------------------------------ summary bar and brief header
 function summaryItems(s = state) {
   const camp = s.camp ? `campaign for ${CAMP_AGES[s.camp.ages].label.toLowerCase()}, ${s.camp.cov}%, month ${s.camp.month}` : "no campaign";
   return [
     ["cilGlobeAlt", s.pop ? `${int(s.pop)} people in ${country(s).name}${s.gap ? `, immunity gap ${s.gap}%` : ""}` : country(s).name],
-    ["cilBug", `${disease(s).label}${s.r0 != null ? ` · R₀ ${s.r0}` : ""}`],
+    ["cilBug", `${disease(s).label}${s.imm ? ` · ${IMMUNITY_LABEL[s.imm].toLowerCase()} runs` : ""}`],
     ["cilCalendar", `${s.y} year${s.y > 1 ? "s" : ""}`],
     ["cilMedicalCross", describeCov(s.cov).replace("routine immunisation", "RI").replace(" of its latest coverage", "")],
     ["cilShieldAlt", camp],
@@ -212,7 +217,7 @@ function renderBrief(s) {
   const r = inputs.routine;
   const rows = [
     ["Setting", s.pop ? `A population of ${int(s.pop)} with ${country(s).name}'s age structure and immunity${s.gap ? `, and ${s.gap}% of vaccinated children under 15 counted as missed` : ""}` : `${country(s).name}, national`],
-    ["Disease", `${disease(s).label}; R₀ ${s.r0 ?? `sampled from ${r0s[s.d][0]} to ${r0s[s.d].at(-1)}`}; coverage data ${s.acc == null ? "treated as uncertain" : ACCURACY[s.acc].toLowerCase()}`],
+    ["Disease", `${disease(s).label}; starting immunity: ${startingImmunity(s)}`],
     ["Scenario", `${describeCov(s.cov)} (${r.vaccine} ${Math.round(100 * r.coverage[0])}% in ${r.year})${s.camp ? `; catch-up campaign for ${CAMP_AGES[s.camp.ages].label.toLowerCase()} reaching ${s.camp.cov}% from month ${s.camp.month}` : ""}`],
     ["Introductions", s.intro ? `${s.intro} infections introduced ${AT[s.at]}${s.on ? ", on top of infection circulating today" : ""}` : "none"],
     ["Compared with", CMP[s.cmp].toLowerCase()],
@@ -533,7 +538,7 @@ function renderSens() {
   const v = vm, s = shown, card = $("#ex-sens-card");
   card.hidden = !v.sens?.length;
   if (card.hidden) return;
-  $("#ex-sens-intro").textContent = `Each run assumes a different R₀ and a different reading of the coverage data. Grouping the ${v.n} runs by those assumptions shows which ones the result is sensitive to (middle run in each group).`;
+  $("#ex-sens-intro").textContent = `Each run is one fitted version of today: its own transmissibility and its own starting immunity. Grouping the ${v.n} runs into thirds by each shows which the result is sensitive to (middle run in each group).`;
   $("#ex-sens").innerHTML = `<table class="mx-table"><thead><tr><th scope="col">Runs in which</th><th scope="col" class="num">Runs</th><th scope="col" class="num">Large outbreak</th><th scope="col" class="num">Infections, this scenario</th><th scope="col" class="num">${esc(cmpLabel(s))}</th><th scope="col" class="num">Difference</th></tr></thead><tbody>` +
     v.sens.map((g) => `<tr><th scope="row">${esc(g.label)}</th><td class="num">${g.n}</td><td class="num">${g.pOut == null ? "–" : pct(g.pOut)}</td><td class="num">${compact(g.scn)}</td><td class="num">${compact(g.cmp)}</td><td class="num">${signed(g.diff)}</td></tr>`).join("") + "</tbody></table>";
 }
@@ -586,9 +591,8 @@ window.__printView = (on) => (on ? enterPrint() : exitPrint()); // for tests
 
 // ------------------------------------------------------------------ start
 async function init() {
-  meta = await loadMeta();
-  r0s = meta.reconstruction?.R0 ?? {};
-  state = readState(readParams(), meta, r0s, BASE_DEFAULTS);
+  [meta, worlds] = await Promise.all([loadMeta(), loadWorlds().catch(() => null)]);
+  state = readState(readParams(), meta, BASE_DEFAULTS);
   buildControls();
   syncControls();
   renderSummary();
