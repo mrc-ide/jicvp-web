@@ -1,3 +1,9 @@
+// RETIRED as the source of starting immunity. Starting immunity now comes from PREVAIL's calibration to serosurveys,
+// shipped as site/inputs/<ISO>_<disease>.json; see scripts/worlds_summary.mjs. This script is kept because the pages
+// still show two things only it produces: the year-by-year chart of modelled infections against reported cases, and
+// the implied share of infections reported. It writes site/reconstruction.json, which scripts/worlds_summary.mjs
+// carries forward into site/worlds.json.
+//
 // JICVP reconstruction v2: run PREVAIL's 1950-2025 history for an ensemble of "plausible worlds" per country x disease
 // and write the starting immunity the site projects from. See scripts/history.mjs for what is rebuilt and why.
 //

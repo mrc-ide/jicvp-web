@@ -1,10 +1,10 @@
 // Country briefs: a printable, situation-report style brief per setting, built from the precomputed runs
-// (data/precomputed/<ISO>.json), the cross-setting overview, the reconstruction and the WHO / WUENIC context.
+// (data/precomputed/<ISO>.json), the cross-setting overview, the summary of the fitted worlds (data/worlds.json) and the WHO / WUENIC context.
 // A brief answers, for one country: how exposed is it now, how soon could outbreaks follow if routine immunisation is
 // disrupted, who would be affected, and how sure are we. Measles (the benchmarked disease) is shown in full;
 // diphtheria and pertussis are experimental and shown briefly. Sentences and derived numbers: src/briefs/derive.js.
 import {
-  $, $$, AGE_GROUPS, SCENARIO, compact, countryOptions, downloadCSV, esc, getJSON, initPage, loadContext, loadCountry, loadMeta,
+  $, $$, AGE_GROUPS, SCENARIO, compact, countryOptions, downloadCSV, esc, getJSON, initPage, loadContext, loadCountry, loadMeta, loadWorlds,
   loadOverview, nice, onRedraw, pct, readParams, signed, writeParams,
 } from "../common.js";
 import { drawChart, renderTable, setLegend, tipHTML } from "../charts.js";
@@ -158,14 +158,14 @@ function renderHeader() {
   fill("n", meta.countries.length);
   fill("years", WORDS[data.years] ?? data.years);
   fill("intro", intro);
-  fill("r0", `${Math.min(...d.R0.values)} to ${Math.max(...d.R0.values)}`);
+  fill("r0", `${r2(d.R0.lo)} to ${r2(d.R0.hi)}`);
   const dose = (i) => (d.vaccine === "MCV1" ? `MCV${i + 1}` : `dose ${i + 1}`);
   const facts = [
     ["Population (model)", compact(d.population)],
     [`Measles vaccination, ${d.coverage_year}`, d.coverage.map((c, i) => `${dose(i)} ${Math.round(100 * c)}%`).join(" · ")],
     ["Model runs", `${data.runs} per scenario`],
     ["Horizon", `${data.years} years · ${intro.replace("infections introduced", "introductions")}`],
-    ["Model data", fmtDate(meta.reconstruction?.generated ?? overview.generated)],
+    ["Model data", fmtDate(meta.worlds?.generated ?? overview.generated)],
   ];
   $("#brief-facts").innerHTML = facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("");
 }
@@ -343,7 +343,7 @@ function drawProfile() {
     + (worst === 0 ? ", the largest share of any age group" : `; the largest share is in ages ${ages[worst]} (${pctPeople(prof[worst].eff_susc)})`)
     + `. Across runs the share of all people is between ${pctPeople(s.lo)} and ${pctPeople(s.hi)}.`;
   renderTable($("#fig-profile-table"), {
-    caption: "Immune status by age group today (share of the age group, averaged over the reconstructed presents)",
+    caption: "Immune status by age group today (share of the age group, averaged over the fitted versions of today)",
     columns: [{ key: "age", label: "Ages" }, ...PROFILE.map((p) => ({ key: p.key, label: p.label, format: (v) => pct(v, 1) })), { key: "eff_susc", label: "Can still be infected", format: (v) => pct(v, 1) }, { key: "population", label: "People", format: (v) => compact(v) }],
     rows: prof.map((r, i) => ({ age: ages[i], ...r })),
   });
@@ -379,16 +379,15 @@ function drawAge() {
 const GROUP_PHRASE = [
   [/^Lower R₀/, (l) => `R₀ is lower ${l.match(/\(.*\)/)?.[0] ?? ""}`.trim()],
   [/^Higher R₀/, (l) => `R₀ is higher ${l.match(/\(.*\)/)?.[0] ?? ""}`.trim()],
-  [/^Fewer children/, () => "fewer children were missed than coverage data say"],
-  [/^Coverage data taken/, () => "coverage data are taken at face value"],
-  [/^More children/, () => "more children were missed than coverage data say"],
+  [/^More immune today/, (l) => `more people are immune today ${l.match(/\(.*\)/)?.[0] ?? ""}`.trim()],
+  [/^Less immune today/, (l) => `fewer people are immune today ${l.match(/\(.*\)/)?.[0] ?? ""}`.trim()],
 ];
 const phrase = (g) => (GROUP_PHRASE.find(([re]) => re.test(g.label))?.[1](g.label) ?? lc(g.label));
 function renderSens() {
   const { data, B } = state;
   const G = B.sens, H = WORDS[data.years] ?? data.years;
   // which assumption matters most: for the chance of an outbreak while maintained if it varies, otherwise for the difference
-  const kinds = ["R0", "accuracy"].map((kind) => G.filter((g) => g.kind === kind)).filter((gs) => gs.length > 1);
+  const kinds = ["R0", "immunity"].map((kind) => G.filter((g) => g.kind === kind)).filter((gs) => gs.length > 1);
   const spread = (gs, f) => Math.max(...gs.map(f)) - Math.min(...gs.map(f));
   // the groups with the lowest and highest value; of equal highest values, the one furthest along from the lowest
   const ends = (gs, f) => {
@@ -475,11 +474,11 @@ function drawContext() {
     rows: years.filter((yr) => caseAt(yr) !== undefined).map((yr) => ({ yr: `${yr}`, n: caseAt(yr) ?? null })),
   });
 
-  // ---- modelled infections against reported cases (reconstruction), on one logarithmic axis
+  // ---- modelled infections against reported cases, from the site's earlier year-by-year reconstruction, on one logarithmic axis
   const h = M.rs?.history, hel = $("#fig-history-chart");
   const now = M.d.now;
   if (!h) {
-    hel.innerHTML = `<p class="chart-error">The reconstruction's history is not available for this setting.</p>`;
+    hel.innerHTML = `<p class="chart-error">The year-by-year history is not available for this setting.</p>`;
     forget(hel);
     $("#fig-history-caption").textContent = "";
     $("#fig-history-table").innerHTML = "";
@@ -513,7 +512,7 @@ function drawContext() {
   else cap = `Over the last 10 years the model has ${span(ipy)} measles infections a year in ${place} (${num(ipy.med)} in the middle run), against ${num(rep)} reported cases a year: about ${pctSmall(imp?.med)} of infections reported (${pctSmall(imp?.lo)} to ${pctSmall(imp?.hi)}).`;
   $("#fig-history-caption").textContent = cap;
   renderTable($("#fig-history-table"), {
-    caption: "Measles by year: cases reported to WHO, and infections in the model's reconstruction (middle and 95% of runs)",
+    caption: "Measles by year: cases reported to WHO, and infections in the site's earlier year-by-year reconstruction (middle and 95% of runs)",
     columns: [{ key: "yr", label: "Year" }, { key: "rep", label: "Reported cases", format: (v) => (v == null ? "–" : nice(v)) }, { key: "med", label: "Modelled infections (middle)", format: (v) => compact(v) }, { key: "r", label: "95% of runs" }],
     rows: h.years.map((yr, i) => ({ yr: `${yr}`, rep: h.reported[i], med: h.infections_med[i], r: `${compact(h.infections_lo[i])} to ${compact(h.infections_hi[i])}` })),
   });
@@ -630,19 +629,18 @@ function renderMethods() {
   const { data, meta, overview, B } = state;
   const p = meta.provenance, d = B.M.d;
   const H = WORDS[data.years] ?? data.years;
-  const acc = meta.reconstruction?.accuracy ?? [0.5, 2];
   const uk = overview.rows.find((r) => r.iso === "GBR" && r.disease === "measles")?.reff;
   const items = [
-    `<strong>Model.</strong> PREVAIL ${esc(p.prevail_version)}, the Jameel Institute's stochastic, age-structured transmission model. Starting immunity is rebuilt from 1950 to today from WHO/UNICEF coverage and WHO reported cases, taking a disease to have circulated in years with 2 or more reported cases per million people.`,
+    `<strong>Model.</strong> PREVAIL ${esc(p.prevail_version)}, the Jameel Institute's stochastic, age-structured transmission model. Starting immunity comes from a calibration to serosurveys (blood-sample surveys of who carries antibodies), run through the history of vaccination and infection to the start of ${d.year_start ?? 2026}.`,
     `<strong>Scenarios.</strong> Routine immunisation maintained at the latest reported coverage (${d.coverage_year}), halved, or stopped for ${H} years; ${data.introduced[0]?.n ?? 10} infections introduced each year; no campaigns (those are in the scenario explorer). A large outbreak is more than 1 in 100 people infected within 12 months.`,
-    `<strong>Uncertainty.</strong> ${data.runs} runs of each scenario. Each starts from one plausible present: an R<sub>0</sub> (measles ${Math.min(...d.R0.values)} to ${Math.max(...d.R0.values)}), a reading of the coverage data (the odds of a child being vaccinated ${Math.min(...acc)} to ${Math.max(...acc)} times what the data imply) and, by chance, a point in the epidemic cycle. Scenarios share these run for run, so differences are taken within runs. Ranges hold the middle 95% of runs.`,
-    `<strong>Benchmark.</strong> ${uk ? `For measles in the United Kingdom the reconstruction gives an R of ${r2(uk.lo)} to ${r2(uk.hi)}; the UK Health Security Agency's 2023 risk assessment has R between 0.45 and 0.90 across England, and close to or above 1 in London. The two overlap; the reconstruction's middle run is a little higher.` : "Measles has been compared with one independent estimate, the UK Health Security Agency's 2023 risk assessment for England."} That is the only check: there is no calibration to serosurveys or to other observed outbreaks. Diphtheria and pertussis are not benchmarked.`,
+    `<strong>Uncertainty.</strong> ${data.runs} runs of each scenario. Each draws one fitted version of today, with its own transmissibility (R<sub>0</sub> ${r2(d.R0.lo)} to ${r2(d.R0.hi)} here), its own vaccine protection and its own starting immunity. Scenarios share these run for run, so differences are taken within runs. Ranges hold the middle 95% of runs.`,
+    `<strong>Benchmark.</strong> ${uk ? `For measles in the United Kingdom the fitted runs give an R of ${r2(uk.lo)} to ${r2(uk.hi)}; the UK Health Security Agency's 2023 risk assessment has R between 0.45 and 0.90 across England, and close to or above 1 in London.` : "Measles has been compared with one independent estimate, the UK Health Security Agency's 2023 risk assessment for England."} Where a setting has no serosurvey of its own for a disease, the fit borrows from countries that do. Diphtheria and pertussis are experimental.`,
     `<strong>Limits.</strong> One well-mixed national population: real outbreaks start in pockets of low immunity, so they can be smaller and more local than a national run, and arrive sooner in those pockets. Counts are model infections, not reported cases, and deaths are not modelled. Projections hold births, deaths and the age structure fixed and have no migration. Infection never quite dies out in the model, because fractions of a person stay infectious. Vaccine parameters are PREVAIL's.`,
     `<strong>More.</strong> <a href="methods.html">Methods and limitations</a>; other assumptions, populations and campaigns in the <a href="explore.html?c=${data.iso}">scenario explorer</a>.`,
   ];
   $("#brief-methods").innerHTML = items.map((s) => `<li>${s}</li>`).join("");
   const url = `${location.origin}${location.pathname}?c=${data.iso}`;
-  $("#brief-cite").innerHTML = `<strong>Suggested citation.</strong> Jameel Institute Crisis Vaccination Planner (JICVP). Country brief: ${esc(data.name)} (prototype). Jameel Institute, Imperial College London; model data ${esc(fmtDate(meta.reconstruction?.generated ?? overview.generated))}. <span class="brief-url">${esc(url)}</span>`;
+  $("#brief-cite").innerHTML = `<strong>Suggested citation.</strong> Jameel Institute Crisis Vaccination Planner (JICVP). Country brief: ${esc(data.name)} (prototype). Jameel Institute, Imperial College London; model data ${esc(fmtDate(meta.worlds?.generated ?? overview.generated))}. <span class="brief-url">${esc(url)}</span>`;
 }
 
 // ------------------------------------------------------------------ load and render
@@ -693,7 +691,7 @@ async function load(iso) {
 
 async function main() {
   try {
-    const [meta, overview, recon] = await Promise.all([loadMeta(), loadOverview(), getJSON("data/reconstruction.json")]);
+    const [meta, overview, recon] = await Promise.all([loadMeta(), loadOverview(), loadWorlds()]);
     Object.assign(state, { meta, overview, recon });
     const want = (readParams().get("c") ?? "").toUpperCase();
     const iso = meta.countries.some((c) => c.iso === want) ? want : DEFAULT;
@@ -707,10 +705,10 @@ async function main() {
     $("#brief-csv").addEventListener("click", () => {
       if (!state.B) return;
       const { data, ctx, B } = state;
-      const p = meta.provenance, date = meta.reconstruction?.generated ?? overview.generated;
+      const p = meta.provenance, date = meta.worlds?.generated ?? overview.generated;
       downloadCSV(`jicvp-brief-${data.iso.toLowerCase()}-${date}.csv`, CSV_HEADER, briefRows(data, recon, ctx, B),
         `JICVP country brief data (prototype; planning scenarios, not forecasts): ${data.name} (${data.iso}). PREVAIL ${p.prevail_version} (${String(p.prevail_sha).slice(0, 7)}), model data ${date}. `
-        + `${data.years} years; ${data.introduced.map((i) => i.n).join(",")} infections introduced on day ${data.introduced.map((i) => i.day).join(",")}; ${data.runs} runs per scenario, each from one plausible present (R0, coverage accuracy, chance), paired across scenarios. `
+        + `${data.years} years; ${data.introduced.map((i) => i.n).join(",")} infections introduced on day ${data.introduced.map((i) => i.day).join(",")}; ${data.runs} runs per scenario, each from one fitted version of today (its own R0, vaccine protection and starting immunity), paired across scenarios. `
         + "Scenarios: keep = routine immunisation maintained, half = halved, stop = stopped. A large outbreak is more than 1% of people infected within 12 months. Infections are model infections, not reported cases. value is the median across runs where a range is given; lower_95 and upper_95 are the 2.5% and 97.5% points, lower_50 and upper_50 the quartiles; contrasts are differences within runs. "
         + "Measles has been compared with one benchmark (the United Kingdom); diphtheria and pertussis are experimental.");
     });

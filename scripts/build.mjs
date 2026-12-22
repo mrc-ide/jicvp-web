@@ -109,18 +109,14 @@ copyDirJSON(join(store, "formAssets"), join(out, "stores/prevail/formAssets"));
 copyJSON(join(root, "build/model.opt.json"), join(out, "stores/prevail/model.json"));
 // the same model as WebAssembly (scripts/wasm_build.mjs); the workers fall back to model.json without it
 cpSync(join(root, "build/model.wasm"), join(out, "stores/prevail/model.wasm"));
-// meta.json plus what the reconstruction offers (R0 values with reconstructed worlds, per disease)
-const recon = JSON.parse(read("site/reconstruction.json"));
+// meta.json plus when the fitted worlds were summarised (scripts/worlds_summary.mjs)
+const worlds = JSON.parse(read("site/worlds.json"));
 mkdirSync(join(out, "data"), { recursive: true });
 writeFileSync(join(out, "data/meta.json"), JSON.stringify({
   ...meta,
-  reconstruction: {
-    generated: recon.generated,
-    R0: Object.fromEntries(Object.entries(recon.method.R0_weights).map(([d, w]) => [d, Object.keys(w).map(Number).sort((a, b) => a - b)])),
-    accuracy: Object.keys(recon.method.accuracy_weights).map(Number).sort((a, b) => a - b),
-  },
+  worlds: { generated: worlds.generated, draws: worlds.draws, R0: worlds.R0 },
 }));
-copyJSON(join(root, "site/reconstruction.json"), join(out, "data/reconstruction.json"));
+copyJSON(join(root, "site/worlds.json"), join(out, "data/worlds.json"));
 for (const d of ["inputs", "context", "precomputed"]) copyDirJSON(join(root, "site", d), join(out, "data", d));
 cpSync(join(root, "assets"), join(out, "assets"), { recursive: true });
 cpSync(join(root, "docs"), join(out, "docs"), { recursive: true });

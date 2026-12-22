@@ -19,7 +19,7 @@ export function briefRows(data, recon, ctx, B) {
     // ---- today
     add("today", "", "model_population", "", "people", one(d.population));
     d.coverage.forEach((c, i) => add("today", "", `routine_coverage_dose_${i + 1}`, String(d.coverage_year), "proportion", one(c)));
-    add("today", "", "R0_values_sampled", "", "", one(d.R0.values.join(" ")));
+    add("today", "", "R0_across_fitted_runs", "", "", q(d.R0));
     add("today", "", "reproduction_number", "start", "ratio", q(d.now.reff));
     add("today", "", "share_of_runs_with_R_above_1", "start", "proportion", one(d.now.pReffAbove1));
     add("today", "", "effective_susceptibility", "start", "proportion", q(d.now.susc));
@@ -69,14 +69,14 @@ export function briefRows(data, recon, ctx, B) {
     d.runs.R0.forEach((v, i) => {
       const t = `run ${i + 1}`;
       add("run", "", "R0", t, "", one(v));
-      add("run", "", "coverage_accuracy_odds_multiplier", t, "", one(d.runs.accuracy[i]));
+      add("run", "", "reproduction_number_at_start", t, "ratio", one(d.runs.reff[i]));
       for (const s of SCENARIOS) {
         add("run", s, "infections", t, "infections", one(d.runs.total[s][i]));
         add("run", s, "infections_under5", t, "infections", one(d.runs.under5[s][i]));
         add("run", s, "day_large_outbreak_first_reached", t, "days", one(d.runs.p100day[s][i]));
       }
     });
-    // ---- reconstruction: modelled infections and reported cases by year
+    // ---- the site's earlier year-by-year reconstruction: modelled infections and reported cases by year
     const h = rs?.history;
     h?.years.forEach((yr, i) => {
       add("history", "", "modelled_infections", String(yr), "infections", [h.infections_med[i], h.infections_lo[i], h.infections_hi[i], "", ""]);

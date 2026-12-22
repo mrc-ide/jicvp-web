@@ -1,3 +1,6 @@
+// RETIRED with scripts/reconstruct.mjs: this builds the inputs of the site's earlier year-by-year reconstruction,
+// which no longer sets the starting point of any scenario.
+//
 // JICVP reconstruction v2: build the parameters for a 1950-2025 historical run of PREVAIL (the model itself is
 // unchanged) from PREVAIL's historical parameter sets (data-raw/history, exported by data-raw/export_history.R:
 // demography, contact matrix, natural history, WHO-reported cases) and the raw vaccination data

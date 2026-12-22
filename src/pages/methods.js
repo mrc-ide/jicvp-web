@@ -1,5 +1,5 @@
 // Methods and about page: table of contents with scroll-spy, the model diagrams, and tables and one chart rendered
-// from the data the site ships (data/reconstruction.json, data/meta.json and the Skadi form assets), so they cannot
+// from the data the site ships (data/worlds.json, data/meta.json and the Skadi form assets), so they cannot
 // drift from what the model uses. Sets window.__methodsReady once every table has rendered (or failed visibly).
 import { $, $$, esc, getJSON, initPage, loadMeta, setFact, slug } from "../common.js";
 import { diagramSVG, infectionTall, infectionWide, vaccinationTall, vaccinationWide } from "../methods/diagram.js";
@@ -8,7 +8,7 @@ import { devDependencies as PINNED } from "../../package.json";
 
 /* global __BUILD_INFO__ */
 const BUILD = typeof __BUILD_INFO__ !== "undefined" ? __BUILD_INFO__ : null;
-const loadRecon = () => getJSON("data/reconstruction.json");
+const loadWorlds = () => getJSON("data/worlds.json");
 
 initPage("methods");
 buildToc();
@@ -25,7 +25,6 @@ Promise.allSettled([
   slot("history", renderHistory, wireHistory),
   slot("benchmark", renderBenchmark),
   slot("r0-weights", renderR0Weights),
-  slot("accuracy", renderAccuracy),
   slot("disease-params", renderDiseaseParams),
   slot("vaccine-params", renderVaccineParams),
   slot("implemented", renderImplemented),
@@ -232,9 +231,9 @@ const DISEASE_ORDER = ["measles", "diphtheria", "pertussis"];
 const LABEL = { measles: "Measles", diphtheria: "Diphtheria", pertussis: "Pertussis" };
 const DOSES = { measles: ["MCV1", "MCV2"], diphtheria: ["DTP1", "DTP2", "DTP3"], pertussis: ["DTP1", "DTP2", "DTP3"] };
 
-// ------------------------------------------------------------------ immunity today: Shiny inputs against the reconstruction
-const settingsOf = (meta, recon, disease) => [...meta.countries].sort((a, b) => a.name.localeCompare(b.name))
-  .map((c) => ({ ...recon.settings[`${c.iso}_${disease}`], name: c.name })).filter((s) => s.reff);
+// ------------------------------------------------------------------ immunity today: Shiny inputs against the fitted worlds
+const settingsOf = (meta, worlds, disease) => [...meta.countries].sort((a, b) => a.name.localeCompare(b.name))
+  .map((c) => ({ ...worlds.settings[`${c.iso}_${disease}`], name: c.name })).filter((s) => s.reff);
 // the implied reporting share means something only where the disease circulated in the ten years it is measured over
 const reportingShown = (s) => !!s.implied_reporting && s.reported_per_year != null && s.last_circulating != null && s.last_circulating >= s.history.years[s.history.years.length - 10];
 function circulating(s) {
@@ -246,14 +245,17 @@ function circulating(s) {
 
 function renderToday(disease, no) {
   return async () => {
-    const [meta, recon] = await Promise.all([loadMeta(), loadRecon()]);
-    const rows = settingsOf(meta, recon, disease);
+    const [meta, worlds] = await Promise.all([loadMeta(), loadWorlds()]);
+    const rows = settingsOf(meta, worlds, disease);
     const two = (a, b) => `<span class="mx-val">${esc(a)}</span>${b ? `<span class="mx-rng">${esc(b)}</span>` : ""}`;
     const body = rows.map((s) => {
       const first = s.coverage[0], last = s.coverage[s.coverage.length - 1], names = DOSES[disease];
       const cov = `${names[0]} ${pct(first, 0)} · ${names[names.length - 1]} ${pct(last, 0)} (${s.coverage_year})`;
-      const rep = reportingShown(s) ? two(small(s.implied_reporting.med), s.implied_reporting.lo < 1e-4 ? `up to ${small(s.implied_reporting.hi)}` : `${small(s.implied_reporting.lo)}–${small(s.implied_reporting.hi)}`.replace(/%–/, "–")) : `<span class="muted" title="Not shown: the disease has not circulated in the last ten years of the reconstruction, or no cases were reported">–</span>`;
-      return `<tr><th scope="row">${esc(s.name)}<span class="mx-desc-line">${esc(cov)}</span></th>
+      const rep = reportingShown(s) ? two(small(s.implied_reporting.med), s.implied_reporting.lo < 1e-4 ? `up to ${small(s.implied_reporting.hi)}` : `${small(s.implied_reporting.lo)}–${small(s.implied_reporting.hi)}`.replace(/%–/, "–")) : `<span class="muted" title="Not shown: the disease has not circulated in the last ten years of the earlier reconstruction, or no cases were reported">–</span>`;
+      const survey = s.fitted == null ? "" : s.fitted
+        ? `<span class="mx-desc-line">own serosurvey</span>`
+        : `<span class="mx-desc-line muted">borrowed</span>`;
+      return `<tr><th scope="row">${esc(s.name)}${survey}<span class="mx-desc-line">${esc(cov)}</span></th>
         <td>${esc(circulating(s))}</td>
         <td class="num mx-old">${rn(s.shiny?.reff)}</td>
         <td class="num">${two(rn(s.reff.med), `${rn(s.reff.lo, s.reff.med)}–${rn(s.reff.hi, s.reff.med)}`)}</td>
@@ -265,15 +267,15 @@ function renderToday(disease, no) {
     const exp = disease === "measles" ? "" : " (experimental)";
     const r0 = rows[0]?.shiny?.R0;
     return `<table class="mx-table mx-table-wide mx-today">
-      <caption>Table ${no}. ${LABEL[disease]}${exp}: immunity at the start of every scenario, in the Shiny JICVP's inputs and in the site's reconstruction</caption>
+      <caption>Table ${no}. ${LABEL[disease]}${exp}: immunity at the start of every scenario, in the Shiny JICVP's inputs and in the fitted worlds</caption>
       <thead>
         <tr class="mx-colgroups"><td colspan="2"></td><th scope="colgroup" colspan="3">Reproduction number today</th><th scope="colgroup" colspan="2">Effectively susceptible</th><td></td></tr>
-        <tr><th scope="col">Setting<span class="mx-th-sub">latest reported coverage</span></th><th scope="col">Circulation<span class="mx-th-sub">in the reconstruction</span></th>
-          <th scope="col" class="num">Shiny inputs</th><th scope="col" class="num">Reconstruction</th><th scope="col" class="num">Worlds above 1</th>
-          <th scope="col" class="num">Shiny inputs</th><th scope="col" class="num">Reconstruction</th><th scope="col" class="num">Infections reported</th></tr>
+        <tr><th scope="col">Setting<span class="mx-th-sub">serosurvey; latest reported coverage</span></th><th scope="col">Circulation<span class="mx-th-sub">in the fitted worlds</span></th>
+          <th scope="col" class="num">Shiny inputs</th><th scope="col" class="num">Fitted worlds</th><th scope="col" class="num">Worlds above 1</th>
+          <th scope="col" class="num">Shiny inputs</th><th scope="col" class="num">Fitted worlds</th><th scope="col" class="num">Infections reported</th></tr>
       </thead>
       <tbody>${body}</tbody></table>
-      <p class="mx-note">Reconstruction: the middle of ${rows[0]?.n_worlds ?? ""} worlds, with the range holding 95% of them by weight; “worlds above 1” is the share, by weight, in which the reproduction number today is above 1. Shiny inputs: a single value at R<sub>0</sub> = ${r0 ?? "the default"}, summarised with the same code. ${disease === "pertussis" ? "Pertussis transmission is assumed to be on in every year." : "“Not since 2001” means 2001 was the last year in which the reconstruction had transmission on (at least 2 reported cases per million people); “not since reports began” means no year of WHO reports reached that level."} “Infections reported” is reported cases as a share of modelled infections over the last ten years, left blank where the disease did not circulate in that period.</p>`;
+      <p class="mx-note">Fitted worlds: the middle of the worlds the calibration kept for this setting, with the range holding 95% of them by weight; “worlds above 1” is the share, by weight, in which the reproduction number today is above 1. “Own serosurvey” means this setting has a survey of its own for this disease; “borrowed” means the fit borrows from countries that do. Shiny inputs: a single value at R<sub>0</sub> = ${r0 ?? "the default"}, summarised with the same code. ${disease === "pertussis" ? "Pertussis transmission is assumed to be on in every year." : "“Not since 2001” means 2001 was the last year with transmission on (at least 2 reported cases per million people); “not since reports began” means no year of WHO reports reached that level."} “Infections reported” is reported cases as a share of modelled infections over the last ten years, from the site's earlier year-by-year reconstruction, left blank where the disease did not circulate in that period.</p>`;
   };
 }
 
@@ -281,9 +283,9 @@ function renderToday(disease, no) {
 const HISTORY = [["GBR", "measles"], ["SDN", "measles"]];
 let historyData = null;
 async function renderHistory() {
-  const [meta, recon] = await Promise.all([loadMeta(), loadRecon()]);
+  const [meta, worlds] = await Promise.all([loadMeta(), loadWorlds()]);
   const panels = HISTORY.map(([iso, d]) => {
-    const s = recon.settings[`${iso}_${d}`], h = s.history;
+    const s = worlds.settings[`${iso}_${d}`], h = s.history;
     const name = meta.countries.find((c) => c.iso === iso)?.name ?? iso;
     const rep = h.reported.filter((v) => v != null);
     return {
@@ -317,8 +319,8 @@ function wireHistory(el) {
 
 // ------------------------------------------------------------------ benchmark: UKHSA 2023 against the site's United Kingdom
 async function renderBenchmark() {
-  const recon = await loadRecon();
-  const s = recon.settings.GBR_measles;
+  const worlds = await loadWorlds();
+  const s = worlds.settings.GBR_measles;
   const row = (src, r, susc, basis, cls = "") => `<tr${cls ? ` class="${cls}"` : ""}><th scope="row">${src}</th><td class="num">${r}</td><td class="num">${susc}</td><td>${basis}</td></tr>`;
   return `<table class="mx-table mx-table-wide mx-stack mx-bench">
     <caption>Table 4. Measles in the United Kingdom: UKHSA's 2023 risk assessment and this site</caption>
@@ -327,7 +329,7 @@ async function renderBenchmark() {
       ${row("UKHSA, England outside London", "0.48, 0.70 or 0.83", "2.5%, 3.2% or 3.6%", "Model from coverage by birth cohort, assuming that 50%, 25% or 10% of those recorded as unvaccinated are in fact vaccinated")}
       ${row("UKHSA, London", "0.92, 1.4 or 1.6", "4.0%, 5.5% or 6.4%", "The same, for London")}
       ${row("UKHSA, from outbreak sizes", "0.81 to 0.94", "–", "Sizes of clusters of cases in five periods from 2002 to 2018")}
-      ${row("This site, United Kingdom", `${rn(s.reff.med)} <span class="mx-rng-inline">(range ${rn(s.reff.lo, s.reff.med)} to ${rn(s.reff.hi, s.reff.med)})</span>`, `${share(s.susc.med)} <span class="mx-rng-inline">(${range(s.susc.lo, s.susc.hi, share)})</span>`, `The site's reconstruction: ${s.n_worlds} worlds, the whole country as one population; effective susceptibility`, "mx-ours")}
+      ${row("This site, United Kingdom", `${rn(s.reff.med)} <span class="mx-rng-inline">(range ${rn(s.reff.lo, s.reff.med)} to ${rn(s.reff.hi, s.reff.med)})</span>`, `${share(s.susc.med)} <span class="mx-rng-inline">(${range(s.susc.lo, s.susc.hi, share)})</span>`, `This site: the middle of ${s.n_worlds} fitted worlds, the whole country as one population; effective susceptibility`, "mx-ours")}
       ${row("Shiny JICVP inputs, United Kingdom", rn(s.shiny?.reff), share(s.shiny?.susc), `PREVAIL 0.1.0's shipped inputs at R<sub>0</sub> = ${s.shiny?.R0 ?? 15}, summarised with the same code`)}
     </tbody></table>
     <p class="mx-note">UKHSA figures are from Appendix 3 of the risk assessment (Tables 1 and 3), rounded. Its measure of susceptibility and the site's effective susceptibility are defined differently and are not directly comparable.</p>`;
@@ -335,42 +337,24 @@ async function renderBenchmark() {
 
 // ------------------------------------------------------------------ uncertainty: the worlds
 async function renderR0Weights() {
-  const [meta, recon] = await Promise.all([loadMeta(), loadRecon()]);
+  const [meta, worlds] = await Promise.all([loadMeta(), loadWorlds()]);
   const lit = (d) => meta.disease_parameters.find((r) => r.parameter === "R0" && r.disease.toLowerCase() === d);
-  const nAcc = Object.keys(recon.method.accuracy_weights).length, seeds = recon.method.seeds;
+  // the spread of R0 over every world of every setting, and over the settings' own middles
   const body = DISEASE_ORDER.map((d) => {
-    const w = recon.method.R0_weights[d], vals = Object.keys(w).map(Number).sort((a, b) => a - b);
-    const tot = vals.reduce((a, v) => a + w[v], 0), l = lit(d);
-    const cells = vals.map((v) => `<span class="mx-w"><b>${v}</b> ${Math.round((100 * w[v]) / tot)}%</span>`).join("");
+    const all = worlds.R0[d], of = settingsOf(meta, worlds, d);
+    const l = lit(d), n = of.map((x) => x.n_worlds);
+    const med = of.map((x) => x.R0.med).sort((a, b) => a - b);
     return `<tr><th scope="row">${LABEL[d]}${d === "measles" ? "" : `<span class="mx-desc-line">experimental</span>`}</th>
       <td>${l ? `${num(l.mean)} (${num(l.lower)}–${num(l.upper)})` : "–"}</td>
-      <td><span class="mx-ws">${cells}</span></td>
-      <td class="num">${vals.length} × ${nAcc} × ${seeds} = ${vals.length * nAcc * seeds}</td></tr>`;
+      <td class="num"><span class="mx-val">${num(all.med)}</span><span class="mx-rng">${num(all.lo)}–${num(all.hi)}</span></td>
+      <td class="num">${num(med[0])} to ${num(med[med.length - 1])}</td>
+      <td class="num">${Math.min(...n)} to ${Math.max(...n)}</td></tr>`;
   }).join("");
   return `<table class="mx-table mx-table-wide mx-stack">
-    <caption>Table 5. R<sub>0</sub>: the values sampled and their weights</caption>
-    <thead><tr><th scope="col">Disease</th><th scope="col">PREVAIL's table: central value (range)</th><th scope="col">Values sampled, with the share of runs that draw each</th><th scope="col">Worlds per setting</th></tr></thead>
+    <caption>Table 5. R<sub>0</sub>: what the fit estimates, against PREVAIL's published range</caption>
+    <thead><tr><th scope="col">Disease</th><th scope="col">PREVAIL's table: central value (range)</th><th scope="col">Fitted worlds, all settings: middle (95%)</th><th scope="col">Middle world, lowest to highest setting</th><th scope="col">Worlds per setting</th></tr></thead>
     <tbody>${body}</tbody></table>
-    <p class="mx-note">Worlds per setting: values of R<sub>0</sub> × values of coverage accuracy × random seeds. Shares are rounded. The values are the whole numbers within the table's range for which the site has histories; for pertussis they stop at 15.</p>`;
-}
-
-async function renderAccuracy() {
-  const recon = await loadRecon();
-  const w = recon.method.accuracy_weights, vals = Object.keys(w).map(Number).sort((a, b) => a - b);
-  const tot = vals.reduce((a, v) => a + w[v], 0);
-  const becomes = (c, a) => { const o = (a * c) / (1 - c); return pct(o / (1 + o), 0); };
-  const reading = (a) => (a <= 0.5 ? "Coverage over-reported: about twice as many children missed where coverage is high"
-    : a < 1 ? "Coverage somewhat over-reported"
-    : a === 1 ? "Coverage as reported"
-    : a < 2 ? "Coverage somewhat under-recorded"
-    : "Coverage under-recorded: about half as many children missed where coverage is high (UKHSA's assumption for England)");
-  const body = vals.map((a) => `<tr><th scope="row">× ${a}</th><td class="num">${Math.round((100 * w[a]) / tot)}%</td><td>${reading(a)}</td>
-    <td class="num">${becomes(0.9, a)}</td><td class="num">${becomes(0.6, a)}</td></tr>`).join("");
-  return `<table class="mx-table mx-table-wide mx-stack">
-    <caption>Table 6. Coverage accuracy: the factors sampled and their weights</caption>
-    <thead><tr><th scope="col">Odds of being vaccinated</th><th scope="col">Share of runs</th><th scope="col">Reading</th><th scope="col">A reported 90% becomes</th><th scope="col">A reported 60% becomes</th></tr></thead>
-    <tbody>${body}</tbody></table>
-    <p class="mx-note">The last two columns are the share of children vaccinated on leaving the age group in the model. Coverage is capped at 99% before the factor is applied.</p>`;
+    <p class="mx-note">Every world carries its own R<sub>0</sub>, estimated in the fit. Ranges hold 95% of the worlds by weight. PREVAIL's published range is shown for comparison only: it is not a bound on the fit.</p>`;
 }
 
 // ------------------------------------------------------------------ parameters
@@ -522,22 +506,22 @@ async function renderImplemented() {
 
 // ------------------------------------------------------------------ numbers quoted in the text
 async function fillFacts() {
-  const [meta, recon] = await Promise.all([loadMeta(), loadRecon()]);
-  const all = Object.values(recon.settings);
-  const of = (d) => settingsOf(meta, recon, d);
+  const [meta, worlds] = await Promise.all([loadMeta(), loadWorlds()]);
+  const all = Object.values(worlds.settings);
+  const of = (d) => settingsOf(meta, worlds, d);
   const span = (v, f, sep = " to ") => `${f(Math.min(...v))}${sep}${f(Math.max(...v))}`;
 
   // the worlds
   const nW = all.map((s) => s.n_worlds);
   setFact("worlds-range", `${Math.min(...nW)} to ${Math.max(...nW)}`);
   for (const d of DISEASE_ORDER) setFact(`worlds-${d}`, String(of(d)[0]?.n_worlds ?? ""));
-  const seeds = recon.method.seeds;
-  setFact("seeds", seeds === 1 ? "once" : seeds === 2 ? "twice" : `${seeds} times`);
   setFact("coverage-year", String(Math.max(...all.map((s) => s.coverage_year))));
-  setFact("recon-date", `generated ${recon.generated}`);
-  setFact("recon-summary", `The site's reconstruction, generated ${recon.generated}: ${all.length} settings and diseases, ${nW.reduce((a, b) => a + b, 0).toLocaleString("en-GB")} historical runs`);
+  setFact("recon-date", `summarised ${worlds.generated}`);
+  setFact("recon-summary", `The fitted worlds, summarised ${worlds.generated}: ${all.length} settings and diseases, ${nW.reduce((a, b) => a + b, 0).toLocaleString("en-GB")} fitted versions of today`);
+  const own = all.filter((x) => x.fitted).length;
+  setFact("own-surveys", `${own} of the ${all.length} settings and diseases have a serosurvey of their own; the rest borrow from countries that do`);
 
-  // measles: the Shiny inputs, and the two groups in the reconstruction
+  // measles: the Shiny inputs, and the two groups among the fitted worlds
   const m = of("measles");
   const old = m.filter((s) => s.shiny);
   if (old.length) {
@@ -549,7 +533,7 @@ async function fillFacts() {
   const held = m.filter((s) => !s.circulating_now && s.reff.med < 1);
   if (circ.length && gap.length) {
     const below = circ.every((s) => s.reff.med < 1);
-    const html = `For measles the reconstruction falls into two broad groups. Where measles <strong>still circulates</strong>, the reproduction number sits ${below ? "a little below 1" : "close to 1"} between epidemics, as it must on average where a disease is endemic: ${list(circ.map((s) => item(s)))}. ` +
+    const html = `For measles the fitted worlds fall into two broad groups. Where measles <strong>still circulates</strong>, the reproduction number sits ${below ? "a little below 1" : "close to 1"} between epidemics, as it must on average where a disease is endemic: ${list(circ.map((s) => item(s)))}. ` +
       `Where <strong>transmission has been interrupted</strong>, immunity depends on vaccination alone, and where coverage has been low the reproduction number is above 1, so an introduced infection can spread at once: ${list(gap.map((s) => item(s, true)))}.` +
       (held.length ? ` In ${list(held.map((s) => `${esc(s.name)} (${rn(s.reff.med)}; no circulation since ${s.last_circulating})`))} circulation stopped recently and the reproduction number is still below 1.` : "");
     $$('[data-fact-html="measles-groups"]').forEach((el) => (el.innerHTML = html));
@@ -561,11 +545,11 @@ async function fillFacts() {
   }
 
   // the benchmark: who is susceptible in the site's United Kingdom (age groups 0-4 and 25-44)
-  const uk = recon.settings.GBR_measles;
+  const uk = worlds.settings.GBR_measles;
   if (uk?.suscByAge) {
     const adults = uk.suscByAge.slice(5, 9);
-    setFact("benchmark-ages", `UKHSA has about 1% of people aged 25 and over susceptible and 17% to 19% of under-fives outside London, while the site's reconstruction has ${span(adults, (v) => pct(v, 0))} of 25 to 44 year olds effectively susceptible, ${pct(uk.suscByAge[0], 0)} of under-fives, and a higher share susceptible overall`);
+    setFact("benchmark-ages", `UKHSA has about 1% of people aged 25 and over susceptible and 17% to 19% of under-fives outside London, while this site has ${span(adults, (v) => pct(v, 0))} of 25 to 44 year olds effectively susceptible, ${pct(uk.suscByAge[0], 0)} of under-fives, and a higher share susceptible overall`);
   }
-  const dip = recon.settings.GBR_diphtheria;
+  const dip = worlds.settings.GBR_diphtheria;
   if (dip) setFact("gbr-diphtheria-reff", `${rn(dip.reff.med)} (range ${rn(dip.reff.lo, dip.reff.med)} to ${rn(dip.reff.hi, dip.reff.med)})`);
 }

@@ -6,8 +6,9 @@
 //   keep  routine immunisation maintained at the latest reported coverage
 //   half  routine immunisation at half that coverage
 //   stop  routine immunisation stopped
-// N runs each. Run r draws the same reconstructed world (R0, coverage accuracy, epidemic phase) and random stream in
-// every scenario, so differences between scenarios are paired.
+// N runs each. Run r draws the same world (one posterior draw of the serosurvey calibration: its own R0, its own
+// fitted parameters and its own starting immunity) and the same random stream in every scenario, so differences
+// between scenarios are paired.
 // Writes site/precomputed/<ISO>.json and site/precomputed/overview.json.
 //
 //   node scripts/precompute.mjs [--runs 200] [--only PSE,SDN] [--threads 20]
@@ -45,7 +46,7 @@ if (isWorker) {
   const opt = (k, d) => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
   const N = +opt("--runs", 200);
   const meta = read("site/meta.json");
-  const recon = read("site/reconstruction.json");
+  const worlds = read("site/worlds.json");
   const only = opt("--only", null)?.split(",");
   const countries = meta.countries.filter((c) => !only || only.includes(c.iso));
   const CHUNK = 10;
@@ -79,10 +80,11 @@ if (isWorker) {
       const base = read(`stores/prevail/formAssets/${c.iso.toLowerCase()}__${d.id}.json`);
       const inputs = read(`site/inputs/${c.iso}_${d.id}.json`);
       const prof = eng.immunityProfile(base, inputs);
-      const diag = recon.settings[`${c.iso}_${d.id}`];
+      const diag = worlds.settings[`${c.iso}_${d.id}`];
       const D = {
         population: Math.round(prof.population), coverage: inputs.routine.coverage, coverage_year: inputs.routine.year, vaccine: inputs.routine.vaccine,
-        R0: { values: [...new Set(inputs.worlds.map((w) => w.R0))], mean: r(inputs.worlds.reduce((a, w) => a + w.R0 * w.w, 0), 3) },
+        R0: { mean: r(inputs.worlds.reduce((a, w) => a + w.R0 * w.w, 0), 3), ...eng.worldQuantiles(inputs.worlds, (w) => w.R0) },
+        fitted: diag?.fitted ?? null,
         now: {
           reff: rq(prof.reff), pReffAbove1: r(prof.pReffAbove1, 3), susc: rq(prof.susc), infected: rq3(prof.infected),
           profile: prof.rows.map((x) => ({ unvaccinated: r(x.unvaccinated, 3), breakthrough: r(x.breakthrough, 3), vaccine: r(x.vaccine, 3), infection: r(x.infection + x.infected, 3), eff_susc: r(x.eff_susc, 3), population: Math.round(x.population) })),
@@ -117,9 +119,9 @@ if (isWorker) {
           byAge: Array.from({ length: base.n_age }, (_, i) => rq3(eng.contrast(all[a], all[b], (x) => x.byAge[i]))),
         };
       }
-      // per-run scalars, for showing what drives the spread (R0, coverage accuracy)
+      // per-run scalars, for showing what drives the spread (the world each run drew, its R0 and its R today)
       D.runs = {
-        R0: all.keep.map((x) => x.R0), accuracy: all.keep.map((x) => x.accuracy),
+        R0: all.keep.map((x) => r(x.R0, 4)), reff: all.keep.map((x) => r(x.reff[0], 4)),
         total: Object.fromEntries(Object.keys(SCENARIOS).map((s) => [s, all[s].map((x) => Math.round(x.total))])),
         under5: Object.fromEntries(Object.keys(SCENARIOS).map((s) => [s, all[s].map((x) => Math.round(x.byAge[0]))])),
         p100day: Object.fromEntries(Object.keys(SCENARIOS).map((s) => [s, all[s].map((x) => x.first.p100)])),
@@ -128,7 +130,7 @@ if (isWorker) {
       const sc = D.scenarios, ct = D.contrasts.stop_vs_keep;
       overview.push({
         iso: c.iso, name: c.name, disease: d.id, population: D.population, coverage: D.coverage, coverage_year: D.coverage_year,
-        reff: D.now.reff, pReffAbove1: D.now.pReffAbove1, susc: D.now.susc, implied_reporting: D.now.implied_reporting, shiny: D.now.shiny,
+        reff: D.now.reff, pReffAbove1: D.now.pReffAbove1, susc: D.now.susc, fitted: D.fitted, implied_reporting: D.now.implied_reporting, shiny: D.now.shiny,
         pOutbreak: { keep: sc.keep.p100.byYear, half: sc.half.p100.byYear, stop: sc.stop.p100.byYear },
         yearsToOutbreak: { keep: sc.keep.first.p100, stop: sc.stop.first.p100 },
         total: { keep: sc.keep.total, stop: sc.stop.total }, under5: { keep: sc.keep.under5, stop: sc.stop.under5 },

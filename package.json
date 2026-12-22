@@ -1,6 +1,6 @@
 {
   "name": "jicvp-web",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Jameel Institute Crisis Vaccination Planner: static site running the PREVAIL odin model in the browser via Skadi",
   "private": true,
   "type": "module",
@@ -8,6 +8,7 @@
     "skadi": "bash scripts/skadi_build.sh",
     "wasm": "node scripts/wasm_build.mjs build/model.opt.json build/model.wasm",
     "reconstruct": "node scripts/reconstruct.mjs",
+    "worlds": "node scripts/worlds_summary.mjs",
     "precompute": "node scripts/precompute.mjs",
     "build": "node scripts/build.mjs",
     "validate": "node tests/validate.mjs && node tests/validate_wasm.mjs",

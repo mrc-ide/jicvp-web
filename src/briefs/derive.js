@@ -1,5 +1,5 @@
 // Derived quantities and the generated sentences of a country brief. Everything here is computed from the precomputed
-// runs (data/precomputed/<ISO>.json), the cross-setting overview and the reconstruction (data/reconstruction.json);
+// runs (data/precomputed/<ISO>.json), the cross-setting overview and the summary of the fitted worlds (data/worlds.json);
 // nothing is written by hand per country. The rules of the house (notes: uncertainty first): ranges and frequencies
 // rather than single figures, "the middle run" when one figure is needed, "the model has", never "there will be".
 import { DISEASE_COLOR, MINUS, esc, nice, pct } from "../common.js";
@@ -225,13 +225,12 @@ export function measlesMessages(M) {
 
 // ------------------------------------------------------------------ what drives the range
 /**
- * Group the runs by what each one assumed (R0: lower and upper third of the values; coverage accuracy below, at and
- * above 1) and summarise stopped against maintained in each group, as the explorer does.
+ * Group the runs into thirds by what each one assumes (how transmissible the disease is, and how easily it could
+ * spread today) and summarise stopped against maintained in each group, as the explorer does.
  */
 export function sensitivity(d, horizon) {
   const R = d.runs, n = R.R0.length, lastDay = horizon * YEAR;
   const idx = Array.from({ length: n }, (_, i) => i);
-  const r0s = [...new Set(R.R0)].sort((a, b) => a - b);
   const hit = (k, i) => R.p100day[k][i] != null && R.p100day[k][i] <= lastDay;
   const groups = [];
   const add = (label, kind, f) => {
@@ -249,17 +248,18 @@ export function sensitivity(d, horizon) {
     });
   };
   add("All runs", "all", () => true);
-  if (r0s.length > 1) {
-    const k = Math.ceil(r0s.length / 3);
-    const lo = r0s.slice(0, k), hi = r0s.slice(-k);
-    const lab = (a) => (a.length > 1 ? `${a[0]}–${a.at(-1)}` : `${a[0]}`);
-    add(`Lower R₀ (${lab(lo)})`, "R0", (i) => lo.includes(R.R0[i]) && !hi.includes(R.R0[i]));
-    add(`Higher R₀ (${lab(hi)})`, "R0", (i) => hi.includes(R.R0[i]) && !lo.includes(R.R0[i]));
+  // both quantities vary continuously across the fitted runs, so the groups are thirds of the runs
+  const third = (v) => { const srt = [...v].sort((x, y) => x - y); return [srt[Math.floor(srt.length / 3)], srt[Math.floor((2 * srt.length) / 3)]]; };
+  const r1 = (v) => (v >= 10 ? Math.round(v) : +v.toFixed(1));
+  if (new Set(R.R0).size > 2) {
+    const [lo, hi] = third(R.R0);
+    add(`Lower R\u2080 (under ${r1(lo)})`, "R0", (i) => R.R0[i] < lo);
+    add(`Higher R\u2080 (over ${r1(hi)})`, "R0", (i) => R.R0[i] >= hi);
   }
-  if (new Set(R.accuracy).size > 1) {
-    add("Fewer children missed than coverage data say", "accuracy", (i) => R.accuracy[i] > 1);
-    add("Coverage data taken at face value", "accuracy", (i) => R.accuracy[i] === 1);
-    add("More children missed than coverage data say", "accuracy", (i) => R.accuracy[i] < 1);
+  if (R.reff && new Set(R.reff).size > 2) {
+    const [lo, hi] = third(R.reff);
+    add(`More immune today (R under ${r1(lo)})`, "immunity", (i) => R.reff[i] < lo);
+    add(`Less immune today (R over ${r1(hi)})`, "immunity", (i) => R.reff[i] >= hi);
   }
   return groups;
 }
