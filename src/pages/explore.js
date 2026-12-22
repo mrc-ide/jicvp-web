@@ -193,7 +193,7 @@ function startingImmunity(s = state) {
   const band = s.imm === "more" ? "the third of them in which the disease spreads least easily today"
     : s.imm === "less" ? "the third of them in which the disease spreads most easily today" : "all of them";
   const n = s.imm ? w?.bands?.[s.imm]?.n : w?.n_worlds;
-  return `${w ? `${w.n_worlds} fitted versions of today, drawing from ${band}` : "the fitted versions of today"}${n && s.imm ? ` (${n} of them)` : ""}`;
+  return `${w ? `${w.n_worlds} fitted runs, drawing from ${band}` : "the fitted runs"}${n && s.imm ? ` (${n} of them)` : ""}`;
 }
 
 // ------------------------------------------------------------------ summary bar and brief header
@@ -322,7 +322,8 @@ function render(s, v) {
 }
 
 const range = (q, f = compact) => `${f(q.lo)} to ${f(q.hi)}`;
-const inTen = (p) => { const k = Math.round(10 * p); return p > 0 && k === 0 ? "fewer than 1 in 10" : p < 1 && k === 10 ? "more than 9 in 10" : k === 10 ? "all" : `${k} in 10`; };
+// a share of runs as a count of the runs it is out of ("183 of 200"), so it is never read as an interval
+const ofN = (p, n) => { const k = Math.round(p * n); return p > 0 && k === 0 ? `fewer than 1 of ${n}` : p < 1 && k === n ? `all but a few of ${n}` : k === n ? `all ${n}` : `${k} of ${n}`; };
 function when(days) {
   const m = days / MONTH;
   return m < 18 ? `${Math.max(1, Math.round(m))} month${Math.round(m) === 1 ? "" : "s"}` : `${(m / 12).toFixed(1)} years`;
@@ -348,12 +349,12 @@ function renderHeadline() {
         : `A large ${esc(dis)} outbreak happens in ${esc(place)} within ${y} year${y > 1 ? "s" : ""} in nearly every model run in both scenarios.`;
     const hS = half(v.scn.pOut), hC = half(v.cmp.pOut);
     const timing = hS != null && hC != null && hS !== hC ? ` Half of runs have had one by month ${hS}, against month ${hC} ${cmpIf(s)}.` : "";
-    html = `${why}${timing} With ${withTxt}, the model has ${range(v.scn.total)} infections over ${y} year${y > 1 ? "s" : ""}, ${diffTxt} ${cmpIf(s)}. Among children under five: <strong>${range(v.scn.under5)}</strong>, against ${range(v.cmp.under5)}.`;
+    html = `${why}${timing} With ${withTxt}, the model has ${range(v.scn.total)} infections (the range that holds 95% of runs) over ${y} year${y > 1 ? "s" : ""}, ${diffTxt} ${cmpIf(s)}. Among children under five: <strong>${range(v.scn.under5)}</strong>, against ${range(v.cmp.under5)}.`;
   } else {
     const first = v.scn.first;
-    html = `With ${withTxt}, a large ${esc(dis)} outbreak in ${esc(place)} happens within ${y} year${y > 1 ? "s" : ""} in <strong>${inTen(pS)}</strong> model runs, against ${inTen(pC)} ${cmpIf(s)}.` +
+    html = `With ${withTxt}, a large ${esc(dis)} outbreak in ${esc(place)} happens within ${y} year${y > 1 ? "s" : ""} in <strong>${ofN(pS, v.n)}</strong> model runs, against ${ofN(pC, v.n)} ${cmpIf(s)}.` +
       (first.share > 0.05 && first.med != null ? ` Where it happens, it has typically arrived after <strong>${when(first.med)}</strong> (between ${when(first.lo)} and ${when(first.hi)}).` : "") +
-      ` Over the period the model has ${range(v.scn.total)} infections, ${diffTxt} ${cmpIf(s)}.`;
+      ` Over the period the model has ${range(v.scn.total)} infections (the range that holds 95% of runs), ${diffTxt} ${cmpIf(s)}.`;
   }
   $("#ex-headline").innerHTML = html + (v.final ? "" : ` <span class="text-body-secondary">(${v.n} runs so far)</span>`);
   const cls = (x) => (x > 0 ? "delta-worse" : x < 0 ? "delta-better" : "");
@@ -483,13 +484,13 @@ function drawReff() {
 function drawImm() {
   const root = $("#fig-imm"), k = view.imm;
   const pad = (a) => [Math.max(0, Math.floor(Math.min(...a) / 5) * 5 - 5), Math.min(100, Math.ceil(Math.max(...a) / 5) * 5 + 5)];
-  const { S, C } = twoLines(root, k, { scale: 100, fmt: (x) => `${Math.round(x)}%`, yRange: pad, label: k === "vacc" ? "Vaccinated (middle run)" : "Effectively susceptible (middle run)" });
+  const { S, C } = twoLines(root, k, { scale: 100, fmt: (x) => `${Math.round(x)}%`, yRange: pad, label: k === "vacc" ? "Vaccinated (middle run)" : "Can be infected (middle run)" });
   $("#fig-imm-title").textContent = k === "vacc" ? "Share of people vaccinated" : "Share of people susceptible";
   $("#fig-imm-caption").textContent = k === "vacc"
     ? "People who have had at least one dose. It falls as unvaccinated children are born. The axis does not start at zero."
     : "People who can still be infected, counting partial vaccine protection. It builds while vaccination is disrupted and drops when an outbreak passes through. The axis does not start at zero.";
   renderTable(root.querySelector(".table-slot"), {
-    caption: `${k === "vacc" ? "Vaccinated share" : "Effective susceptibility"}: middle run (95% range), every 12 weeks`,
+    caption: `${k === "vacc" ? "Vaccinated share" : "Share who can be infected, counting vaccinated people by the protection they lack"}: middle run (95% range), every 12 weeks`,
     columns: [{ key: "m", label: "Month" }, { key: "c", label: cmpLabel() }, { key: "s", label: scnLabel() }],
     rows: S.med.map((y, i) => ({ m: snapX(i).toFixed(0), c: `${pct(C.med[i], 1)} (${pct(C.lo[i], 1)}–${pct(C.hi[i], 1)})`, s: `${pct(y, 1)} (${pct(S.lo[i], 1)}–${pct(S.hi[i], 1)})` })).filter((_, i) => i % 3 === 0),
   });
@@ -541,7 +542,7 @@ function renderSens() {
   const v = vm, s = shown, card = $("#ex-sens-card");
   card.hidden = !v.sens?.length;
   if (card.hidden) return;
-  $("#ex-sens-intro").textContent = `Each run is one fitted version of today: its own transmissibility and its own starting immunity. Grouping the ${v.n} runs by each (low, middle and high thirds of the fitted versions of today) shows which the result is sensitive to (middle run in each group).`;
+  $("#ex-sens-intro").textContent = `Each run starts from one fitted run: its own transmissibility and its own starting immunity. Grouping the ${v.n} runs by each (low, middle and high thirds of the fitted runs) shows which the result is sensitive to (middle run in each group).`;
   $("#ex-sens").innerHTML = `<table class="mx-table"><thead><tr><th scope="col">Runs in which</th><th scope="col" class="num">Runs</th><th scope="col" class="num">Large outbreak</th><th scope="col" class="num">Infections, this scenario</th><th scope="col" class="num">${esc(cmpLabel(s))}</th><th scope="col" class="num">Difference</th></tr></thead><tbody>` +
     v.sens.map((g) => `<tr><th scope="row">${esc(g.label)}</th><td class="num">${g.n}</td><td class="num">${g.pOut == null ? "–" : pct(g.pOut)}</td><td class="num">${compact(g.scn)}</td><td class="num">${compact(g.cmp)}</td><td class="num">${signed(g.diff)}</td></tr>`).join("") + "</tbody></table>";
 }

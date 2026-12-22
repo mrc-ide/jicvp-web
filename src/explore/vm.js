@@ -138,8 +138,8 @@ function sensitivity(R0, reff, band, totS, totC, outS) {
   }
   if (reff && band && new Set(reff).size > 2) {
     const range = (k) => { const v = idx.filter((i) => band[i] === k).map((i) => reff[i]); return v.length ? [Math.min(...v), Math.max(...v)] : [0, 0]; };
-    add(`More immune today (R up to ${r1(range("more")[1])})`, (i) => band[i] === "more");
-    add(`Less immune today (R from ${r1(range("less")[0])})`, (i) => band[i] === "less");
+    add(`Most immune third (R today ${r1(range("more")[1])} or lower)`, (i) => band[i] === "more");
+    add(`Least immune third (R today ${r1(range("less")[0])} or higher)`, (i) => band[i] === "less");
   }
   return groups;
 }

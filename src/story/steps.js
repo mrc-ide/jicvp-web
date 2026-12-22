@@ -29,11 +29,11 @@ const legendLine = (k, label = SC[k].label) => ({ label, color: SC[k].color, kin
 // Three kinds of setting, from the data. Protected for now: a large outbreak within five years in fewer than half of
 // runs while routine immunisation is maintained. Of the rest, those where measles circulates today (reported at 2 or
 // more cases per million in the latest year) and R hovers around 1, and those where it does not circulate and
-// immunity gaps have opened (R above 1).
+// immunity gaps have opened (R above 1). A kind with no settings is left out of the text and the charts.
 const KINDS = ["gap", "recurring", "protected"];
 const KIND = {
   gap: { reff: "Not circulating, immunity gaps open: R above 1", reffNarrow: "Gaps open: R above 1", out: "Not circulating, immunity gaps open", outNarrow: "Not circulating, gaps open", table: "Not circulating, gaps open" },
-  recurring: { reff: "Measles circulating: R close to 1", out: "Measles circulating: epidemics recur either way", outNarrow: "Circulating: epidemics recur", table: "Measles circulating" },
+  recurring: { reff: "Outbreak likely either way: R close to 1", reffNarrow: "Outbreak likely either way", out: "Large outbreak likely either way", outNarrow: "Outbreak likely either way", table: "Outbreak likely either way" },
   protected: { reff: "Protected for now: R below 1", out: "Protected for now", table: "Protected for now" },
 };
 const kindOf = (r, set) => (r.pOutbreak.keep.at(-1) < 0.5 ? "protected" : (set ? set.circulating_now : r.reff.med < 1.2) ? "recurring" : "gap");
@@ -121,8 +121,8 @@ function hasLargeOutbreak(weekly, threshold) {
 /** share of runs with a large outbreak by each month; the year ends carry the by-year figures quoted in the text */
 const chance = (sc) => sc.p100.monthly.map((p, mth) => (mth > 0 && mth % 12 === 0 ? sc.p100.byYear[mth / 12 - 1] ?? p : p));
 
-// ------------------------------------------------------------------ the runs, grouped by how immune their version of today is
-// Each run drew one fitted version of today (a "world"), with its own reproduction number R. The runs are grouped by
+// ------------------------------------------------------------------ the runs, grouped by how immune their fitted run is
+// Each run drew one fitted run (a "world"), with its own reproduction number R. The runs are grouped by
 // the third their world falls in, the same weighted thirds the explorer's "Starting immunity" control offers (worldBands
 // in summary.js, stored per run by precompute): lowest R first (the disease spreads least easily today), highest last.
 const IMM_BANDS = [
@@ -157,6 +157,7 @@ export function facts(D) {
   const adultMax = among(25, Infinity).reduce((b, i) => (P[i].eff_susc > P[b].eff_susc ? i : b), among(25, Infinity)[0]); // highest among those aged 25 and over
   const ageMin = among(5, 25).reduce((b, i) => (P[i].eff_susc < P[b].eff_susc ? i : b), among(5, 25)[0]); // lowest among those aged 5 to 24
   const set = (iso) => worlds?.settings?.[`${iso}_${DISEASE}`];
+  const belowOne = (v) => (r2(v) === "1.00" ? v.toFixed(3) : r2(v));
 
   // the 13 settings
   const kind = (k) => rows.filter((r) => r.kind === k).sort((a, b) => a.name.localeCompare(b.name));
@@ -213,13 +214,19 @@ export function facts(D) {
       : `${pse.name} has no serosurvey of its own for measles, so the fit borrows from countries that do, which widens the range.`,
     // 3. R today across the settings
     "reff-now": r2(now.reff.med), "reff-lo": r2(now.reff.lo), "reff-hi": r2(now.reff.hi),
-    "gap-names": list(kind("gap").map(prose)),
-    "gap-r": kind("gap").every((r) => r.reff.med > 1) ? "R is above 1" : "R is at or above 1 in most of them",
-    "top-name": prose(top), "top-reff": nice(top.reff.med, 1), "top-reff-lo": nice(top.reff.lo, 1), "top-reff-hi": nice(top.reff.hi, 1),
-    "top-last": set(top.iso)?.last_circulating != null && !set(top.iso).circulating_now ? `last circulated in ${set(top.iso).last_circulating}` : "is not circulating",
-    "recurring-names": list(kind("recurring").map(prose)), "recurring-range": span(recR, r2),
-    "protected-names": cap(list(kind("protected").map(prose))),
-    "reff-below": now.pReffAbove1 <= 0 ? "below 1 in every fitted version of today" : `below 1 in ${about(1 - now.pReffAbove1)} of them`,
+    "kinds-text": [
+      kind("gap").length ? `In ${list(kind("gap").map(prose))} measles does not circulate today, immunity gaps have opened and ${kind("gap").every((r) => r.reff.med > 1) ? "R today is above 1" : "R today is at or above 1 in most of them"}.` : "",
+      kind("recurring").length ? `In ${list(kind("recurring").map(prose))} measles circulates today, R today is close to 1 (${span(recR, r2)} in the middle run) and a large outbreak is likely within five years even with routine immunisation maintained.` : "",
+      kind("protected").length ? `${cap(list(kind("protected").map(prose)))} ${kind("protected").length === 1 ? "is" : "are"} protected for now: there, a large outbreak within five years is unlikely while routine immunisation continues.` : "",
+    ].filter(Boolean).join(" "),
+    "top-text": `R today is highest in ${prose(top)}: ${r2(top.reff.med)} in the middle run (95% of runs between ${r2(top.reff.lo)} and ${r2(top.reff.hi)})`
+      + (set(top.iso)?.circulating_now === false
+        ? `, where measles ${set(top.iso).last_circulating != null ? `last circulated in ${set(top.iso).last_circulating}` : "is not circulating"}. An outbreak there is waiting for a spark.`
+        : "."),
+    // "below 1 in every run" only when it is, with the highest run's value so it never sits beside an upper end of 1.00
+    "reff-below": now.pReffAbove1 <= 0
+      ? `below 1 in every run (the highest is ${belowOne(Math.max(...m.runs.reff))})`
+      : `above 1 in ${about(now.pReffAbove1)} runs`,
     "reff-span": `from ${r2(byR.at(-1).reff.med)} in ${prose(byR.at(-1))} to ${nice(top.reff.med, 1)} in ${prose(top)}`,
     // 4. the gap opens
     "susc-12-stop": pct(S.stop.susc.med[i12]), "susc-12-lo": pct(S.stop.susc.lo[i12]), "susc-12-hi": pct(S.stop.susc.hi[i12]),
@@ -230,7 +237,7 @@ export function facts(D) {
         : cross.lo && cross.hi ? ` (between ${mths(cross.lo)} and ${mths(cross.hi)} months across runs).` : "."),
     "cross-short": cross.med ? `passes 1 after about ${plural(mths(cross.med), "month")} in the middle run` : cross.med === 0 ? "is above 1 from the start in the middle run" : "does not pass 1 in the middle run",
     "keep-reff": keepCross == null
-      ? `It stays below 1 in the middle run (${r2(S.keep.reff.med.at(-1))} after five years)${S.keep.reff.hi.at(-1) >= 1 ? ", but not in every run." : ", and in every run."}`
+      ? `It stays below 1 in the middle run (${r2(S.keep.reff.med.at(-1))} after five years)${Math.max(...S.keep.reff.hi) >= 1 ? ", but passes 1 in some runs." : `, and the top of the range that holds 95% of runs stays below 1 too (${belowOne(Math.max(...S.keep.reff.hi))} at most).`}`
       : `It still passes 1 in the middle run, but only after about ${keepCross < 730 ? plural(mths(keepCross), "month") : `${yrs(keepCross)} years`}.`,
     // 5. how soon
     "y1-stop": p("stop", 1) <= 0 ? "no run has a large outbreak: enough immunity remains" : `${p("stop", 1) < 0.1 ? "only " : ""}${ofRuns(p("stop", 1), n)} runs have a large outbreak`,
@@ -256,7 +263,9 @@ export function facts(D) {
     "u5-pop": about(u5.reduce((a, i) => a + pop[i], 0) / pop.reduce((a, b) => a + b, 0)).replace("about ", ""),
     "u5-share": about(median(u5share)),
     // 8. the other settings
-    "first-year": firstYear.length ? `in ${list(firstYear.map(prose))} the model has a large outbreak within the first year in every run` : "the model has a large outbreak within two years in most runs",
+    "first-year-text": kind("gap").length
+      ? `Where immunity gaps are already open there is little or none: ${firstYear.length ? `in ${list(firstYear.map(prose))} the model has a large outbreak within the first year in every run` : "the model has a large outbreak within two years in most runs"}, whatever happens to routine immunisation.`
+      : `${cap(list(kind("recurring").map(prose)))} start with R today close to 1, and have less time.`,
     "recurring-y1": span(recY1, (v) => pct(v)),
     "ex-name": ex ? prose(ex) : "–",
     "ex-extra": ex ? words(ex.extra.med) : "–", "ex-extra-lo": ex ? words(ex.extra.lo) : "–", "ex-extra-hi": ex ? words(ex.extra.hi) : "–",
@@ -355,8 +364,8 @@ export function storyState(step, D) {
       return {
         title: `Immunity to measles by age today, ${place}`,
         legend: series.map((s) => ({ label: s.label, color: s.color, kind: "box" })),
-        read: "Each bar is one age group (100% is everyone of that age). The two red segments at the foot of each bar are the people who can still be infected. This is the average of the fitted versions of today, not a survey of this population.",
-        caption: `Fitted, not measured here: ${f["susc-now"]} of people can still be infected, between ${f["susc-lo"]} and ${f["susc-hi"]} across the fitted versions of today.`,
+        read: "Each bar is one age group (100% is everyone of that age). The two red segments at the foot of each bar are the people who can still be infected. This is the average of the fitted runs, not a survey of this population.",
+        caption: `Fitted, not measured here: ${f["susc-now"]} of people can still be infected, between ${f["susc-lo"]} and ${f["susc-hi"]} across the fitted runs.`,
         layer: "svg",
         draw(el) {
           drawBarChart(el, {
@@ -370,7 +379,7 @@ export function storyState(step, D) {
           });
         },
         table: {
-          caption: `Immunity to measles by age today (% of each age group; average of the fitted versions of today), ${place}`,
+          caption: `Immunity to measles by age today (% of each age group; average of the fitted runs), ${place}`,
           columns: [{ key: "a", label: "Age group" }, ...series.map((s) => ({ key: s.key, label: s.label, format: (v) => v.toFixed(1) })), { key: "e", label: "Can be infected, in all", format: (v) => v.toFixed(1) }, { key: "n", label: "People", format: int }],
           rows: labels.map((a, i) => ({ a, ...Object.fromEntries(series.map((s) => [s.key, s.values[i]])), e: eff[i], n: P[i].population })),
         },
@@ -380,6 +389,7 @@ export function storyState(step, D) {
     case "reff": {
       const spec = [];
       for (const k of KINDS) {
+        if (!rows.some((r) => r.kind === k)) continue;
         spec.push({ header: KIND[k].reff, narrowHeader: KIND[k].reffNarrow });
         rows.filter((r) => r.kind === k).sort((a, b) => b.reff.med - a.reff.med)
           .forEach((r) => spec.push({ label: SHORT_NAME[r.iso] ?? r.name, narrowLabel: NARROW_NAME[r.iso], emphasis: r.iso === ISO, range: r.reff, r }));
@@ -389,13 +399,13 @@ export function storyState(step, D) {
       return {
         title: `Reproduction number for measles today, ${rows.length} settings`,
         legend: [
-          { label: "Middle of the fitted versions of today", color: "--cat-1", kind: "dot" },
-          { label: "Half of them", color: "--cat-1", kind: "thick" },
-          { label: "95% of them", color: "--cat-1", kind: "thin" },
+          { label: "Middle fitted run", color: "--cat-1", kind: "dot" },
+          { label: "Half of fitted runs", color: "--cat-1", kind: "thick" },
+          { label: "95% of fitted runs", color: "--cat-1", kind: "thin" },
           { label: "R = 1", color: "--chart-threshold", kind: "dash" },
         ],
-        read: "Each row is one setting. The dot is the middle estimate of R today; the thick bar holds half of that setting's fitted versions of today and the thin line 95%. To the right of the dashed line an outbreak can grow. The scale is logarithmic (0.5 to 1 is as wide as 1 to 2), which separates the settings close to 1.",
-        caption: `R today, in the middle of the fitted versions, runs ${f["reff-span"]}.`,
+        read: "Each row is one setting. The dot is the middle estimate of R today; the thick bar holds half of that setting's fitted runs and the thin line 95%. To the right of the dashed line an outbreak can grow. The scale is logarithmic (0.5 to 1 is as wide as 1 to 2), which separates the settings close to 1.",
+        caption: `R today, in the middle of the fitted runs, runs ${f["reff-span"]}.`,
         layer: "svg",
         draw(el) {
           drawRowChart(el, {
@@ -404,15 +414,15 @@ export function storyState(step, D) {
             format: (v) => `${v}`, ref: { x: 1, label: "R = 1" }, axisLabel: "Reproduction number today, R",
             tooltip: (row) => tipRows(row.r.name, [
               { label: "R today, middle", color: "--cat-1", value: r2(row.r.reff.med) },
-              { label: "Half of the fitted versions", color: "--cat-1", value: `${r2(row.r.reff.q1)} to ${r2(row.r.reff.q3)}` },
-              { label: "95% of them", color: "--cat-1", value: `${r2(row.r.reff.lo)} to ${r2(row.r.reff.hi)}` },
+              { label: "Half of the fitted runs", color: "--cat-1", value: `${r2(row.r.reff.q1)} to ${r2(row.r.reff.q3)}` },
+              { label: "95% of fitted runs", color: "--cat-1", value: `${r2(row.r.reff.lo)} to ${r2(row.r.reff.hi)}` },
               { label: "Above 1 in", color: "--chart-threshold", value: pct(row.r.pReffAbove1) },
             ]),
           });
         },
         table: {
-          caption: "Reproduction number for measles today, by setting: middle and ranges across each setting's fitted versions of today",
-          columns: [{ key: "n", label: "Setting" }, { key: "k", label: "Group" }, { key: "m", label: "R today (middle)" }, { key: "h", label: "Half of them" }, { key: "r", label: "95% of them" }, { key: "p", label: "Share with R above 1" }, { key: "s", label: "Can be infected (middle)" }],
+          caption: "Reproduction number for measles today, by setting: middle and ranges across each setting's fitted runs",
+          columns: [{ key: "n", label: "Setting" }, { key: "k", label: "Group" }, { key: "m", label: "R today (middle)" }, { key: "h", label: "Half of fitted runs" }, { key: "r", label: "95% of fitted runs" }, { key: "p", label: "Share with R above 1" }, { key: "s", label: "Can be infected (middle)" }],
           rows: spec.filter((x) => x.r).map(({ r }) => ({ n: r.name, k: KIND[r.kind].table, m: r2(r.reff.med), h: `${r2(r.reff.q1)} to ${r2(r.reff.q3)}`, r: `${r2(r.reff.lo)} to ${r2(r.reff.hi)}`, p: pct(r.pReffAbove1), s: pc1(r.susc.med) })),
         },
       };
@@ -575,6 +585,7 @@ export function storyState(step, D) {
       const Y = 2;
       const spec = [];
       for (const k of KINDS) {
+        if (!rows.some((r) => r.kind === k)) continue;
         spec.push({ header: KIND[k].out, narrowHeader: KIND[k].outNarrow });
         rows.filter((r) => r.kind === k).sort((a, b) => b.pOutbreak.keep[Y - 1] - a.pOutbreak.keep[Y - 1] || b.pOutbreak.stop[Y - 1] - a.pOutbreak.stop[Y - 1] || a.name.localeCompare(b.name))
           .forEach((r) => spec.push({ label: SHORT_NAME[r.iso] ?? r.name, narrowLabel: NARROW_NAME[r.iso], emphasis: r.iso === ISO, pair: { from: 100 * r.pOutbreak.keep[Y - 1], to: 100 * r.pOutbreak.stop[Y - 1] }, r }));
@@ -617,7 +628,7 @@ export function storyState(step, D) {
           { label: "Stopped: middle run of the row", color: "--chart-ink", kind: "tick" },
           { label: "Maintained: one run with a large outbreak", color: SC.keep.color, kind: "ring" },
         ],
-        read: `Each red dot is one of the ${n} runs with routine immunisation stopped, placed at the time its large outbreak has happened. Each run started from one fitted version of today; the rows split the runs in three by how easily measles spreads in that version. Rings are the runs that have a large outbreak even with routine immunisation maintained; a row without rings has none.`,
+        read: `Each red dot is one of the ${n} runs with routine immunisation stopped, placed at the time its large outbreak has happened. Each run started from one fitted run; the rows split the runs in three by how easily measles spreads in that version. Rings are the runs that have a large outbreak even with routine immunisation maintained; a row without rings has none.`,
         caption: `The less immune the starting point, the sooner the outbreak: about ${f["imm-early"]} years in the middle run of the bottom row, ${f["imm-late"]} in the top row.`,
         layer: "svg",
         draw(el) {
@@ -632,7 +643,7 @@ export function storyState(step, D) {
           });
         },
         table: {
-          caption: `Model runs grouped by how immune their fitted version of today is, ${place}: when the large outbreak arrives (middle run and 95% of runs in the group)`,
+          caption: `Model runs grouped by how immune their fitted run is, ${place}: when the large outbreak arrives (middle run and 95% of runs in the group)`,
           columns: [{ key: "l", label: "Starting point" }, { key: "o", label: "R today in these runs" }, { key: "n", label: "Runs" }, { key: "s", label: "Stopped: arrives after" }, { key: "h", label: "Halved: arrives after" }, { key: "k", label: "Maintained: runs with a large outbreak" }],
           rows: G.map((g) => ({ l: g.label, o: `${r2(g.reff[0])} to ${r2(g.reff[1])}`, n: g.n, s: when(g.stop), h: when(g.half), k: `${g.keep.length} of ${g.n}` })),
         },

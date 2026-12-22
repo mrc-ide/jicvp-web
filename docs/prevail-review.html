@@ -73,6 +73,12 @@ footer { margin-top:4rem; padding-top:1rem; border-top:1px solid var(--line); co
   PREVAIL does, why it is wrong, what it did to the results, how much it mattered, what the site does now, and what to
   change in PREVAIL. It also separates genuine errors from the judgement calls the new site makes, which are not
   errors but are not evidence either.</p>
+  <div class="note"><strong>Written for site v2.1.</strong> This review describes the site as it was on 21 November 2026,
+  when it rebuilt starting immunity itself (with <code>scripts/history.mjs</code>, since removed). The site no longer
+  does: its inputs are the fitted runs that PREVAIL 0.6.7 writes from the calibration to serosurveys, full model runs
+  drawn from the posterior for each setting and disease. The earlier planner (the R Shiny JICVP) and the inputs shipped
+  with PREVAIL 0.1.0 are not inputs to the site; they appear on the methods page only for comparison. "What the site
+  does now" below means what it did at v2.1.</div>
 </header>
 
 <nav class="toc" aria-label="Contents">

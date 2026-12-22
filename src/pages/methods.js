@@ -232,7 +232,7 @@ const DISEASE_ORDER = ["measles", "diphtheria", "pertussis"];
 const LABEL = { measles: "Measles", diphtheria: "Diphtheria", pertussis: "Pertussis" };
 const DOSES = { measles: ["MCV1", "MCV2"], diphtheria: ["DTP1", "DTP2", "DTP3"], pertussis: ["DTP1", "DTP2", "DTP3"] };
 
-// ------------------------------------------------------------------ immunity today: Shiny inputs against the fitted worlds
+// ------------------------------------------------------------------ immunity today: the earlier planner's inputs against the fitted runs
 const settingsOf = (meta, worlds, disease) => [...meta.countries].sort((a, b) => a.name.localeCompare(b.name))
   .map((c) => ({ ...worlds.settings[`${c.iso}_${disease}`], name: c.name })).filter((s) => s.reff);
 // the implied reporting share means something only where the disease circulated in the ten years it is measured over
@@ -268,15 +268,15 @@ function renderToday(disease, no) {
     const exp = disease === "measles" ? "" : " (experimental)";
     const r0 = rows[0]?.shiny?.R0;
     return `<table class="mx-table mx-table-wide mx-today">
-      <caption>Table ${no}. ${LABEL[disease]}${exp}: immunity at the start of every scenario, in the Shiny JICVP's inputs and in the fitted worlds</caption>
+      <caption>Table ${no}. ${LABEL[disease]}${exp}: immunity at the start of every scenario, in the earlier planner's inputs and in the fitted runs</caption>
       <thead>
-        <tr class="mx-colgroups"><td colspan="2"></td><th scope="colgroup" colspan="3">Reproduction number today</th><th scope="colgroup" colspan="2">Effectively susceptible</th><td></td></tr>
-        <tr><th scope="col">Setting<span class="mx-th-sub">serosurvey; latest reported coverage</span></th><th scope="col">Circulation<span class="mx-th-sub">in the fitted worlds</span></th>
-          <th scope="col" class="num">Shiny inputs</th><th scope="col" class="num">Fitted worlds</th><th scope="col" class="num">Worlds above 1</th>
-          <th scope="col" class="num">Shiny inputs</th><th scope="col" class="num">Fitted worlds</th><th scope="col" class="num">Infections reported</th></tr>
+        <tr class="mx-colgroups"><td colspan="2"></td><th scope="colgroup" colspan="3">Reproduction number today</th><th scope="colgroup" colspan="2">Effective susceptibility</th><td></td></tr>
+        <tr><th scope="col">Setting<span class="mx-th-sub">serosurvey; latest reported coverage</span></th><th scope="col">Circulation<span class="mx-th-sub">in the fitted runs</span></th>
+          <th scope="col" class="num">Earlier planner</th><th scope="col" class="num">Fitted runs</th><th scope="col" class="num">Runs above 1</th>
+          <th scope="col" class="num">Earlier planner</th><th scope="col" class="num">Fitted runs</th><th scope="col" class="num">Infections reported</th></tr>
       </thead>
       <tbody>${body}</tbody></table>
-      <p class="mx-note">Fitted worlds: the middle of the worlds the calibration kept for this setting, with the range holding 95% of them by weight; “worlds above 1” is the share, by weight, in which the reproduction number today is above 1. “Own serosurvey” means this setting has a survey of its own for this disease; “borrowed” means the fit borrows from countries that do. Shiny inputs: a single value at R<sub>0</sub> = ${r0 ?? "the default"}, summarised with the same code. ${disease === "pertussis" ? "Pertussis transmission is assumed to be on in every year." : "“Not since 2001” means 2001 was the last year with transmission on (at least 2 reported cases per million people); “not since reports began” means no year of WHO reports reached that level."} “Infections reported” is reported cases as a share of modelled infections over the last ten years, from the site's earlier year-by-year reconstruction, left blank where the disease did not circulate in that period.</p>`;
+      <p class="mx-note">Fitted runs: the middle of the fitted runs for this setting, with the range holding 95% of them by weight; “runs above 1” is the share, by weight, in which the reproduction number today is above 1. “Own serosurvey” means this setting has a survey of its own for this disease; “borrowed” means the fit borrows from countries that do. Earlier planner: its inputs (those shipped with PREVAIL 0.1.0) give a single value at R<sub>0</sub> = ${r0 ?? "the default"}, summarised with the same code. ${disease === "pertussis" ? "Pertussis transmission is assumed to be on in every year." : "“Not since 2001” means 2001 was the last year with transmission on (at least 2 reported cases per million people); “not since reports began” means no year of WHO reports reached that level."} “Infections reported” is reported cases as a share of modelled infections over the last ten years, from the site's earlier year-by-year reconstruction, left blank where the disease did not circulate in that period.</p>`;
   };
 }
 
@@ -292,7 +292,7 @@ async function renderHistory() {
     return {
       id: `hist-${iso.toLowerCase()}`, name, years: h.years, reported: h.reported, med: h.infections_med, lo: h.infections_lo, hi: h.infections_hi,
       reporting: reportingShown(s) ? s.implied_reporting : null,
-      desc: `Reported cases range from ${num(Math.min(...rep))} to ${num(Math.max(...rep))} a year. Infections in the middle world of the model range from ${num(Math.min(...h.infections_med))} to ${num(Math.max(...h.infections_med))} a year.`,
+      desc: `Reported cases range from ${num(Math.min(...rep))} to ${num(Math.max(...rep))} a year. Infections in the middle run of the model range from ${num(Math.min(...h.infections_med))} to ${num(Math.max(...h.infections_med))} a year.`,
     };
   });
   historyData = panels;
@@ -307,13 +307,13 @@ function wireHistory(el) {
   $$(".mx-hist-svg", el).forEach((svg, k) => {
     const p = panels[k];
     attachHistoryHover(svg, (i) => `<p class="tip-head">${esc(p.name)}, ${p.years[i]}</p>` +
-      `<p class="tip-row"><i style="background:var(--cat-1)"></i>Modelled infections, middle world<b>${num(p.med[i])}</b></p>` +
-      `<p class="tip-row"><i style="background:var(--cat-1);opacity:.35"></i>95% of worlds<b>${num(p.lo[i])}–${num(p.hi[i])}</b></p>` +
+      `<p class="tip-row"><i style="background:var(--cat-1)"></i>Modelled infections, middle run<b>${num(p.med[i])}</b></p>` +
+      `<p class="tip-row"><i style="background:var(--cat-1);opacity:.35"></i>95% of runs<b>${num(p.lo[i])}–${num(p.hi[i])}</b></p>` +
       `<p class="tip-row"><i style="background:var(--chart-ink)"></i>Reported cases<b>${p.reported[i] == null ? "none reported" : num(p.reported[i])}</b></p>`);
   });
   const slotEl = $('[data-table="history-table"]');
   if (!slotEl) return;
-  const head = panels.map((p) => `<th scope="col">${esc(p.name)}: reported cases</th><th scope="col">${esc(p.name)}: modelled infections, middle world (95% of worlds)</th>`).join("");
+  const head = panels.map((p) => `<th scope="col">${esc(p.name)}: reported cases</th><th scope="col">${esc(p.name)}: modelled infections, middle run (95% of runs)</th>`).join("");
   const body = panels[0].years.map((yr, i) => `<tr><th scope="row">${yr}</th>${panels.map((p) => `<td>${p.reported[i] == null ? "–" : num(p.reported[i])}</td><td>${num(p.med[i])} (${num(p.lo[i])}–${num(p.hi[i])})</td>`).join("")}</tr>`).join("");
   slotEl.innerHTML = `<div class="table-scroll" tabindex="0" role="region" aria-label="Data for Figure 3"><table class="data"><caption>Measles: WHO-reported cases and infections in the site's historical run, per year</caption><thead><tr><th scope="col">Year</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
@@ -330,8 +330,8 @@ async function renderBenchmark() {
       ${row("UKHSA, England outside London", "0.48, 0.70 or 0.83", "2.5%, 3.2% or 3.6%", "Model from coverage by birth cohort, assuming that 50%, 25% or 10% of those recorded as unvaccinated are in fact vaccinated")}
       ${row("UKHSA, London", "0.92, 1.4 or 1.6", "4.0%, 5.5% or 6.4%", "The same, for London")}
       ${row("UKHSA, from outbreak sizes", "0.81 to 0.94", "–", "Sizes of clusters of cases in five periods from 2002 to 2018")}
-      ${row("This site, United Kingdom", `${rn(s.reff.med)} <span class="mx-rng-inline">(range ${rn(s.reff.lo, s.reff.med)} to ${rn(s.reff.hi, s.reff.med)})</span>`, `${share(s.susc.med)} <span class="mx-rng-inline">(${range(s.susc.lo, s.susc.hi, share)})</span>`, `This site: the middle of ${s.n_worlds} fitted worlds, the whole country as one population; effective susceptibility`, "mx-ours")}
-      ${row("Shiny JICVP inputs, United Kingdom", rn(s.shiny?.reff), share(s.shiny?.susc), `PREVAIL 0.1.0's shipped inputs at R<sub>0</sub> = ${s.shiny?.R0 ?? 15}, summarised with the same code`)}
+      ${row("This site, United Kingdom", `${rn(s.reff.med)} <span class="mx-rng-inline">(range ${rn(s.reff.lo, s.reff.med)} to ${rn(s.reff.hi, s.reff.med)})</span>`, `${share(s.susc.med)} <span class="mx-rng-inline">(${range(s.susc.lo, s.susc.hi, share)})</span>`, `This site: the middle of ${s.n_worlds} fitted runs, the whole country as one population; effective susceptibility`, "mx-ours")}
+      ${row("Earlier planner's inputs, United Kingdom", rn(s.shiny?.reff), share(s.shiny?.susc), `The inputs shipped with PREVAIL 0.1.0, which the earlier planner used, at R<sub>0</sub> = ${s.shiny?.R0 ?? 15}, summarised with the same code`)}
     </tbody></table>
     <p class="mx-note">UKHSA figures are from Appendix 3 of the risk assessment (Tables 1 and 3), rounded. Its measure of susceptibility and the site's effective susceptibility are defined differently and are not directly comparable.</p>`;
 }
@@ -353,9 +353,9 @@ async function renderR0Weights() {
   }).join("");
   return `<table class="mx-table mx-table-wide mx-stack">
     <caption>Table 5. R<sub>0</sub>: what the fit estimates, against PREVAIL's published range</caption>
-    <thead><tr><th scope="col">Disease</th><th scope="col">PREVAIL's table: central value (range)</th><th scope="col">Fitted worlds, all settings: middle (95%)</th><th scope="col">Middle world, lowest to highest setting</th><th scope="col">Worlds per setting</th></tr></thead>
+    <thead><tr><th scope="col">Disease</th><th scope="col">PREVAIL's table: central value (range)</th><th scope="col">Fitted runs, all settings: middle (95%)</th><th scope="col">Middle run, lowest to highest setting</th><th scope="col">Runs per setting</th></tr></thead>
     <tbody>${body}</tbody></table>
-    <p class="mx-note">Every world carries its own R<sub>0</sub>, estimated in the fit. Ranges hold 95% of the worlds by weight. PREVAIL's published range is shown for comparison only: it is not a bound on the fit.</p>`;
+    <p class="mx-note">Every fitted run carries its own R<sub>0</sub>, estimated in the fit. Ranges hold 95% of the runs by weight. PREVAIL's published range is shown for comparison only: it is not a bound on the fit.</p>`;
 }
 
 // ------------------------------------------------------------------ parameters
@@ -369,9 +369,9 @@ const PARAM_INFO = {
   "cfr for standard cases": { name: "Case fatality ratio, non-severe", use: "Not used: deaths are not modelled" },
   "cfr for severe cases": { name: "Case fatality ratio, severe", use: "Not used: deaths are not modelled" },
   "proportion severe with complications": { name: "Severe cases with complications", use: "Not used (the severe proportion is used instead); no effect on infections" },
-  "maternal protection (vaccine)": { name: "Maternal protection, vaccinated mother", use: "Scaled down in the model; negligible effect" },
-  "maternal protection (infection)": { name: "Maternal protection, previously infected mother", use: "Scaled down in the model; negligible effect" },
-  "age maternal protection ends": { name: "Age at which maternal protection ends", use: "Scales maternal protection" },
+  "maternal protection (vaccine)": { name: "Maternal protection, vaccinated mother", use: "Weight on the vaccinated share of mothers; fitted per run for measles" },
+  "maternal protection (infection)": { name: "Maternal protection, previously infected mother", use: "Weight on the previously infected share of mothers; fitted per run for measles" },
+  "age maternal protection ends": { name: "Age at which maternal protection ends", use: "Babies younger than this are protected" },
 };
 
 function fmtParam(r) {
@@ -518,11 +518,11 @@ async function fillFacts() {
   for (const d of DISEASE_ORDER) setFact(`worlds-${d}`, String(of(d)[0]?.n_worlds ?? ""));
   setFact("coverage-year", String(Math.max(...all.map((s) => s.coverage_year))));
   setFact("recon-date", `summarised ${worlds.generated}`);
-  setFact("recon-summary", `The fitted worlds, summarised ${worlds.generated}: ${all.length} settings and diseases, ${nW.reduce((a, b) => a + b, 0).toLocaleString("en-GB")} fitted versions of today`);
+  setFact("recon-summary", `The fitted runs, summarised ${worlds.generated}: ${all.length} settings and diseases, ${nW.reduce((a, b) => a + b, 0).toLocaleString("en-GB")} fitted runs`);
   const own = all.filter((x) => x.fitted).length;
   setFact("own-surveys", `${own} of the ${all.length} settings and diseases have a serosurvey of their own; the rest borrow from countries that do.`);
 
-  // measles: the Shiny inputs, and the two groups among the fitted worlds
+  // measles: the earlier planner's inputs, and the groups among the fitted runs
   const m = of("measles");
   const old = m.filter((s) => s.shiny);
   if (old.length) {
@@ -532,10 +532,12 @@ async function fillFacts() {
   const item = (s, withSince) => `${esc(s.name)} ${rn(s.reff.med)}${withSince ? ` (${rn(s.reff.lo, s.reff.med)} to ${rn(s.reff.hi, s.reff.med)}; no circulation since ${s.last_circulating})` : ""}`;
   const circ = m.filter((s) => s.circulating_now), gap = m.filter((s) => !s.circulating_now && s.reff.med >= 1).sort((a, b) => b.reff.med - a.reff.med);
   const held = m.filter((s) => !s.circulating_now && s.reff.med < 1);
-  if (circ.length && gap.length) {
+  if (circ.length) {
     const below = circ.every((s) => s.reff.med < 1);
-    const html = `For measles the fitted worlds fall into two broad groups. Where measles <strong>still circulates</strong>, the reproduction number sits ${below ? "a little below 1" : "close to 1"} between epidemics, as it must on average where a disease is endemic: ${list(circ.map((s) => item(s)))}. ` +
-      `Where <strong>transmission has been interrupted</strong>, immunity depends on vaccination alone, and where coverage has been low the reproduction number is above 1, so an introduced infection can spread at once: ${list(gap.map((s) => item(s, true)))}.` +
+    const html = (circ.length === m.length
+      ? `For measles, reported cases show measles still circulating in all ${m.length} settings (2 or more cases per million people in the latest year). Where a disease circulates, the reproduction number sits ${below ? "a little below 1" : "close to 1"} between epidemics, as it must on average where it is endemic: ${list(circ.map((s) => item(s)))}.`
+      : `For measles the fitted runs fall into groups. Where measles <strong>still circulates</strong>, the reproduction number sits ${below ? "a little below 1" : "close to 1"} between epidemics, as it must on average where a disease is endemic: ${list(circ.map((s) => item(s)))}.`) +
+      (gap.length ? ` Where <strong>transmission has been interrupted</strong>, immunity depends on vaccination alone, and where coverage has been low the reproduction number is above 1, so an introduced infection can spread at once: ${list(gap.map((s) => item(s, true)))}.` : "") +
       (held.length ? ` In ${list(held.map((s) => `${esc(s.name)} (${rn(s.reff.med)}; no circulation since ${s.last_circulating})`))} circulation stopped recently and the reproduction number is still below 1.` : "");
     $$('[data-fact-html="measles-groups"]').forEach((el) => (el.innerHTML = html));
   }

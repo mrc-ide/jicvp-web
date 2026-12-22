@@ -346,7 +346,7 @@ function drawProfile() {
     + `; the largest share of any age group is ${A[worst + 1] - A[worst] === 1 ? "among children" : "in ages"} ${ageWords(A, worst)} (${pctPeople(prof[worst].eff_susc)})`
     + `. Across runs the share of all people is between ${pctPeople(s.lo)} and ${pctPeople(s.hi)}.`;
   renderTable($("#fig-profile-table"), {
-    caption: "Immune status by age group today (share of the age group, averaged over the fitted versions of today)",
+    caption: "Immune status by age group today (share of the age group, averaged over the fitted runs)",
     columns: [{ key: "age", label: "Ages" }, ...PROFILE.map((p) => ({ key: p.key, label: p.label, format: (v) => pct(v, 1) })), { key: "eff_susc", label: "Can still be infected", format: (v) => pct(v, 1) }, { key: "population", label: "People", format: (v) => compact(v) }],
     rows: prof.map((r, i) => ({ age: ages[i], ...r })),
   });
@@ -383,8 +383,8 @@ function drawAge() {
 const GROUP_PHRASE = [
   [/^Lower R₀/, (l) => `R₀ is lower ${l.match(/\(.*\)/)?.[0] ?? ""}`.trim()],
   [/^Higher R₀/, (l) => `R₀ is higher ${l.match(/\(.*\)/)?.[0] ?? ""}`.trim()],
-  [/^More immune today/, (l) => `more people are immune today ${l.match(/\(.*\)/)?.[0] ?? ""}`.trim()],
-  [/^Less immune today/, (l) => `fewer people are immune today ${l.match(/\(.*\)/)?.[0] ?? ""}`.trim()],
+  [/^Most immune third/, (l) => `more people are immune today ${l.match(/\(.*\)/)?.[0] ?? ""}`.trim()],
+  [/^Least immune third/, (l) => `fewer people are immune today ${l.match(/\(.*\)/)?.[0] ?? ""}`.trim()],
 ];
 const phrase = (g) => (GROUP_PHRASE.find(([re]) => re.test(g.label))?.[1](g.label) ?? lc(g.label));
 function renderSens() {
@@ -561,7 +561,7 @@ function drawAmong() {
   const chance = me.pStop >= 1 && A.tied > 0
     ? `${Place} is one of ${A.tied + 1} settings where the model has a large measles outbreak within two years in every run if routine immunisation stops`
     : `${Place} ranks ${A.tied > 0 ? "joint " : ""}${ordinal(A.rank)} of the ${A.n} settings on the chance of a large measles outbreak within two years if routine immunisation stops (${freqRuns(me.pStop)}; 1st is the most likely)`;
-  $("#fig-among-caption").textContent = `${chance}. If it is maintained the chance is ${n100(me.pKeep)} in 100. On R today (${r2(me.reff.lo)} to ${r2(me.reff.hi)}) it is ${ordinal(A.rankR)} of ${A.n}.`;
+  $("#fig-among-caption").textContent = `${chance}. If it is maintained the chance is ${n100(me.pKeep)} in 100. Of the ${A.n} settings, it has the ${A.rankR === 1 ? "" : `${ordinal(A.rankR)} `}highest R today (95% of runs between ${r2(me.reff.lo)} and ${r2(me.reff.hi)}).`;
   renderTable($("#fig-among-table"), {
     caption: `Measles in the ${A.n} settings: R today (middle run and 95% of runs) and the share of runs with a large outbreak within two years`,
     columns: [{ key: "name", label: "Setting" }, { key: "r", label: "R today" }, { key: "above", label: "R above 1 in", format: share }, { key: "stop", label: "Outbreak within 2 years, stopped", format: share }, { key: "keep", label: "Maintained", format: share }],
@@ -637,8 +637,8 @@ function renderMethods() {
   const items = [
     `<strong>Model.</strong> PREVAIL ${esc(p.prevail_version)}, the Jameel Institute's stochastic, age-structured transmission model. Starting immunity comes from a calibration to serosurveys (blood-sample surveys of who carries antibodies), run through the history of vaccination and infection to the start of ${d.year_start ?? 2026}.`,
     `<strong>Scenarios.</strong> Routine immunisation maintained at the latest reported coverage (${d.coverage_year}), halved, or stopped for ${H} years; ${data.introduced[0]?.n ?? 10} infections introduced each year; no campaigns (those are in the scenario explorer). A large outbreak is more than 1 in 100 people infected within 12 months.`,
-    `<strong>Uncertainty.</strong> ${data.runs} runs of each scenario. Each draws one fitted version of today, with its own transmissibility (R<sub>0</sub> ${r2(d.R0.lo)} to ${r2(d.R0.hi)} here), its own vaccine protection and its own starting immunity. Scenarios share these run for run, so differences are taken within runs. Ranges hold the middle 95% of runs.`,
-    `<strong>Benchmark.</strong> ${uk ? `For measles in the United Kingdom the fitted runs give an R of ${r2(uk.lo)} to ${r2(uk.hi)}; the UK Health Security Agency's 2023 risk assessment has R between 0.45 and 0.90 across England, and close to or above 1 in London.` : "Measles has been compared with one independent estimate, the UK Health Security Agency's 2023 risk assessment for England."} Where a setting has no serosurvey of its own for a disease, the fit borrows from countries that do. Diphtheria and pertussis are experimental.`,
+    `<strong>Uncertainty.</strong> ${data.runs} runs of each scenario. Each starts from one fitted run (a run of the model through this setting's history, from the calibration), with its own transmissibility (R<sub>0</sub> ${r2(d.R0.lo)} to ${r2(d.R0.hi)} here), its own vaccine protection and its own starting immunity. Scenarios share these run for run, so differences are taken within runs. Ranges hold the middle 95% of runs.`,
+    `<strong>Benchmark.</strong> ${uk ? `For measles in the United Kingdom the fitted runs give an R of ${r2(uk.lo)} to ${r2(uk.hi)}; the UK Health Security Agency's 2023 risk assessment gives R 0.48 to 0.83 for England outside London and 0.92 to 1.63 for London, across its assumptions about how many children recorded as unvaccinated were in fact vaccinated.` : "Measles has been compared with one independent estimate, the UK Health Security Agency's 2023 risk assessment for England."} Where a setting has no serosurvey of its own for a disease, the fit borrows from countries that do. Diphtheria and pertussis are experimental.`,
     `<strong>Limits.</strong> One well-mixed national population: real outbreaks start in pockets of low immunity, so they can be smaller and more local than a national run, and arrive sooner in those pockets. Counts are model infections, not reported cases, and deaths are not modelled. Projections hold births, deaths and the age structure fixed and have no migration. Infection never quite dies out in the model, because fractions of a person stay infectious. Vaccine parameters are PREVAIL's.`,
     `<strong>More.</strong> <a href="methods.html">Methods and limitations</a>; other assumptions, populations and campaigns in the <a href="explore.html?c=${data.iso}">scenario explorer</a>.`,
   ];
@@ -712,7 +712,7 @@ async function main() {
       const p = meta.provenance, date = meta.worlds?.generated ?? overview.generated;
       downloadCSV(`jicvp-brief-${data.iso.toLowerCase()}-${date}.csv`, CSV_HEADER, briefRows(data, recon, ctx, B),
         `JICVP country brief data (prototype; planning scenarios, not forecasts): ${data.name} (${data.iso}). PREVAIL ${p.prevail_version} (${String(p.prevail_sha).slice(0, 7)}), model data ${date}. `
-        + `${data.years} years; ${data.introduced.map((i) => i.n).join(",")} infections introduced on day ${data.introduced.map((i) => i.day).join(",")}; ${data.runs} runs per scenario, each from one fitted version of today (its own R0, vaccine protection and starting immunity), paired across scenarios. `
+        + `${data.years} years; ${data.introduced.map((i) => i.n).join(",")} infections introduced on day ${data.introduced.map((i) => i.day).join(",")}; ${data.runs} runs per scenario, each from one fitted run (its own R0, vaccine protection and starting immunity), paired across scenarios. `
         + "Scenarios: keep = routine immunisation maintained, half = halved, stop = stopped. A large outbreak is more than 1% of people infected within 12 months. Infections are model infections, not reported cases. value is the median across runs where a range is given; lower_95 and upper_95 are the 2.5% and 97.5% points, lower_50 and upper_50 the quartiles; contrasts are differences within runs. "
         + "Measles has been compared with one benchmark (the United Kingdom); diphtheria and pertussis are experimental.");
     });

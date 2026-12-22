@@ -138,7 +138,7 @@ export function situation(M, name) {
   }[kind];
   const infected = circ && kind === "endemic" && d.now.infected ? ` The model starts with ${span(d.now.infected)} people infected.` : "";
   return `${circulation} R today is between ${B(nice(r.lo, 2))} and ${B(nice(r.hi, 2))} across model runs (middle run ${nice(r.med, 2)}), ${B(above)}: ${meaning}. `
-    + `Between ${pctPeople(s.lo)} and ${pctPeople(s.hi)} of people are effectively susceptible.${infected}`;
+    + `Between ${pctPeople(s.lo)} and ${pctPeople(s.hi)} of people can be infected, counting vaccinated people by the protection they lack.${infected}`;
 }
 
 /** runs out of every 100 with a large outbreak within one, two and <horizon> years: "0, 26 and 100" */
@@ -260,8 +260,8 @@ export function sensitivity(d, horizon) {
     add(`Higher R\u2080 (over ${r1(hi)})`, "R0", (i) => R.R0[i] >= hi);
   }
   if (R.reff && R.band && new Set(R.reff).size > 2) {
-    add(`More immune today (R up to ${r1(range("more")[1])})`, "immunity", (i) => R.band[i] === "more");
-    add(`Less immune today (R from ${r1(range("less")[0])})`, "immunity", (i) => R.band[i] === "less");
+    add(`Most immune third (R today ${r1(range("more")[1])} or lower)`, "immunity", (i) => R.band[i] === "more");
+    add(`Least immune third (R today ${r1(range("less")[0])} or higher)`, "immunity", (i) => R.band[i] === "less");
   }
   return groups;
 }
