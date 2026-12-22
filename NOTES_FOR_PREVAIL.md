@@ -86,6 +86,8 @@ across England; 0.48 to 0.83 outside London, 0.92 to 1.6 in London) with its mid
    about 0.5 in a population where measles is endemic. The site uses the dominant eigenvalue of
    `M[i][j] = R0 e_i C[i, j]`, `e_i = sum_v S[i, v] (1 - m_v)^2 / N_i` (`src/reff.js`). The block is also the most
    expensive equation in the model (17 x 17 x n_vacc products every step) and could be dropped from `update()`.
+   **Fixed upstream:** PREVAIL 0.6.7 has no `Reff` output, and `effective_reproduction_number()` in R computes the
+   dominant eigenvalue. `src/reff.js` is now a port of that function, maternal protection included.
 
 10. **Fractions of a person never recover.** Ageing moves `X * aging_rate` (not a draw), so compartments are
     non-integer, and every flow is `Binomial(X, p)` with `X` rounded by monty. A fraction below 0.5 left in E or I

@@ -519,7 +519,7 @@ async function fillFacts() {
   setFact("recon-date", `summarised ${worlds.generated}`);
   setFact("recon-summary", `The fitted worlds, summarised ${worlds.generated}: ${all.length} settings and diseases, ${nW.reduce((a, b) => a + b, 0).toLocaleString("en-GB")} fitted versions of today`);
   const own = all.filter((x) => x.fitted).length;
-  setFact("own-surveys", `${own} of the ${all.length} settings and diseases have a serosurvey of their own; the rest borrow from countries that do`);
+  setFact("own-surveys", `${own} of the ${all.length} settings and diseases have a serosurvey of their own; the rest borrow from countries that do.`);
 
   // measles: the Shiny inputs, and the two groups among the fitted worlds
   const m = of("measles");

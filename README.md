@@ -31,7 +31,7 @@ from PREVAIL's calibration to serosurveys, run in R and written out with `PREVAI
 its own R0, its own fitted parameters (`params`, laid over the form asset by `worldBase()` in `src/engine.js`), its
 own state at the start of 2026 and a weight. Every model run draws one world by weight, so ranges on the site carry
 the spread of the fit. Settings without a serosurvey of their own for a disease borrow from those that have one.
-For the UK it gives a measles reproduction number of 0.95 (0.84 to 1.12); UKHSA's 2023 risk assessment has 0.48 to 0.83
+For the UK it gives a measles reproduction number of 0.87 (0.80 to 1.01); UKHSA's 2023 risk assessment has 0.48 to 0.83
 outside London and 0.92 to 1.6 in London (0.45 to 0.90 across England), so the two overlap and ours is a little higher in the middle.
 
 The site's earlier year-by-year reconstruction (`scripts/history.mjs`, `scripts/reconstruct.mjs`,
@@ -44,10 +44,11 @@ no fit produces: modelled infections against reported cases by year, and the imp
 * `model/transmission_model.R`: PREVAIL's model, unchanged ([model/PROVENANCE.md](model/PROVENANCE.md)).
 * `stores/prevail/`: the Skadi store: `model.R` (identical to the above), `config.json`, `forms.json` (country x
   disease) and `formAssets/<iso>__<disease>.json` (the 39 scenario-independent parameter sets).
-* `data-raw/`: R scripts that export from PREVAIL and the Shiny app's files: `export_inputs.R` (form assets,
-  display data, `site/meta.json`), `export_history.R` (PREVAIL's historical parameter sets, `data-raw/history/`),
-  `export_vaccination.R` (raw coverage, SIA, schedule and case data, `data-raw/vaccination/`), `reference_runs.R`
-  (validation references).
+* `data-raw/`: the scripts that make the validation references and the retired exports. `reference_params.mjs`
+  writes, for four fitted worlds, the exact parameters the site's own scenario builder hands the model;
+  `reference_runs.R` runs PREVAIL 0.6.7 in R on those same parameters and saves what it got, into
+  `tests/reference/`. Neither needs the Shiny app. `export_inputs.R` (form assets, display data, `site/meta.json`),
+  `export_history.R` and `export_vaccination.R` belong to the retired reconstruction.
 * `site/inputs/<ISO>_<disease>.json`, `stores/prevail/formAssets/<iso>__<disease>.json`: the fitted worlds and the
   parameters they sit on, written upstream by PREVAIL in R.
 * `scripts/worlds_summary.mjs`: the worlds -> `site/worlds.json` (what the pages read: spreads of R today, R0 and
@@ -102,10 +103,11 @@ site build and the headless check, then deploys `dist/` to Pages. Docs-only comm
 
 ## Validation
 
-`tests/validate.mjs` and `tests/validate_wasm.mjs` check that the model in the browser is PREVAIL: for four settings
-and two scenarios with the Shiny app's inputs (so R can run them), every daily infection count is identical to
-PREVAIL in R for particles started from R's generator state, for the Skadi-built JavaScript, the faster hoisted
-JavaScript and the WebAssembly build, from R's prepared parameters and from this site's scenario builder. That says
+`tests/validate.mjs` and `tests/validate_wasm.mjs` check that the model in the browser is PREVAIL: for four fitted
+worlds (UK measles, Palestine measles, Afghanistan diphtheria, Sudan pertussis) and two scenarios, every daily
+infection count is identical to PREVAIL 0.6.7 in R for particles started from R's generator state, for the
+Skadi-built JavaScript, the faster hoisted JavaScript and the WebAssembly build. The parameters are the site's own:
+the validation also checks, field by field, that what R ran is exactly what the site builds for that world. That says
 the engine is right. It says nothing about whether the fitted inputs are right: for that there is one benchmark
 (UK measles against UKHSA) and `tests/check_worlds.mjs`, which checks that the reproduction number the tool computes
 from each world's state and `params` matches the `reff` PREVAIL stored in it.
