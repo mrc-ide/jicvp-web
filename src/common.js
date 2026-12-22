@@ -29,7 +29,6 @@ export const SCENARIO = {
   stop: { label: "Routine immunisation stopped", short: "Stopped", color: "--sc-disruption", ribbon: "--sc-disruption-ribbon" },
   campaign: { label: "With a catch-up campaign", short: "Campaign", color: "--sc-campaign", ribbon: "--sc-campaign-ribbon" },
 };
-export const AGE_GROUPS = ["0–4", "5–9", "10–14", "15–19", "20–24", "25–29", "30–34", "35–39", "40–44", "45–49", "50–54", "55–59", "60–64", "65–69", "70–74", "75–79", "80+"];
 
 // ------------------------------------------------------------------ formatting
 const nf = (o) => new Intl.NumberFormat("en-GB", o);

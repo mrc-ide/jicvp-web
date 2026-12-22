@@ -16,6 +16,7 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { immunityProfile, worldQuantiles, worldSubset, IMMUNITY } from "../src/summary.js";
+import { ageLower } from "../src/ages.js";
 
 const root = join(dirname(new URL(import.meta.url).pathname), "..");
 const read = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
@@ -76,7 +77,10 @@ for (const c of meta.countries) for (const d of meta.diseases) {
     population: Math.round(prof.population),
     reff: rq(prof.reff), p_reff_above_1: r(prof.pReffAbove1, 3),
     susc: rq(prof.susc),
+    // by the model's age groups, whose lower bounds are `ages` (single years under five, then five-year groups)
+    ages: ageLower(inputs.age_breaks),
     suscByAge: prof.rows.map((x) => r(x.eff_susc, 3)),
+    popByAge: prof.rows.map((x) => Math.round(x.population)),
     R0: rq(worldQuantiles(W, (w) => w.R0)),
     bands: Object.fromEntries(Object.keys(IMMUNITY).map((n) => [n, band(n)])),
     // from the earlier reconstruction, not from the fit

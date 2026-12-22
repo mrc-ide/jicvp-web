@@ -68,9 +68,10 @@ export function summariseRuns(runs) {
     pReffAbove1: runs.filter((r) => r.reff[0] > 1).length / n,
     total: quantiles(runs.map((r) => r.total)),
     per100k: quantiles(runs.map((r) => (1e5 * r.total) / r.population)),
-    under5: quantiles(runs.map((r) => r.byAge[0])),
+    under5: quantiles(runs.map((r) => r.under5)),
     peak: quantiles(runs.map((r) => Math.max(...r.inc))),
     byAge: Array.from({ length: nAge }, (_, a) => quantiles(runs.map((r) => r.byAge[a]))),
+    byAge5: runs[0].byAge5 ? runs[0].byAge5.map((_, a) => quantiles(runs.map((r) => r.byAge5[a]))) : undefined,
     byYear: Array.from({ length: nYear }, (_, y) => quantiles(runs.map((r) => r.byYear[y]))),
   };
 }

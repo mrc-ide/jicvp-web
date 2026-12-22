@@ -5,7 +5,8 @@
 //
 // Rules the charts follow (notes/v2_brief.md): ranges before single numbers, the "middle run" where one figure is
 // needed, bands for half and 95% of runs, single runs wherever a line could be mistaken for a forecast.
-import { compact, int, pct, nice, AGE_GROUPS, MINUS, loadCountry, loadContext, loadOverview, loadMeta, loadWorlds } from "../common.js";
+import { ageLabels, ageWords as ageWordsOf, fiveYearGroups, under5Groups, weightedShare } from "../ages.js";
+import { compact, int, pct, nice, MINUS, loadCountry, loadContext, loadOverview, loadMeta, loadWorlds } from "../common.js";
 import { drawChart, tipHTML, css } from "../charts.js";
 import { drawBarChart, drawRowChart, tipRows } from "./bars.js";
 
@@ -89,7 +90,6 @@ const weekX = (w) => (7 * w + 3.5) / 365; // week w covers days 7w+1..7w+7; plot
 const snapX = (i) => (28 * i) / 365; // reff / susc / vacc series: every 4 weeks from day 0
 const ribbon = () => parseFloat(css("--ribbon-alpha")) || 0.16;
 const narrowEl = (el) => el.clientWidth < 560;
-const ageWords = (i) => (i === AGE_GROUPS.length - 1 ? "80 and over" : AGE_GROUPS[i].replace("–", " to "));
 
 function xYears(end, el, label = "Time from the start") {
   const narrow = narrowEl(el);
@@ -150,8 +150,12 @@ export function facts(D) {
   let maxI = 0;
   cases.cases.forEach((c, i) => { if ((c ?? -1) > (cases.cases[maxI] ?? -1)) maxI = i; });
   const P = now.profile;
-  const adultMax = P.reduce((b, p, i) => (i >= 5 && p.eff_susc > P[b].eff_susc ? i : b), 5); // highest among those aged 25 and over
-  const ageMin = P.reduce((b, p, i) => (i >= 1 && i <= 4 && p.eff_susc < P[b].eff_susc ? i : b), 1); // lowest among those aged 5 to 24
+  // the model's age groups (single years under five, then five-year groups), by their lower bounds
+  const A = m.ages, u5 = under5Groups(A), pop = P.map((q) => q.population);
+  const ageWords = (i) => ageWordsOf(A, i);
+  const among = (from, to) => A.map((a, i) => i).filter((i) => A[i] >= from && A[i] < to);
+  const adultMax = among(25, Infinity).reduce((b, i) => (P[i].eff_susc > P[b].eff_susc ? i : b), among(25, Infinity)[0]); // highest among those aged 25 and over
+  const ageMin = among(5, 25).reduce((b, i) => (P[i].eff_susc < P[b].eff_susc ? i : b), among(5, 25)[0]); // lowest among those aged 5 to 24
   const set = (iso) => worlds?.settings?.[`${iso}_${DISEASE}`];
 
   // the 13 settings
@@ -200,7 +204,7 @@ export function facts(D) {
     "reporting": pct(now.implied_reporting?.med), "reporting-lo": pct(now.implied_reporting?.lo), "reporting-hi": pct(now.implied_reporting?.hi),
     // 2. who is immune today
     "susc-now": pc1(now.susc.med), "susc-lo": pc1(now.susc.lo), "susc-hi": pc1(now.susc.hi),
-    "susc-u5": pct(P[0].eff_susc), "susc-adult": pct(P[adultMax].eff_susc), "susc-adult-age": ageWords(adultMax),
+    "susc-u5": pct(weightedShare(P.map((q) => q.eff_susc), pop, u5)), "susc-adult": pct(P[adultMax].eff_susc), "susc-adult-age": ageWords(adultMax),
     "susc-min": pc1(P[ageMin].eff_susc), "susc-min-age": ageWords(ageMin),
     "n-worlds": String(set(ISO)?.n_worlds ?? "many"),
     "r0-lo": String(Math.round(m.R0.lo)), "r0-hi": String(Math.round(m.R0.hi)), "r0-med": String(Math.round(m.R0.med)),
@@ -249,7 +253,7 @@ export function facts(D) {
     // 7. who is infected
     "u5-stop": sig(S.stop.under5.med, 2), "u5-stop-lo": sig(S.stop.under5.lo, 2), "u5-stop-hi": sig(S.stop.under5.hi, 2),
     "u5-keep": sig(S.keep.under5.med, 2), "u5-keep-lo": sig(S.keep.under5.lo, 2), "u5-keep-hi": sig(S.keep.under5.hi, 2),
-    "u5-pop": about(P[0].population / P.reduce((a, q) => a + q.population, 0)).replace("about ", ""),
+    "u5-pop": about(u5.reduce((a, i) => a + pop[i], 0) / pop.reduce((a, b) => a + b, 0)).replace("about ", ""),
     "u5-share": about(median(u5share)),
     // 8. the other settings
     "first-year": firstYear.length ? `in ${list(firstYear.map(prose))} the model has a large outbreak within the first year in every run` : "the model has a large outbreak within two years in most runs",
@@ -339,7 +343,8 @@ export function storyState(step, D) {
     }
     // ---------------------------------------------------------------- 2. who is immune today
     case "immunity": {
-      const P = m.now.profile;
+      // shares by age: every model age group (single years under five)
+      const P = m.now.profile, labels = ageLabels(m.ages);
       const series = [
         { key: "unvaccinated", label: "Unvaccinated, can be infected", color: "--imm-susceptible" },
         { key: "breakthrough", label: "Vaccinated, can still be infected", color: "--st-imm-breakthrough" },
@@ -355,10 +360,10 @@ export function storyState(step, D) {
         layer: "svg",
         draw(el) {
           drawBarChart(el, {
-            orient: "v", stacked: true, categories: AGE_GROUPS, series, domain: [0, 100], ticks: [0, 25, 50, 75, 100],
-            format: (v) => `${v}%`, axisLabel: "Age group (years)",
-            margin: { l: 48, r: 8, t: 16, b: 46 }, emphasis: [0],
-            tooltip: (i) => tipRows(`Ages ${AGE_GROUPS[i]} · ${sig(P[i].population, 2)} people`, [
+            orient: "v", stacked: true, categories: labels, series, domain: [0, 100], ticks: [0, 25, 50, 75, 100],
+            format: (v) => `${v}%`, axisLabel: "Age (years)",
+            margin: { l: 48, r: 8, t: 16, b: 46 }, emphasis: under5Groups(m.ages),
+            tooltip: (i) => tipRows(`${cap(ageWordsOf(m.ages, i))} · ${sig(P[i].population, 2)} people`, [
               ...series.map((s) => ({ label: s.label, color: s.color, value: `${s.values[i].toFixed(1)}%` })),
               { label: "Can be infected, in all", color: "--chart-ink", value: `${eff[i].toFixed(1)}%` },
             ]),
@@ -367,7 +372,7 @@ export function storyState(step, D) {
         table: {
           caption: `Immunity to measles by age today (% of each age group; average of the fitted versions of today), ${place}`,
           columns: [{ key: "a", label: "Age group" }, ...series.map((s) => ({ key: s.key, label: s.label, format: (v) => v.toFixed(1) })), { key: "e", label: "Can be infected, in all", format: (v) => v.toFixed(1) }, { key: "n", label: "People", format: int }],
-          rows: AGE_GROUPS.map((a, i) => ({ a, ...Object.fromEntries(series.map((s) => [s.key, s.values[i]])), e: eff[i], n: P[i].population })),
+          rows: labels.map((a, i) => ({ a, ...Object.fromEntries(series.map((s) => [s.key, s.values[i]])), e: eff[i], n: P[i].population })),
         },
       };
     }
@@ -541,7 +546,8 @@ export function storyState(step, D) {
     }
     // ---------------------------------------------------------------- 7. who is infected
     case "ages": {
-      const keys = ["keep", "stop"];
+      // counts by age: five-year groups, with the single years under five added into 0–4
+      const keys = ["keep", "stop"], groups = fiveYearGroups(m.ages).labels;
       return {
         title: `Measles infections by age over five years, ${place}`,
         legend: [...keys.map((k) => ({ label: SC[k].label, color: SC[k].color, kind: "box" })), { label: "95% of runs", color: "--chart-ink", kind: "whisker" }],
@@ -550,17 +556,17 @@ export function storyState(step, D) {
         layer: "svg",
         draw(el) {
           drawBarChart(el, {
-            orient: "v", categories: AGE_GROUPS, barShare: 0.82,
-            series: keys.map((k) => ({ label: SC[k].short, color: SC[k].color, values: S[k].byAge.map((q) => q.med), lo: S[k].byAge.map((q) => q.lo), hi: S[k].byAge.map((q) => q.hi) })),
+            orient: "v", categories: groups, barShare: 0.82,
+            series: keys.map((k) => ({ label: SC[k].short, color: SC[k].color, values: S[k].byAge5.map((q) => q.med), lo: S[k].byAge5.map((q) => q.lo), hi: S[k].byAge5.map((q) => q.hi) })),
             format: (v) => compact(v, 2), axisLabel: "Age group (years)", margin: { l: 52, r: 8, t: 30, b: 46 },
             bands: [{ from: 0, to: 0, label: narrowEl(el) ? "" : "Under 5" }], emphasis: [0],
-            tooltip: (i) => tipRows(`Ages ${AGE_GROUPS[i]}`, keys.map((k) => ({ label: `${SC[k].short}, middle run`, color: SC[k].color, value: compact(S[k].byAge[i].med), sub: `95% of runs: ${compact(S[k].byAge[i].lo)} to ${compact(S[k].byAge[i].hi)}` }))),
+            tooltip: (i) => tipRows(`Ages ${groups[i]}`, keys.map((k) => ({ label: `${SC[k].short}, middle run`, color: SC[k].color, value: compact(S[k].byAge5[i].med), sub: `95% of runs: ${compact(S[k].byAge5[i].lo)} to ${compact(S[k].byAge5[i].hi)}` }))),
           });
         },
         table: {
           caption: `Measles infections by age group over five years, ${place}: middle run (95% of ${n} runs)`,
           columns: [{ key: "a", label: "Age group" }, ...keys.map((k) => ({ key: k, label: SC[k].short }))],
-          rows: AGE_GROUPS.map((a, i) => ({ a, ...Object.fromEntries(keys.map((k) => [k, `${int(S[k].byAge[i].med)} (${int(S[k].byAge[i].lo)} to ${int(S[k].byAge[i].hi)})`])) })),
+          rows: groups.map((a, i) => ({ a, ...Object.fromEntries(keys.map((k) => [k, `${int(S[k].byAge5[i].med)} (${int(S[k].byAge5[i].lo)} to ${int(S[k].byAge5[i].hi)})`])) })),
         },
       };
     }

@@ -17,6 +17,7 @@ import { dirname, join } from "node:path";
 import { isWorker, serve, runPool } from "./lib/pool.mjs";
 import * as eng from "../src/engine.js";
 import { FastSim } from "../src/fastsim.js";
+import { ageLower } from "../src/ages.js";
 
 const root = join(dirname(new URL(import.meta.url).pathname), "..");
 const read = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
@@ -39,7 +40,7 @@ if (isWorker) {
     const { base, inputs } = load(t.iso, t.disease);
     const runs = eng.runScenario(model, base, inputs, scenario(t.coverage), { seed: SEED, from: t.from, to: t.to });
     // typed arrays do not survive JSON over IPC
-    return runs.map((r) => ({ ...r, inc: Array.from(r.inc), incU5: Array.from(r.incU5), byAge: Array.from(r.byAge), byYear: Array.from(r.byYear), reff: Array.from(r.reff), susc: Array.from(r.susc), vacc: Array.from(r.vacc) }));
+    return runs.map((r) => ({ ...r, inc: Array.from(r.inc), incU5: Array.from(r.incU5), byAge: Array.from(r.byAge), byAge5: Array.from(r.byAge5), byYear: Array.from(r.byYear), reff: Array.from(r.reff), susc: Array.from(r.susc), vacc: Array.from(r.vacc) }));
   });
 } else {
   const args = process.argv.slice(2);
@@ -82,6 +83,9 @@ if (isWorker) {
       const prof = eng.immunityProfile(base, inputs);
       const diag = worlds.settings[`${c.iso}_${d.id}`];
       const D = {
+        // lower bounds of the model's age groups (single years under five, then five-year groups): profile and byAge
+        // are by these groups, byAge5 by five-year groups with the single years under five added into 0–4
+        ages: ageLower(inputs.age_breaks),
         population: Math.round(prof.population), coverage: inputs.routine.coverage, coverage_year: inputs.routine.year, vaccine: inputs.routine.vaccine,
         R0: { mean: r(inputs.worlds.reduce((a, w) => a + w.R0 * w.w, 0), 3), ...eng.worldQuantiles(inputs.worlds, (w) => w.R0) },
         fitted: diag?.fitted ?? null,
@@ -101,7 +105,7 @@ if (isWorker) {
         D.scenarios[s] = {
           inc: band(S.inc), incU5: band3(S.incU5), reff: band3(S.reff), susc: band3(S.susc), vacc: band3(S.vacc),
           total: rq(S.total), per100k: rq(S.per100k), under5: rq(S.under5), peak: rq3(S.peak),
-          byYear: S.byYear.map((q) => rq(q)), byAge: S.byAge.map((q) => rq3(q)),
+          byYear: S.byYear.map((q) => rq(q)), byAge: S.byAge.map((q) => rq3(q)), byAge5: S.byAge5.map((q) => rq3(q)),
           // share of runs that have had more than 0.1% / 1% of the population infected within 12 months, by then
           p1k: { byYear: yearEnds.map((w) => r(S.p1k[w], 3)), monthly: monthly(S.p1k) },
           p100: { byYear: yearEnds.map((w) => r(S.p100[w], 3)), monthly: monthly(S.p100) },
@@ -111,12 +115,13 @@ if (isWorker) {
         D.sample[s] = runs.slice(0, 12).map((x) => x.inc.map((v) => Math.round(v)));
       }
       for (const [a, b] of [["stop", "keep"], ["half", "keep"], ["stop", "half"]]) {
-        const tot = eng.contrast(all[a], all[b]), u5 = eng.contrast(all[a], all[b], (x) => x.byAge[0]);
+        const tot = eng.contrast(all[a], all[b]), u5 = eng.contrast(all[a], all[b], (x) => x.under5);
         D.contrasts[`${a}_vs_${b}`] = {
           total: rq(tot), pMore: r(tot.pAbove, 3), under5: rq(u5),
           per100k: rq(eng.contrast(all[a], all[b], (x) => (1e5 * x.total) / x.population)),
           byYear: Array.from({ length: YEARS }, (_, y) => rq3(eng.contrast(all[a], all[b], (x) => x.byYear[y]))),
           byAge: Array.from({ length: base.n_age }, (_, i) => rq3(eng.contrast(all[a], all[b], (x) => x.byAge[i]))),
+          byAge5: all[a][0].byAge5.map((_, i) => rq3(eng.contrast(all[a], all[b], (x) => x.byAge5[i]))),
         };
       }
       // per-run scalars, for showing what drives the spread (the world each run drew, its R0 and its R today)
@@ -126,7 +131,7 @@ if (isWorker) {
         band: all.keep.map((x) => bands[x.world]),
         R0: all.keep.map((x) => r(x.R0, 4)), reff: all.keep.map((x) => r(x.reff[0], 4)),
         total: Object.fromEntries(Object.keys(SCENARIOS).map((s) => [s, all[s].map((x) => Math.round(x.total))])),
-        under5: Object.fromEntries(Object.keys(SCENARIOS).map((s) => [s, all[s].map((x) => Math.round(x.byAge[0]))])),
+        under5: Object.fromEntries(Object.keys(SCENARIOS).map((s) => [s, all[s].map((x) => Math.round(x.under5))])),
         p100day: Object.fromEntries(Object.keys(SCENARIOS).map((s) => [s, all[s].map((x) => x.first.p100)])),
       };
       out.diseases[d.id] = D;

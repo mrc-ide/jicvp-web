@@ -7,9 +7,9 @@ export const CAMP_DAYS = 30;
 export const RUNS = [16, 32, 64, 128];
 export const AT = { yearly: "every year", start: "at the start", y2: "after a year" };
 export const CAMP_AGES = {
-  u5: { label: "Under 5", ages: [0] },
-  u15: { label: "Under 15", ages: [0, 1, 2] },
-  all: { label: "Everyone", ages: Array.from({ length: 17 }, (_, i) => i) },
+  u5: { label: "Under 5", below: 5 },
+  u15: { label: "Under 15", below: 15 },
+  all: { label: "Everyone", below: Infinity },
 };
 export const CMP = { keep: "Routine immunisation maintained", stop: "Routine immunisation stopped" };
 // "Starting immunity": which of the fitted runs a scenario draws from. The same runs throughout, split by how much
@@ -81,7 +81,7 @@ export function scenario(s) {
   return {
     ...common(s), coverage: s.cov.map((c) => c / 100),
     campaign: s.camp && s.camp.month * MONTH < s.y * YEAR
-      ? { day: Math.round(s.camp.month * MONTH), duration: CAMP_DAYS, coverage: s.camp.cov / 100, ages: CAMP_AGES[s.camp.ages].ages }
+      ? { day: Math.round(s.camp.month * MONTH), duration: CAMP_DAYS, coverage: s.camp.cov / 100, below: CAMP_AGES[s.camp.ages].below }
       : null,
   };
 }
@@ -145,22 +145,22 @@ function sensitivity(R0, reff, band, totS, totC, outS) {
 }
 
 /** from live runs (possibly a partial set: only runs present in both scenarios are used) */
-export function vmFromRuns(s, scnAll, cmpAll, final, bands = null) {
+export function vmFromRuns(s, scnAll, cmpAll, final, bands = null, ages = null) {
   const idx = scnAll.map((r, i) => (r && cmpAll[i] ? i : -1)).filter((i) => i >= 0);
   if (idx.length < 2) return null;
   const scn = idx.map((i) => scnAll[i]), cmp = idx.map((i) => cmpAll[i]);
   const S = summariseRuns(scn), C = summariseRuns(cmp);
   const side = (Q, runs) => ({
     inc: Q.inc, incU5: Q.incU5, reff: Q.reff, susc: Q.susc, vacc: Q.vacc, total: Q.total, per100k: Q.per100k, under5: Q.under5,
-    byYear: Q.byYear, byAge: Q.byAge, pOut: monthly(Q.p100, s.y), pAny: monthly(Q.p1k, s.y), first: Q.first.p100,
+    byYear: Q.byYear, byAge: Q.byAge, byAge5: Q.byAge5, pOut: monthly(Q.p100, s.y), pAny: monthly(Q.p1k, s.y), first: Q.first.p100,
     sample: runs.slice(0, 12).map((r) => r.inc),
   });
   const lastDay = s.y * YEAR;
   return {
-    source: "live", final, n: idx.length, years: s.y, population: S.population,
+    source: "live", final, n: idx.length, ages, years: s.y, population: S.population,
     scn: side(S, scn), cmp: side(C, cmp),
     diff: {
-      total: contrast(scn, cmp), under5: contrast(scn, cmp, (r) => r.byAge[0]),
+      total: contrast(scn, cmp), under5: contrast(scn, cmp, (r) => r.under5),
       byYear: S.byYear.map((_, y) => contrast(scn, cmp, (r) => r.byYear[y])),
     },
     now: { reff: S.reffStart, pReffAbove1: S.pReffAbove1 },
@@ -174,7 +174,7 @@ export function vmFromPrecomputed(s, D, key, cmpKey, years, runs) {
     const Q = D.scenarios[k];
     return {
       inc: Q.inc, incU5: Q.incU5, reff: Q.reff, susc: Q.susc, vacc: Q.vacc, total: Q.total, per100k: Q.per100k, under5: Q.under5,
-      byYear: Q.byYear, byAge: Q.byAge, pOut: Q.p100.monthly, pAny: Q.p1k.monthly, first: Q.first.p100, sample: D.sample[k],
+      byYear: Q.byYear, byAge: Q.byAge, byAge5: Q.byAge5, pOut: Q.p100.monthly, pAny: Q.p1k.monthly, first: Q.first.p100, sample: D.sample[k],
     };
   };
   let diff;
@@ -188,7 +188,7 @@ export function vmFromPrecomputed(s, D, key, cmpKey, years, runs) {
   }
   const lastDay = years * YEAR;
   return {
-    source: "precomputed", final: true, n: runs, years, population: D.population,
+    source: "precomputed", final: true, n: runs, ages: D.ages, years, population: D.population,
     scn: side(key), cmp: side(cmpKey), diff,
     now: { reff: D.now.reff, pReffAbove1: D.now.pReffAbove1 },
     sens: sensitivity(D.runs.R0, D.runs.reff, D.runs.band, D.runs.total[key], D.runs.total[cmpKey], D.runs.p100day[key].map((d) => d !== null && d <= lastDay)),

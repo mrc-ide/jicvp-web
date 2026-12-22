@@ -20,7 +20,7 @@
 //                                 (1 = maintained, 0 = stopped, 1.5 = half as much again, capped at 99% coverage)
 //     seeds: [{ day, n }]         infections introduced on a day (into unvaccinated susceptibles, by age in proportion
 //                                 to the population, as PREVAIL does)
-//     campaign: null | { day, duration, coverage, ages: [age group indices] }
+//     campaign: null | { day, duration, coverage, below: age in years (every age group that ends by then; Infinity for everyone) }
 //                                 a reactive campaign: one more dose to a share `coverage` of the targeted ages
 //     immunity: null | "more" | "less"
 //                                 draw only from the weighted third of worlds with the lowest ("more" immune) or
@@ -36,6 +36,7 @@ import { MontyRandom, DeterministicRandom, Xoshiro256Plus, loadGenerator, prepar
 import { Sim } from "./sim.js";
 import { YEAR, worldSubset } from "./summary.js";
 import { reproduction, maternalProtection } from "./reff.js";
+import { ageLower, under5Groups, toFiveYear } from "./ages.js";
 
 export { loadGenerator, MontyRandom, DeterministicRandom, Xoshiro256Plus };
 export * from "./summary.js";
@@ -90,7 +91,10 @@ export function startState(inputs, world, sc, uniform = () => 0.5) {
   const I = Float64Array.from(world.I0 ?? new Array(n3).fill(0), (v) => v * f);
   if (sc.ongoing === false) for (let e = 0; e < n3; e++) { R[e] += I[e]; I[e] = 0; }
   if (sc.gap > 0) {
-    for (let i = 0; i < Math.min(3, nAge); i++) for (let v = 1; v < nVacc; v++) {
+    // children under 15: every model age group that ends by age 15
+    const lower = ageLower(inputs.age_breaks);
+    const under15 = lower.map((x, i) => i).filter((i) => i < lower.length - 1 && lower[i + 1] <= 15);
+    for (const i of under15) for (let v = 1; v < nVacc; v++) {
       const move = Math.min(1, sc.gap) * S[i + nAge * v];
       S[i + nAge * v] -= move;
       S[i] += move;
@@ -139,7 +143,9 @@ export function buildParams(form, inputs, world, sc, uniform = Math.random) {
   if (camp) { tSet.add(camp.day); tSet.add(camp.day + camp.duration); }
   const tt = [...tSet].filter((t) => t >= 0).sort((a, b) => a - b);
   const pc = camp ? 1 - Math.pow(1 - Math.min(camp.coverage, 0.999), 1 / camp.duration) : 0;
-  const campAges = new Set(camp ? camp.ages : []);
+  // the age groups a campaign targets, from the inputs file's own age groups
+  const lower = ageLower(inputs.age_breaks);
+  const campAges = new Set(camp ? lower.map((a, i) => i).filter((i) => (i < lower.length - 1 ? lower[i + 1] : Infinity) <= camp.below) : []);
   const vacc = new Array(n3 * tt.length);
   const byYear = new Map();
   tt.forEach((t, s) => {
@@ -198,7 +204,8 @@ export function makeStepper(model, params, rng) {
 /**
  * Run one particle of a scenario. Returns weekly summaries (week w = days 7w+1 .. 7w+7; the last may be short):
  *   inc[w]     new infections in week w (all ages);  incU5[w] among under-fives
- *   byAge[a]   infections over the whole run by age group;  byYear[y] infections in year y
+ *   byAge[a]   infections over the whole run by model age group;  under5 their sum below age 5 (the groups in `u5`);
+ *              byYear[y] infections in year y. runScenario adds byAge5: byAge in five-year groups (0–4 merged)
  *   reff[k], susc[k], vacc[k]   at day 0 and at the end of every 4th week: effective reproduction number
  *              (src/reff.js, with the maternal protection the model applies to the state), effective susceptibility (susceptibles weighted by 1 - vaccine protection, as a share
  *              of the population) and the share of people in a vaccinated stratum
@@ -207,7 +214,7 @@ export function makeStepper(model, params, rng) {
  *              population. Passing 1% in 12 months is what the site calls a large outbreak.
  *   total, population (at the start), R0
  */
-export function runParticle(model, params, days, rng) {
+export function runParticle(model, params, days, rng, u5 = [0]) {
   const sim = makeStepper(model, params, rng);
   const L = sim.idx;
   const nAge = params.n_age, nVacc = params.n_vacc, n3 = nAge * nVacc * params.n_risk;
@@ -256,11 +263,12 @@ export function runParticle(model, params, days, rng) {
       today += v;
       byAge[e % nAge] += v;
     }
-    let u5 = 0;
-    for (let j = 0; j < nVacc; j++) u5 += st[nc + nAge * j];
+    // infections among under-fives: every model age group below 5, in every vaccination stratum
+    let kids = 0;
+    for (let j = 0; j < nVacc; j++) for (const a of u5) kids += st[nc + a + nAge * j];
     const w = Math.floor((d - 1) / 7);
     inc[w] += today;
-    incU5[w] += u5;
+    incU5[w] += kids;
     byYear[Math.floor((d - 1) / YEAR)] += today;
     cum += today;
     last12 += today - ring[d % YEAR];
@@ -271,7 +279,9 @@ export function runParticle(model, params, days, rng) {
     if (d % 28 === 0) snapshot(d / 28);
   }
   sim.done();
-  return { inc, incU5, byAge, byYear, reff, susc, vacc, first, total: cum, population, R0 };
+  let under5 = 0;
+  for (const a of u5) under5 += byAge[a];
+  return { inc, incU5, byAge, under5, byYear, reff, susc, vacc, first, total: cum, population, R0 };
 }
 
 // Seeded per-run streams: run r of any scenario uses the same seed, so scenarios are compared on common random numbers
@@ -284,17 +294,19 @@ export function runStream(seed, r) {
 export function runScenario(model, base, inputs, sc, { seed = 1, from = 0, to = 1, deterministic = false, onRun } = {}) {
   const m = model.generator || model.wasm ? model : { generator: model };
   const out = [];
+  const lower = ageLower(inputs.age_breaks), u5 = under5Groups(lower);
   for (let r = from; r < to; r++) {
     const wi = worldOfRun(inputs, sc, r);
     const world = inputs.worlds[wi];
     let res;
     if (deterministic) {
-      res = runParticle(m, buildParams(base, inputs, world, sc, () => 0.5), sc.days, "deterministic");
+      res = runParticle(m, buildParams(base, inputs, world, sc, () => 0.5), sc.days, "deterministic", u5);
     } else {
       const rng = runStream(seed, r);
-      res = runParticle(m, buildParams(base, inputs, world, sc, () => rng.random()), sc.days, rng);
+      res = runParticle(m, buildParams(base, inputs, world, sc, () => rng.random()), sc.days, rng, u5);
     }
     res.world = wi;
+    res.byAge5 = toFiveYear(lower, res.byAge);
     out.push(res);
     onRun?.(r);
   }

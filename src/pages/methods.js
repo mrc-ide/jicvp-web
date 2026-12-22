@@ -2,6 +2,7 @@
 // from the data the site ships (data/worlds.json, data/meta.json and the Skadi form assets), so they cannot
 // drift from what the model uses. Sets window.__methodsReady once every table has rendered (or failed visibly).
 import { $, $$, esc, getJSON, initPage, loadMeta, setFact, slug } from "../common.js";
+import { under5Groups, weightedShare } from "../ages.js";
 import { diagramSVG, infectionTall, infectionWide, vaccinationTall, vaccinationWide } from "../methods/diagram.js";
 import { attachHistoryHover, historyExtent, historySVG } from "../methods/history.js";
 import { devDependencies as PINNED } from "../../package.json";
@@ -546,9 +547,12 @@ async function fillFacts() {
 
   // the benchmark: who is susceptible in the site's United Kingdom (age groups 0-4 and 25-44)
   const uk = worlds.settings.GBR_measles;
-  if (uk?.suscByAge) {
-    const adults = uk.suscByAge.slice(5, 9);
-    setFact("benchmark-ages", `UKHSA has about 1% of people aged 25 and over susceptible and 17% to 19% of under-fives outside London, while this site has ${span(adults, (v) => pct(v, 0))} of 25 to 44 year olds effectively susceptible, ${pct(uk.suscByAge[0], 0)} of under-fives, and a higher share susceptible overall`);
+  if (uk?.suscByAge && uk.ages) {
+    // the model's age groups by their lower bounds: 25 to 44 year olds, and under-fives (weighted by population)
+    const idx = (from, to) => uk.ages.map((a, i) => i).filter((i) => uk.ages[i] >= from && uk.ages[i] < to);
+    const adults = idx(25, 45).map((i) => uk.suscByAge[i]);
+    const u5 = weightedShare(uk.suscByAge, uk.popByAge, under5Groups(uk.ages));
+    setFact("benchmark-ages", `UKHSA has about 1% of people aged 25 and over susceptible and 17% to 19% of under-fives outside London, while this site has ${span(adults, (v) => pct(v, 0))} of 25 to 44 year olds effectively susceptible, ${pct(u5, 0)} of under-fives, and a higher share susceptible overall`);
   }
   const dip = worlds.settings.GBR_diphtheria;
   if (dip) setFact("gbr-diphtheria-reff", `${rn(dip.reff.med)} (range ${rn(dip.reff.lo, dip.reff.med)} to ${rn(dip.reff.hi, dip.reff.med)})`);

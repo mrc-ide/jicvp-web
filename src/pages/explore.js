@@ -4,11 +4,12 @@
 // State, scenarios and the view model are in src/explore/vm.js.
 import {
   $, $$, esc, initPage, loadMeta, loadWorlds, getJSON, onRedraw, readParams, writeParams, copyLink, downloadCSV, slug,
-  nice, compact, int, pct, signed, AGE_GROUPS, countryOptions, MINUS,
+  nice, compact, int, pct, signed, countryOptions, MINUS,
 } from "../common.js";
 import { drawChart, drawBars, setLegend, renderTable, tipHTML } from "../charts.js";
 import { ModelPool } from "../pool.js";
 import { MONTH, YEAR, worldBands } from "../summary.js";
+import { ageLabels, ageLower, fiveYearGroups } from "../ages.js";
 import { segmented } from "../ui.js";
 import { icon } from "../icons.js";
 import {
@@ -260,7 +261,7 @@ async function compute() {
       partialTimer = setTimeout(() => {
         partialTimer = null;
         if (my !== token) return;
-        const v = vmFromRuns(s, parts.scn, parts.cmp, false, worldBands(inputs.worlds));
+        const v = vmFromRuns(s, parts.scn, parts.cmp, false, worldBands(inputs.worlds), ageLower(inputs.age_breaks));
         if (v && v.n >= 4) { render(s, v); status.innerHTML = `<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> ${got.scn + got.cmp} of ${2 * n} runs done; updating as they finish…`; }
       }, 350);
     }
@@ -285,7 +286,7 @@ async function compute() {
   partialTimer = null;
   bar.hidden = true;
   const secs = (performance.now() - t0) / 1000;
-  render(s, vmFromRuns(s, rS, rC, true, worldBands(inputs.worlds)));
+  render(s, vmFromRuns(s, rS, rC, true, worldBands(inputs.worlds), ageLower(inputs.age_breaks)));
   status.textContent = `Computed live in your browser: ${2 * n} runs of PREVAIL (${n} per scenario, ${pool.n} worker${pool.n > 1 ? "s" : ""}${pool.engine === "wasm" ? ", WebAssembly" : ""}) in ${secs < 0.05 ? "under 0.1" : secs.toFixed(1)} s.`;
   done(s, secs);
 }
@@ -511,12 +512,14 @@ function bars(root, cats, get, xLabel) {
 }
 function drawAge() {
   const root = $("#fig-age");
-  const { S, C } = bars(root, AGE_GROUPS, (x) => x.byAge, "Age group (years)");
-  $("#fig-age-caption").textContent = "Infections over the whole period by age group: bars are the middle run, whiskers hold 95% of runs. Lost vaccination shows up first in the youngest children.";
+  // counts by age: five-year groups, with the single years under five added into 0–4
+  const groups = fiveYearGroups(vm.ages).labels;
+  const { S, C } = bars(root, groups, (x) => x.byAge5, "Age group (years)");
+  $("#fig-age-caption").textContent = "Infections over the whole period by five-year age group: bars are the middle run, whiskers hold 95% of runs. Lost vaccination shows up first in the youngest children.";
   renderTable(root.querySelector(".table-slot"), {
     caption: "Infections by age group: middle run (95% range)",
     columns: [{ key: "a", label: "Ages" }, { key: "c", label: cmpLabel() }, { key: "s", label: scnLabel() }],
-    rows: AGE_GROUPS.map((a, i) => ({ a, c: `${int(C[i].med)} (${int(C[i].lo)}–${int(C[i].hi)})`, s: `${int(S[i].med)} (${int(S[i].lo)}–${int(S[i].hi)})` })),
+    rows: groups.map((a, i) => ({ a, c: `${int(C[i].med)} (${int(C[i].lo)}–${int(C[i].hi)})`, s: `${int(S[i].med)} (${int(S[i].lo)}–${int(S[i].hi)})` })),
   });
 }
 function drawYear() {
@@ -555,7 +558,9 @@ function csv() {
     Q.vacc.med.forEach((y, k) => rows.push(["vaccinated_share_every_4_weeks", name, k, y, Q.vacc.lo[k], Q.vacc.hi[k]]));
     rows.push(["total_infections", name, "", Q.total.med, Q.total.lo, Q.total.hi]);
     Q.byYear.forEach((q, y) => rows.push(["infections_in_year", name, y + 1, q.med, q.lo, q.hi]));
-    Q.byAge.forEach((q, a) => rows.push([`infections_age_${AGE_GROUPS[a].replace("–", "_")}`, name, "", q.med, q.lo, q.hi]));
+    // by the model's own age groups: single years under five, then five-year groups
+    const labels = ageLabels(v.ages);
+    Q.byAge.forEach((q, a) => rows.push([`infections_age_${labels[a].replace("–", "_to_").replace("+", "_and_over")}`, name, "", q.med, q.lo, q.hi]));
   }
   rows.push(["difference_total_infections", "scenario minus comparison, within runs", "", v.diff.total.med, v.diff.total.lo, v.diff.total.hi]);
   rows.push(["difference_under5_infections", "scenario minus comparison, within runs", "", v.diff.under5.med, v.diff.under5.lo, v.diff.under5.hi]);

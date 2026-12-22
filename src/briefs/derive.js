@@ -4,6 +4,7 @@
 // rather than single figures, "the middle run" when one figure is needed, "the model has", never "there will be".
 import { DISEASE_COLOR, MINUS, esc, nice, pct } from "../common.js";
 import { MONTH, YEAR, quantiles } from "../summary.js";
+import { under5Groups } from "../ages.js";
 
 // ------------------------------------------------------------------ words and numbers
 export const ordinal = (n) => {
@@ -106,7 +107,7 @@ export function deriveMeasles(data, recon) {
     id: "measles", d, rs, S, C, R, pA, kind, lead, circ, last: rs?.last_circulating ?? null, horizon, keepBy, halfBy, stopBy,
     delayHalf: paired("half", "stop"), sooner: paired("keep", "stop"),
     u5share: quantiles(R.total.stop.map((t, i) => (t > 0 ? R.under5.stop[i] / t : 0))).med, // within runs
-    u5pop: popTotal > 0 ? d.now.profile[0].population / popTotal : null,
+    u5pop: popTotal > 0 ? under5Groups(d.ages).reduce((a, i) => a + d.now.profile[i].population, 0) / popTotal : null,
   };
 }
 

@@ -2,7 +2,7 @@
 // A "large outbreak" is more than 1% of people infected within 12 months; the 0.1% rows are the same for 1 in 1,000.
 // "value" is the middle run (median) where a range is given, otherwise the value itself; lower_95 / upper_95 are the
 // 2.5% and 97.5% points across runs and lower_50 / upper_50 the quartiles, where the precomputed results carry them.
-import { AGE_GROUPS } from "../common.js";
+import { ageLabels } from "../ages.js";
 
 export const CSV_HEADER = ["iso", "country", "disease", "section", "scenario", "measure", "time_or_group", "unit", "value", "lower_95", "upper_95", "lower_50", "upper_50"];
 
@@ -15,6 +15,8 @@ export function briefRows(data, recon, ctx, B) {
   const rows = [];
   for (const [id, d] of Object.entries(data.diseases)) {
     const rs = recon?.settings?.[`${data.iso}_${id}`];
+    // the model's age groups as they are: single years under five, then five-year groups
+    const AGE = ageLabels(d.ages);
     const add = (section, scenario, measure, time, unit, vals) => rows.push([data.iso, data.name, id, section, scenario, measure, time, unit, ...vals]);
     // ---- today
     add("today", "", "model_population", "", "people", one(d.population));
@@ -32,8 +34,8 @@ export function briefRows(data, recon, ctx, B) {
     add("today", "", "reported_cases_per_year_last_10_years", "", "cases", one(d.now.reported_per_year));
     if (d.now.implied_reporting) add("today", "", "implied_share_of_infections_reported", "", "proportion", q(d.now.implied_reporting));
     d.now.profile.forEach((r, i) => {
-      for (const k of ["unvaccinated", "breakthrough", "vaccine", "infection", "eff_susc"]) add("immunity_by_age", "", { unvaccinated: "unvaccinated_and_susceptible", breakthrough: "vaccinated_but_still_susceptible", vaccine: "protected_by_vaccination_only", infection: "immune_after_infection", eff_susc: "effectively_susceptible" }[k], AGE_GROUPS[i], "proportion of age group", one(r[k]));
-      add("immunity_by_age", "", "population", AGE_GROUPS[i], "people", one(r.population));
+      for (const k of ["unvaccinated", "breakthrough", "vaccine", "infection", "eff_susc"]) add("immunity_by_age", "", { unvaccinated: "unvaccinated_and_susceptible", breakthrough: "vaccinated_but_still_susceptible", vaccine: "protected_by_vaccination_only", infection: "immune_after_infection", eff_susc: "effectively_susceptible" }[k], AGE[i], "proportion of age group", one(r[k]));
+      add("immunity_by_age", "", "population", AGE[i], "people", one(r.population));
     });
     // ---- scenarios
     for (const s of SCENARIOS) {
@@ -49,7 +51,7 @@ export function briefRows(data, recon, ctx, B) {
       add("outbreak", s, "share_of_runs_with_a_large_outbreak", `within ${data.years} y`, "proportion", one(f.share));
       if (f.share > 0) add("outbreak", s, "day_large_outbreak_first_reached", "runs that have one", "days", [f.med, f.lo, f.hi, "", ""]);
       S.byYear.forEach((y, i) => add("scenario_by_year", s, "infections", `year ${i + 1}`, "infections", q(y)));
-      S.byAge.forEach((a, i) => add("scenario_by_age", s, "infections", AGE_GROUPS[i], "infections", q(a)));
+      S.byAge.forEach((a, i) => add("scenario_by_age", s, "infections", AGE[i], "infections", q(a)));
       S.inc.med.forEach((v, w) => add("weekly", s, "new_infections", `week ${w + 1}`, "infections", [v, S.inc.lo[w], S.inc.hi[w], S.inc.q1?.[w] ?? "", S.inc.q3?.[w] ?? ""]));
       S.incU5.med.forEach((v, w) => add("weekly", s, "new_infections_under5", `week ${w + 1}`, "infections", [v, S.incU5.lo[w], S.incU5.hi[w], "", ""]));
       for (const [k, name, unit] of [["reff", "reproduction_number", "ratio"], ["susc", "effective_susceptibility", "proportion"], ["vacc", "vaccinated_share", "proportion"]]) {
@@ -63,7 +65,7 @@ export function briefRows(data, recon, ctx, B) {
       add("contrast", k, "difference_infections_per_100k", `years 1-${data.years}`, "per 100,000", q(c.per100k));
       add("contrast", k, "share_of_runs_with_more_infections", "", "proportion", one(c.pMore));
       c.byYear.forEach((y, i) => add("contrast_by_year", k, "difference_infections", `year ${i + 1}`, "infections", q(y)));
-      c.byAge.forEach((a, i) => add("contrast_by_age", k, "difference_infections", AGE_GROUPS[i], "infections", q(a)));
+      c.byAge.forEach((a, i) => add("contrast_by_age", k, "difference_infections", AGE[i], "infections", q(a)));
     }
     // ---- the runs themselves
     d.runs.R0.forEach((v, i) => {

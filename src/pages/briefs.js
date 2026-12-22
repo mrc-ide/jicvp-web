@@ -4,11 +4,12 @@
 // disrupted, who would be affected, and how sure are we. Measles (the benchmarked disease) is shown in full;
 // diphtheria and pertussis are experimental and shown briefly. Sentences and derived numbers: src/briefs/derive.js.
 import {
-  $, $$, AGE_GROUPS, SCENARIO, compact, countryOptions, downloadCSV, esc, getJSON, initPage, loadContext, loadCountry, loadMeta, loadWorlds,
+  $, $$, SCENARIO, compact, countryOptions, downloadCSV, esc, getJSON, initPage, loadContext, loadCountry, loadMeta, loadWorlds,
   loadOverview, nice, onRedraw, pct, readParams, signed, writeParams,
 } from "../common.js";
 import { drawChart, renderTable, setLegend, tipHTML } from "../charts.js";
 import { YEAR } from "../summary.js";
+import { ageLabels, ageWords, fiveYearGroups, under5Groups, weightedShare } from "../ages.js";
 import { axisNum, barChart, hideTip, niceDomain, rowsChart } from "../briefs/svg.js";
 import {
   MARK_YEARS, among, deriveMeasles, experimental, freqRuns, inText, kindLabel, lc, measlesMessages, n100, num, ordinal, pctPeople,
@@ -322,25 +323,27 @@ function drawInc() {
 // ------------------------------------------------------------------ 3. who: immunity today and infections, by age
 function drawProfile() {
   const { B } = state;
-  const prof = B.M.d.now.profile;
+  // shares by age: every model age group (single years under five, then five-year groups)
+  const prof = B.M.d.now.profile, A = B.M.d.ages;
   const el = $("#fig-profile-chart");
-  const ages = AGE_GROUPS.slice(0, prof.length);
+  const ages = ageLabels(A), u5 = under5Groups(A);
   const spec = {
     categories: ages,
     series: PROFILE.map((p) => ({ name: p.key, label: p.label, color: p.color, opacity: p.opacity, values: prof.map((r) => r[p.key]) })),
     stacked: true,
     percent: true,
     y: { format: (v) => `${Math.round(v * 100)}%` },
-    x: { label: "Age group (years)" },
+    x: { label: "Age (years)" },
     leftMargin: 42,
     showLabel: (c, i, band) => i % (band >= 34 ? 1 : band >= 17 ? 2 : 4) === 0,
-    tooltip: (i) => tipHTML(`Age ${ages[i]}`, [...PROFILE.map((p) => ({ label: p.label, color: p.color, value: pct(prof[i][p.key], 1) })), { label: "Can still be infected", color: "--text-muted", value: pct(prof[i].eff_susc, 1) }]),
+    tooltip: (i) => tipHTML(ageWords(A, i).replace(/^./, (c) => c.toUpperCase()), [...PROFILE.map((p) => ({ label: p.label, color: p.color, value: pct(prof[i][p.key], 1) })), { label: "Can still be infected", color: "--text-muted", value: pct(prof[i].eff_susc, 1) }]),
   };
   register(el, () => barChart(el, spec), true);
   const worst = prof.reduce((b, r, i) => (r.eff_susc > prof[b].eff_susc ? i : b), 0);
   const s = B.M.d.now.susc;
-  $("#fig-profile-caption").textContent = `Averaged over runs, ${pctPeople(prof[0].eff_susc)} of children under five can still be infected`
-    + (worst === 0 ? ", the largest share of any age group" : `; the largest share is in ages ${ages[worst]} (${pctPeople(prof[worst].eff_susc)})`)
+  const u5susc = weightedShare(prof.map((r) => r.eff_susc), prof.map((r) => r.population), u5);
+  $("#fig-profile-caption").textContent = `Averaged over runs, ${pctPeople(u5susc)} of children under five can still be infected`
+    + `; the largest share of any age group is ${A[worst + 1] - A[worst] === 1 ? "among children" : "in ages"} ${ageWords(A, worst)} (${pctPeople(prof[worst].eff_susc)})`
     + `. Across runs the share of all people is between ${pctPeople(s.lo)} and ${pctPeople(s.hi)}.`;
   renderTable($("#fig-profile-table"), {
     caption: "Immune status by age group today (share of the age group, averaged over the fitted versions of today)",
@@ -354,24 +357,25 @@ function drawAge() {
   const S = B.M.S;
   const el = $("#fig-age-chart");
   const two = ["keep", "stop"];
-  const ages = AGE_GROUPS.slice(0, S.keep.byAge.length);
+  // counts by age: five-year groups, with the single years under five added into 0–4
+  const ages = fiveYearGroups(B.M.d.ages).labels;
   const spec = {
     categories: ages,
-    series: two.map((k) => ({ name: k, label: SC_LABEL[k], color: SCENARIO[k].color, values: S[k].byAge.map((q) => q.med), lo: S[k].byAge.map((q) => q.lo), hi: S[k].byAge.map((q) => q.hi) })),
+    series: two.map((k) => ({ name: k, label: SC_LABEL[k], color: SCENARIO[k].color, values: S[k].byAge5.map((q) => q.med), lo: S[k].byAge5.map((q) => q.lo), hi: S[k].byAge5.map((q) => q.hi) })),
     y: { format: axisNum },
     x: { label: "Age group (years)" },
     leftMargin: 46,
     showLabel: (c, i, band) => i % (band >= 34 ? 1 : band >= 17 ? 2 : 4) === 0,
-    tooltip: (i) => tipHTML(`Age ${ages[i]}`, two.map((k) => ({ label: SC_LABEL[k], color: SCENARIO[k].color, value: `${compact(S[k].byAge[i].med)} (${rng(S[k].byAge[i])})` }))),
+    tooltip: (i) => tipHTML(`Ages ${ages[i]}`, two.map((k) => ({ label: SC_LABEL[k], color: SCENARIO[k].color, value: `${compact(S[k].byAge5[i].med)} (${rng(S[k].byAge5[i])})` }))),
   };
   register(el, () => barChart(el, spec), true);
-  const top = S.stop.byAge.map((q, i) => ({ q, i })).sort((a, b) => b.q.med - a.q.med).slice(0, 2);
+  const top = S.stop.byAge5.map((q, i) => ({ q, i })).sort((a, b) => b.q.med - a.q.med).slice(0, 2);
   $("#fig-age-caption").textContent = `If routine immunisation stops, most infections are in ages ${top.map((t) => `${ages[t.i]} (${span(t.q)})`).join(" and ")}. `
-    + `If it is maintained, those groups have ${top.map((t) => span(S.keep.byAge[t.i])).join(" and ")}.`;
+    + `If it is maintained, those groups have ${top.map((t) => span(S.keep.byAge5[t.i])).join(" and ")}.`;
   renderTable($("#fig-age-table"), {
     caption: "Infections by age group: middle run (95% of runs)",
     columns: [{ key: "age", label: "Ages" }, ...two.map((k) => ({ key: k, label: SC_LABEL[k] })), { key: "diff", label: "Stopped minus maintained, within runs" }],
-    rows: ages.map((a, i) => ({ age: a, ...Object.fromEntries(two.map((k) => [k, `${compact(S[k].byAge[i].med)} (${rng(S[k].byAge[i])})`])), diff: `${signed(B.M.C.stop_vs_keep.byAge[i].med)} (${signed(B.M.C.stop_vs_keep.byAge[i].lo)} to ${signed(B.M.C.stop_vs_keep.byAge[i].hi)})` })),
+    rows: ages.map((a, i) => ({ age: a, ...Object.fromEntries(two.map((k) => [k, `${compact(S[k].byAge5[i].med)} (${rng(S[k].byAge5[i])})`])), diff: `${signed(B.M.C.stop_vs_keep.byAge5[i].med)} (${signed(B.M.C.stop_vs_keep.byAge5[i].lo)} to ${signed(B.M.C.stop_vs_keep.byAge5[i].hi)})` })),
   });
 }
 
