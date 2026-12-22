@@ -20,7 +20,7 @@
       <button class="btn btn-light btn-scenario-header" type="button" id="ex-csv" title="Download the results as CSV"><!--icon:cilCloudDownload icon-lg text-muted me-2-->Download CSV</button>
     </div>
   </div>
-  <p class="ex-intro no-print">Pick a country, or describe a region, district or camp. Say what happens to routine vaccination, and whether a catch-up campaign is run. Each model run draws a different plausible present (how much immunity there is today and who holds it, how transmissible the disease is, where the setting is in its epidemic cycle), so the ranges show what we do not know as well as chance.</p>
+  <p class="ex-intro no-print">Pick a country, or describe a region, district or camp. Say what happens to routine vaccination, and whether a catch-up campaign is run. Each model run (one simulation of the years ahead) starts from a different fitted run: the model run through the setting's past and matched to blood-sample surveys, which gives one plausible present (how much immunity there is today and who holds it, how transmissible the disease is, where the setting is in its epidemic cycle). So the ranges show what we do not know as well as chance. The middle run is the median of the runs; R today is how many people one case would infect, given the immunity people have at the start.</p>
 
   <!-- shown in print only: the brief's header -->
   <header class="ex-brief-head" id="ex-brief-head" aria-hidden="true"></header>
@@ -108,7 +108,7 @@
         <h3 class="inputs-title">What we do not know</h3>
         <div class="field-container button-group-container">
           <div class="field-label"><span class="form-icon"><!--icon:cilShareAlt parameter-icon text-muted--></span><span class="form-label" id="ex-imm-set-label">Starting immunity</span><button type="button" class="tooltip-help-trigger" aria-label="About starting immunity" data-tip="How much immunity there is today is not known exactly, so the model starts from fitted runs, each a run of the model through this setting's history matched to blood-sample surveys. These are the same fitted runs, split by how much immunity they imply: the third in which the disease would spread least easily today, and the third in which it would spread most easily."><!--icon:help help-icon opacity-50--></button></div>
-          <p class="form-text mt-0 mb-2">Every run draws one fitted version of today. Choosing a side keeps only the runs at the more immune or the less immune end.</p>
+          <p class="form-text mt-0 mb-2">Every run starts from one fitted run, drawn by weight. Choosing a side keeps only the runs that start from the most immune or the least immune third of the fitted runs.</p>
           <div class="chips" id="ex-imm-set" role="group" aria-labelledby="ex-imm-set-label"></div>
         </div>
         <div class="field-container">

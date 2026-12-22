@@ -4,6 +4,16 @@
 export const YEAR = 365;
 export const MONTH = 365 / 12;
 
+/** first day a four-weekly series (reff, susc) reaches 1, interpolated between points; 0 if it starts at or above 1,
+ *  null if it never does. The story, the briefs and the explorer all use this one rule. */
+export function crossingDay(a, step = 28) {
+  if (a[0] >= 1) return 0;
+  for (let i = 1; i < a.length; i++) if (a[i] >= 1) return step * (i - 1 + (1 - a[i - 1]) / (a[i] - a[i - 1]));
+  return null;
+}
+/** whole months in a number of days, at least 1 when the days are more than 0 */
+export const monthsIn = (days) => (days > 0 ? Math.max(1, Math.round(days / MONTH)) : 0);
+
 // R's quantile(type = 7)
 export function quantile(sorted, q) {
   const n = sorted.length;

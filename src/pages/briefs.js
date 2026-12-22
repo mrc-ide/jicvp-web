@@ -5,10 +5,10 @@
 // diphtheria and pertussis are experimental and shown briefly. Sentences and derived numbers: src/briefs/derive.js.
 import {
   $, $$, SCENARIO, compact, countryOptions, downloadCSV, esc, getJSON, initPage, loadContext, loadCountry, loadMeta, loadWorlds,
-  loadOverview, nice, onRedraw, pct, readParams, signed, writeParams,
+  loadOverview, nice, onRedraw, pct, readParams, roundTo, signed, writeParams,
 } from "../common.js";
 import { drawChart, renderTable, setLegend, tipHTML } from "../charts.js";
-import { YEAR } from "../summary.js";
+import { YEAR, crossingDay, monthsIn } from "../summary.js";
 import { ageLabels, ageWords, fiveYearGroups, under5Groups, weightedShare } from "../ages.js";
 import { axisNum, barChart, hideTip, niceDomain, rowsChart } from "../briefs/svg.js";
 import {
@@ -155,6 +155,15 @@ function renderHeader() {
   const intro = yearly ? `${ns[0]} infections introduced a year` : `${ns.reduce((a, b) => a + b, 0)} infections introduced`;
   fill("country", data.name);
   fill("country-in", inText(data.name));
+  // the measles tag names the one benchmark; on the benchmark's own brief it says that this setting is it
+  const tag = $("#brief-bench-tag");
+  if (tag) {
+    const own = data.iso === "GBR";
+    tag.textContent = own ? "The benchmark setting" : "One benchmark: UK";
+    tag.title = own
+      ? "The United Kingdom is the site's benchmark: its measles R today is compared with the UK Health Security Agency's 2023 risk assessment for England. Nothing is fitted to it."
+      : "The measles fit has been compared with one independent estimate: the UK Health Security Agency's 2023 risk assessment for England. Nothing is fitted to it.";
+  }
   fill("runs", data.runs);
   fill("n", meta.countries.length);
   fill("years", WORDS[data.years] ?? data.years);
@@ -163,7 +172,7 @@ function renderHeader() {
   const dose = (i) => (d.vaccine === "MCV1" ? `MCV${i + 1}` : `dose ${i + 1}`);
   const facts = [
     ["Population (model)", compact(d.population)],
-    [`Measles vaccination, ${d.coverage_year}`, d.coverage.map((c, i) => `${dose(i)} ${Math.round(100 * c)}%`).join(" · ")],
+    [`Measles vaccination, ${d.coverage_year}`, d.coverage.map((c, i) => `${dose(i)} ${roundTo(100 * c)}%`).join(" · ")],
     ["Model runs", `${data.runs} per scenario`],
     ["Horizon", `${data.years} years · ${intro.replace("infections introduced", "introductions")}`],
     ["Model data", fmtDate(meta.worlds?.generated ?? overview.generated)],
@@ -266,10 +275,8 @@ function drawReff() {
   };
   register(el, () => drawChart(el, spec));
   const cross = (k) => {
-    const a = S[k].reff.med;
-    if (a[0] > 1) return "is above 1 from the start";
-    const i = a.findIndex((v) => v > 1);
-    return i < 0 ? `stays below 1 for all ${WORDS[H] ?? H} years` : `passes 1 after about ${Math.max(1, Math.round((28 * i) / (YEAR / 12)))} months`;
+    const d = crossingDay(S[k].reff.med);
+    return d === 0 ? "is above 1 from the start" : d == null ? `stays below 1 for all ${WORDS[H] ?? H} years` : `passes 1 after about ${monthsIn(d)} months`;
   };
   const cs = cross("stop"), ck = cross("keep");
   $("#fig-reff-caption").textContent = cs === ck
@@ -332,19 +339,23 @@ function drawProfile() {
     series: PROFILE.map((p) => ({ name: p.key, label: p.label, color: p.color, opacity: p.opacity, values: prof.map((r) => r[p.key]) })),
     stacked: true,
     percent: true,
-    y: { format: (v) => `${Math.round(v * 100)}%` },
+    y: { format: (v) => `${roundTo(v * 100)}%` },
     x: { label: "Age (years)" },
     leftMargin: 42,
     showLabel: (c, i, band) => i % (band >= 34 ? 1 : band >= 17 ? 2 : 4) === 0,
     tooltip: (i) => tipHTML(ageWords(A, i).replace(/^./, (c) => c.toUpperCase()), [...PROFILE.map((p) => ({ label: p.label, color: p.color, value: pct(prof[i][p.key], 1) })), { label: "Can still be infected", color: "--text-muted", value: pct(prof[i].eff_susc, 1) }]),
   };
   register(el, () => barChart(el, spec), true);
-  const worst = prof.reduce((b, r, i) => (r.eff_susc > prof[b].eff_susc ? i : b), 0);
+  // these shares are before maternal protection, which the model applies only when it works out R; babies under one
+  // are nearly all unprotected by vaccine, so the largest share is taken over ages one and over and babies are named apart
+  const older = prof.map((_, i) => i).filter((i) => A[i] >= 1);
+  const worst = older.reduce((b, i) => (prof[i].eff_susc > prof[b].eff_susc ? i : b), older[0] ?? 0);
   const s = B.M.d.now.susc;
   const u5susc = weightedShare(prof.map((r) => r.eff_susc), prof.map((r) => r.population), u5);
   $("#fig-profile-caption").textContent = `Averaged over runs, ${pctPeople(u5susc)} of children under five can still be infected`
-    + `; the largest share of any age group is ${A[worst + 1] - A[worst] === 1 ? "among children" : "in ages"} ${ageWords(A, worst)} (${pctPeople(prof[worst].eff_susc)})`
-    + `. Across runs the share of all people is between ${pctPeople(s.lo)} and ${pctPeople(s.hi)}.`;
+    + `; the largest share of any age group from one year old is ${A[worst + 1] - A[worst] === 1 ? "among children" : "in ages"} ${ageWords(A, worst)} (${pctPeople(prof[worst].eff_susc)})`
+    + `. Across runs the share of all people is between ${pctPeople(s.lo)} and ${pctPeople(s.hi)}.`
+    + (A[1] !== 1 ? "" : ` Babies under one are shown before the protection they get from their mothers' antibodies, which the model counts when it works out R today: counting vaccine and past infection only, ${pctPeople(prof[0].eff_susc)} of them can be infected.`);
   renderTable($("#fig-profile-table"), {
     caption: "Immune status by age group today (share of the age group, averaged over the fitted runs)",
     columns: [{ key: "age", label: "Ages" }, ...PROFILE.map((p) => ({ key: p.key, label: p.label, format: (v) => pct(v, 1) })), { key: "eff_susc", label: "Can still be infected", format: (v) => pct(v, 1) }, { key: "population", label: "People", format: (v) => compact(v) }],
@@ -544,7 +555,7 @@ function drawAmong() {
         },
         {
           key: "p", title: narrow ? "Within 2 years" : "Large outbreak within 2 years", kind: "pair", pairColors: ["--sc-baseline", "--sc-disruption"], weight: 1,
-          x: { lo: 0, hi: 1, ticks: narrow ? [0, 1] : [0, 0.5, 1], format: (v) => `${Math.round(100 * v)}%` },
+          x: { lo: 0, hi: 1, ticks: narrow ? [0, 1] : [0, 0.5, 1], format: (v) => `${roundTo(100 * v)}%` },
           tooltip: (r) => tipHTML(`${r.name}: large outbreak within 2 years`, [{ label: "Maintained", color: "--sc-baseline", value: `${share(r.src.pKeep)} of runs` }, { label: "Stopped", color: "--sc-disruption", value: `${share(r.src.pStop)} of runs` }]),
         },
       ],

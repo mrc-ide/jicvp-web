@@ -133,8 +133,8 @@ function sensitivity(R0, reff, band, totS, totC, outS) {
   const r1 = (v) => (v >= 10 ? Math.round(v) : +v.toFixed(1));
   if (new Set(R0).size > 2) {
     const [lo, hi] = thirds(R0);
-    add(`Lower R₀ (under ${r1(lo)})`, (i) => R0[i] < lo);
-    add(`Higher R₀ (over ${r1(hi)})`, (i) => R0[i] >= hi);
+    add(`Lowest third of R₀ (under ${r1(lo)})`, (i) => R0[i] < lo);
+    add(`Highest third of R₀ (${r1(hi)} or over)`, (i) => R0[i] >= hi);
   }
   if (reff && band && new Set(reff).size > 2) {
     const range = (k) => { const v = idx.filter((i) => band[i] === k).map((i) => reff[i]); return v.length ? [Math.min(...v), Math.max(...v)] : [0, 0]; };

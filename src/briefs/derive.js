@@ -2,7 +2,7 @@
 // runs (data/precomputed/<ISO>.json), the cross-setting overview and the summary of the fitted worlds (data/worlds.json);
 // nothing is written by hand per country. The rules of the house (notes: uncertainty first): ranges and frequencies
 // rather than single figures, "the middle run" when one figure is needed, "the model has", never "there will be".
-import { DISEASE_COLOR, MINUS, esc, nice, pct } from "../common.js";
+import { DISEASE_COLOR, MINUS, esc, nice, pct, roundTo } from "../common.js";
 import { MONTH, YEAR, quantiles } from "../summary.js";
 import { under5Groups } from "../ages.js";
 
@@ -35,7 +35,7 @@ export function span(q) {
   return `${num(lo)} to ${num(hi)}`;
 }
 /** share of runs as a whole number out of 100 */
-export const per100 = (p) => Math.round(100 * p + 1e-9);
+export const per100 = (p) => roundTo(100 * p);
 /** "26", "fewer than 1", "more than 99": runs out of every 100 */
 export function n100(p) {
   if (p <= 0) return "0";
@@ -112,7 +112,7 @@ export function deriveMeasles(data, recon) {
 }
 
 /** the label on the situation line */
-export const kindLabel = (M) => ({ above: "R already above 1", near: M.pA >= 0.5 ? "R probably above 1" : "R below 1 in most runs", endemic: "Measles circulating", protected: "Protected for now" })[M.kind];
+export const kindLabel = (M) => ({ above: "R already above 1", near: M.pA >= 0.5 ? "R probably above 1" : "R below 1 in most runs", endemic: "Measles circulating", protected: M.pA > 0 ? "R below 1 in nearly every run" : "R below 1 in every run" })[M.kind];
 
 /** the situation line: where measles stands today, in words, with R and susceptibility as ranges */
 export function situation(M, name) {
@@ -137,7 +137,7 @@ export function situation(M, name) {
     protected: pA > 0 ? "in most runs each infection leads to fewer than one other, so introductions fade out for now" : "each infection leads to fewer than one other, so introductions fade out for now",
   }[kind];
   const infected = circ && kind === "endemic" && d.now.infected ? ` The model starts with ${span(d.now.infected)} people infected.` : "";
-  return `${circulation} R today is between ${B(nice(r.lo, 2))} and ${B(nice(r.hi, 2))} across model runs (middle run ${nice(r.med, 2)}), ${B(above)}: ${meaning}. `
+  return `${circulation} R today, the number of people one case would infect given the immunity people have on 1 January ${d.year_start ?? 2026}, is between ${B(nice(r.lo, 2))} and ${B(nice(r.hi, 2))} across model runs (each run is one simulation of the years ahead, starting from one fit of today's immunity; the middle run gives ${nice(r.med, 2)}), ${B(above)}: ${meaning}. `
     + `Between ${pctPeople(s.lo)} and ${pctPeople(s.hi)} of people can be infected, counting vaccinated people by the protection they lack.${infected}`;
 }
 
@@ -190,7 +190,7 @@ export function measlesMessages(M) {
     out.push(who());
     // 4. halving
     const h5 = halfBy.at(-1), s5 = stopBy.at(-1), k5 = keepBy.at(-1);
-    const timing = delay == null ? "" : delay >= 1 ? `, typically about ${delay} month${delay === 1 ? "" : "s"} later than if it stops` : ", at about the same time as if it stops";
+    const timing = delay == null ? "" : delay >= 1 ? `, about ${delay} month${delay === 1 ? "" : "s"} later than if it stops (the middle delay in the ${M.delayHalf.n} runs that have one either way)` : ", at about the same time as if it stops";
     s = h5 >= 0.9 * s5 && s5 > 0
       ? `${B("Halving")} routine immunisation delays the outbreak rather than preventing it: one still happens within ${years(horizon)} in ${freqRuns(h5)}${timing}.`
       : `${B("Halving")} routine immunisation instead of stopping it lowers the chance of a large outbreak within ${years(horizon)} from ${n100(s5)} to ${n100(h5)} in 100 runs (maintained: ${n100(k5)}).`;
@@ -218,7 +218,7 @@ export function measlesMessages(M) {
     let s = gap >= 1 && kf.med != null
       ? `${B("How soon.")} Stopping brings the next large outbreak forward: it typically arrives after ${B(when(sf.med, u))} (${whenRange(sf.lo, sf.hi, u)}) if routine immunisation stops, against ${when(kf.med, u)} (${whenRange(kf.lo, kf.hi, u)}) if it is maintained.`
       : `${B("How soon.")} The outbreak arrives at much the same time whatever is done: typically after ${B(when(sf.med, u))} (${whenRange(sf.lo, sf.hi, u)}).`;
-    s += ` If routine immunisation is halved rather than stopped, the model has ${fewer(C.stop_vs_half.total)} ${over}${delay != null && delay >= 1 ? `, and the outbreak arrives about ${delay} month${delay === 1 ? "" : "s"} later` : ""}.`;
+    s += ` If routine immunisation is halved rather than stopped, the model has ${fewer(C.stop_vs_half.total)} ${over}${delay != null && delay >= 1 ? `, and the outbreak arrives about ${delay} month${delay === 1 ? "" : "s"} later (the middle delay in the ${M.delayHalf.n} runs that have one either way)` : ""}.`;
     out.push(s);
   }
   return out;

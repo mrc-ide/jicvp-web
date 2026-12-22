@@ -1,7 +1,7 @@
 // Methods and about page: table of contents with scroll-spy, the model diagrams, and tables and one chart rendered
 // from the data the site ships (data/worlds.json, data/meta.json and the Skadi form assets), so they cannot
 // drift from what the model uses. Sets window.__methodsReady once every table has rendered (or failed visibly).
-import { $, $$, esc, getJSON, initPage, loadMeta, setFact, slug } from "../common.js";
+import { $, $$, esc, getJSON, initPage, loadMeta, roundTo, setFact, slug } from "../common.js";
 import { under5Groups, weightedShare } from "../ages.js";
 import { diagramSVG, infectionTall, infectionWide, vaccinationTall, vaccinationWide } from "../methods/diagram.js";
 import { attachHistoryHover, historyExtent, historySVG } from "../methods/history.js";
@@ -210,14 +210,14 @@ const pct = (v, dp) => {
   if (v == null || Number.isNaN(v)) return "–";
   const x = 100 * v;
   const d = dp ?? (x === 0 ? 0 : Math.abs(x) < 0.1 ? 2 : Math.abs(x) < 1 ? 1 : Math.abs(x) < 10 && x % 1 ? 1 : 0);
-  return `${x.toFixed(d)}%`;
+  return `${roundTo(x, d).toFixed(d)}%`;
 };
 const num = (v) => (v == null ? "–" : (+(+v).toPrecision(3)).toLocaleString("en-GB"));
 const range = (lo, hi, f) => (lo == null || hi == null ? "" : `${f(lo)}–${f(hi)}`.replace(/%–/, "–"));
 // reproduction numbers: two decimals below 2, one above (never more than three significant figures)
 const rn = (v, ref = v) => (v == null || Number.isNaN(v) ? "–" : v.toFixed(ref < 2 ? 2 : 1));
 // shares of the population: one decimal below 10%
-const share = (v) => (v == null || Number.isNaN(v) ? "–" : `${(100 * v).toFixed(100 * v < 9.95 ? 1 : 0)}%`);
+const share = (v) => (v == null || Number.isNaN(v) ? "–" : pct(v, 100 * v < 9.95 ? 1 : 0));
 // small shares (reported cases / modelled infections): two significant figures, down to 0.01%
 const small = (v) => {
   if (v == null || Number.isNaN(v)) return "–";

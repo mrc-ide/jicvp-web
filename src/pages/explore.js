@@ -4,7 +4,7 @@
 // State, scenarios and the view model are in src/explore/vm.js.
 import {
   $, $$, esc, initPage, loadMeta, loadWorlds, getJSON, onRedraw, readParams, writeParams, copyLink, downloadCSV, slug,
-  nice, compact, int, pct, signed, countryOptions, MINUS,
+  nice, compact, int, pct, roundTo, signed, countryOptions, MINUS,
 } from "../common.js";
 import { drawChart, drawBars, setLegend, renderTable, tipHTML } from "../charts.js";
 import { ModelPool } from "../pool.js";
@@ -106,7 +106,7 @@ function buildControls() {
 const covText = (v) => (v === 0 ? "0% · stopped" : v === 100 ? "100% · as now" : `${v}%`);
 function covAbs(v) {
   const c = inputs?.routine?.coverage?.[0];
-  return c == null ? "" : ` (first dose reaches ${Math.round(100 * Math.min(0.99, (v / 100) * c))}% of children)`;
+  return c == null ? "" : ` (first dose reaches ${roundTo(100 * Math.min(0.99, (v / 100) * c))}% of children)`;
 }
 function syncCovYears(rebuild = true) {
   const box = $("#ex-cov-years");
@@ -160,7 +160,7 @@ function syncControls() {
 }
 function syncInputsText() {
   const r = inputs.routine;
-  $("#ex-cov-help").innerHTML = `Each year's routine vaccination as a share of the latest reported coverage (${esc(r.vaccine)} ${Math.round(100 * r.coverage[0])}% in ${r.year}): 0% stopped, 100% maintained, more than 100% catching up.`;
+  $("#ex-cov-help").innerHTML = `Each year's routine vaccination as a share of the latest reported coverage (${esc(r.vaccine)} ${roundTo(100 * r.coverage[0])}% in ${r.year}): 0% stopped, 100% maintained, more than 100% catching up.`;
   syncCovYears(false);
 }
 
@@ -203,10 +203,10 @@ function summaryItems(s = state) {
     ["cilGlobeAlt", s.pop ? `${int(s.pop)} people in ${country(s).name}${s.gap ? `, immunity gap ${s.gap}%` : ""}` : country(s).name],
     ["cilBug", `${disease(s).label}${s.imm ? ` · ${IMMUNITY_LABEL[s.imm].toLowerCase()} runs` : ""}`],
     ["cilCalendar", `${s.y} year${s.y > 1 ? "s" : ""}`],
-    ["cilMedicalCross", describeCov(s.cov).replace("routine immunisation", "RI").replace(" of its latest coverage", "")],
+    ["cilMedicalCross", describeCov(s.cov).replace(" of its latest coverage", "")],
     ["cilShieldAlt", camp],
     ["cilUserPlus", s.intro ? `${s.intro} introduced ${AT[s.at]}` : "no introductions"],
-    ["cilBalanceScale", `vs RI ${s.cmp === "keep" ? "maintained" : "stopped"}`],
+    ["cilBalanceScale", `compared with routine immunisation ${s.cmp === "keep" ? "maintained" : "stopped"}`],
   ];
 }
 function renderSummary() {
@@ -219,7 +219,7 @@ function renderBrief(s) {
   const rows = [
     ["Setting", s.pop ? `A population of ${int(s.pop)} with ${country(s).name}'s age structure and immunity${s.gap ? `, and ${s.gap}% of vaccinated children under 15 counted as missed` : ""}` : `${country(s).name}, national`],
     ["Disease", `${disease(s).label}; starting immunity: ${startingImmunity(s)}`],
-    ["Scenario", `${describeCov(s.cov)} (${r.vaccine} ${Math.round(100 * r.coverage[0])}% in ${r.year})${s.camp ? `; catch-up campaign for ${CAMP_AGES[s.camp.ages].label.toLowerCase()} reaching ${s.camp.cov}% from month ${s.camp.month}` : ""}`],
+    ["Scenario", `${describeCov(s.cov)} (${r.vaccine} ${roundTo(100 * r.coverage[0])}% in ${r.year})${s.camp ? `; catch-up campaign for ${CAMP_AGES[s.camp.ages].label.toLowerCase()} reaching ${s.camp.cov}% from month ${s.camp.month}` : ""}`],
     ["Introductions", s.intro ? `${s.intro} infections introduced ${AT[s.at]}${s.on ? ", on top of infection circulating today" : ""}` : "none"],
     ["Compared with", CMP[s.cmp].toLowerCase()],
     ["Model", `PREVAIL ${meta.provenance.prevail_version}, ${vm.n} runs per scenario${vm.source === "precomputed" ? " (precomputed)" : ""}, ${s.y} year${s.y > 1 ? "s" : ""}`],
@@ -359,7 +359,8 @@ function renderHeadline() {
   $("#ex-headline").innerHTML = html + (v.final ? "" : ` <span class="text-body-secondary">(${v.n} runs so far)</span>`);
   const cls = (x) => (x > 0 ? "delta-worse" : x < 0 ? "delta-better" : "");
   const arrow = (x) => (x > 0 ? "▲" : x < 0 ? "▼" : "");
-  const pp = Math.round(100 * (pS - pC));
+  // the difference of the two shares as shown, so the tile never says 98% against 2% is +97 points
+  const pp = roundTo(100 * pS) - roundTo(100 * pC);
   const now = v.now.reff;
   const tiles = [
     endemic
@@ -542,8 +543,8 @@ function renderSens() {
   const v = vm, s = shown, card = $("#ex-sens-card");
   card.hidden = !v.sens?.length;
   if (card.hidden) return;
-  $("#ex-sens-intro").textContent = `Each run starts from one fitted run: its own transmissibility and its own starting immunity. Grouping the ${v.n} runs by each (low, middle and high thirds of the fitted runs) shows which the result is sensitive to (middle run in each group).`;
-  $("#ex-sens").innerHTML = `<table class="mx-table"><thead><tr><th scope="col">Runs in which</th><th scope="col" class="num">Runs</th><th scope="col" class="num">Large outbreak</th><th scope="col" class="num">Infections, this scenario</th><th scope="col" class="num">${esc(cmpLabel(s))}</th><th scope="col" class="num">Difference</th></tr></thead><tbody>` +
+  $("#ex-sens-intro").textContent = `Each run starts from one fitted run: its own transmissibility and its own starting immunity. The table splits the ${v.n} runs by each and shows the lowest and the highest third of the fitted runs (the middle third is left out), so you can see which the result is sensitive to. Infections are the middle run in each group.`;
+  $("#ex-sens").innerHTML = `<table class="mx-table"><thead><tr><th scope="col">Runs in which</th><th scope="col" class="num">Runs</th><th scope="col" class="num">Large outbreak</th><th scope="col" class="num">Infections, this scenario</th><th scope="col" class="num">Infections, ${esc(cmpLabel(s).charAt(0).toLowerCase() + cmpLabel(s).slice(1))}</th><th scope="col" class="num">Difference in infections</th></tr></thead><tbody>` +
     v.sens.map((g) => `<tr><th scope="row">${esc(g.label)}</th><td class="num">${g.n}</td><td class="num">${g.pOut == null ? "–" : pct(g.pOut)}</td><td class="num">${compact(g.scn)}</td><td class="num">${compact(g.cmp)}</td><td class="num">${signed(g.diff)}</td></tr>`).join("") + "</tbody></table>";
 }
 

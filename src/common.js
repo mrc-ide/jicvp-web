@@ -54,7 +54,10 @@ export function compact(v, sig = 3) {
   return sign + nice(a);
 }
 export const int = (v) => (v == null || Number.isNaN(v) ? "–" : nf({ maximumFractionDigits: 0 }).format(Math.round(v)).replace("-", MINUS));
-export const pct = (v, dp = 0) => (v == null || Number.isNaN(v) ? "–" : `${(100 * v).toFixed(dp)}%`.replace("-", MINUS));
+/** round half away from zero to dp decimals, immune to binary fractions (57.49999... from 0.575 rounds to 58): every
+ *  share and percentage on the site goes through this one rule */
+export const roundTo = (x, dp = 0) => { const f = 10 ** dp; return (Math.sign(x) * Math.round(Math.abs(x) * f + 1e-7)) / f; };
+export const pct = (v, dp = 0) => (v == null || Number.isNaN(v) ? "–" : `${roundTo(100 * v, dp).toFixed(dp)}%`.replace("-", MINUS));
 export const signed = (v, f = compact) => (v == null ? "–" : (v > 0 ? "+" : "") + f(v));
 export const interval = (q, f = compact) => (q ? `95% interval ${f(q.lo)} to ${f(q.hi)}` : "");
 export const months = (days) => days / (365 / 12);
