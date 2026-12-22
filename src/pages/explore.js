@@ -8,13 +8,13 @@ import {
 } from "../common.js";
 import { drawChart, drawBars, setLegend, renderTable, tipHTML } from "../charts.js";
 import { ModelPool } from "../pool.js";
-import { MONTH, YEAR, worldBands, immunityR0Link } from "../summary.js";
+import { MONTH, YEAR, worldBands, worldQuantiles, immunityR0Link, R0_RANGE } from "../summary.js";
 import { ageLabels, ageLower, fiveYearGroups } from "../ages.js";
 import { segmented } from "../ui.js";
 import { icon } from "../icons.js";
 import {
   DEFAULTS, RUNS, AT, CAMP_AGES, CMP, IMMUNITY_OPTIONS, IMMUNITY_LABEL, COV_PRESETS, POP_PRESETS, CAMP_DAYS,
-  readState, urlState, seeds, scenario, comparison, precomputedKey, describeCov, vmFromRuns, vmFromPrecomputed,
+  readState, urlState, seeds, scenario, comparison, precomputedKey, r0Estimate, r0Factor, describeCov, vmFromRuns, vmFromPrecomputed,
 } from "../explore/vm.js";
 
 initPage("explore");
@@ -27,6 +27,7 @@ const small = matchMedia("(max-width: 700px)").matches || (navigator.hardwareCon
 const BASE_DEFAULTS = { ...DEFAULTS, n: small ? 16 : 32 };
 
 let meta, pool, inputs, pre, worlds = null;
+let r0est = null; // { key: "PSE_measles", med, lo, hi }: the loaded setting's fitted R0 (weighted median and middle 95%)
 let state = structuredClone(BASE_DEFAULTS);
 const view = { cum: false, log: false, runs: true, imm: "susc" };
 let vm = null, shown = null; // the view model drawn, and the state it belongs to
@@ -52,8 +53,12 @@ function buildControls() {
   $("#ex-imm-set").innerHTML = IMMUNITY_OPTIONS
     .map(([v, l]) => `<button type="button" class="btn btn-sm btn-outline-primary" data-imm="${v}" aria-pressed="false">${l}</button>`).join("");
 
-  $("#ex-country").addEventListener("change", (e) => set({ c: e.target.value }));
-  $("#ex-disease").addEventListener("change", (e) => set({ d: e.target.value }));
+  // a new setting or disease has its own estimate and range, so an R0 chosen for another one does not carry over
+  $("#ex-country").addEventListener("change", (e) => set({ c: e.target.value, r0: null }));
+  $("#ex-disease").addEventListener("change", (e) => set({ d: e.target.value, r0: null }));
+  // R0 is kept to the precision it is shown at; the same value as the estimate is the estimate (factor exactly 1)
+  $("#ex-r0").addEventListener("input", (e) => { const v = r0Text(+e.target.value); set({ r0: r0est && v === r0Text(r0est.med) ? null : v }, { rebuild: false }); });
+  $("#ex-r0-reset").addEventListener("click", () => set({ r0: null }));
   $("#ex-pop-mode").addEventListener("change", (e) => set(e.target.value === "nat" ? { pop: null, gap: 0 } : { pop: 100000 }));
   $("#ex-pop").addEventListener("change", (e) => { const v = Math.round(+e.target.value); if (v >= 1000 && v <= 2e8) set({ pop: v }); else e.target.value = state.pop; });
   $("#ex-pop-presets").addEventListener("click", (e) => { const b = e.target.closest("[data-pop]"); if (b) set({ pop: +b.dataset.pop }); });
@@ -103,6 +108,20 @@ function buildControls() {
   });
 }
 
+// R0 as shown and kept: whole numbers from 10, one decimal below
+const r0Text = (v) => roundTo(v, v >= 10 ? 0 : 1);
+// the R0 slider and its words, once the setting's fitted runs are loaded (r0est is theirs)
+function syncR0(moving = false) {
+  if (!r0est || r0est.key !== `${state.c}_${state.d}`) return;
+  const [lo, hi] = R0_RANGE[state.d], slider = $("#ex-r0"), chosen = state.r0 ?? r0est.med;
+  if (!moving) { slider.min = lo; slider.max = hi; slider.value = chosen; }
+  $("#ex-r0-out").textContent = state.r0 == null ? `${r0Text(r0est.med)} · our estimate` : `${r0Text(state.r0)}`;
+  slider.setAttribute("aria-valuetext", state.r0 == null ? `${r0Text(r0est.med)}, our estimate` : `${r0Text(state.r0)}`);
+  const f = r0Factor(state, r0est.med), x = f < 10 ? f.toFixed(1) : roundTo(f);
+  $("#ex-r0-help").innerHTML = `Our estimate for ${esc(inPlace())}: ${r0Text(r0est.med)} (the middle 95% of its fitted runs span ${r0Text(r0est.lo)} to ${r0Text(r0est.hi)}). The slider runs from ${lo} to ${hi}, the range we considered plausible before fitting, widened where this setting's own fitted runs needed it.` +
+    (state.r0 == null ? "" : ` Every fitted run's own R<sub>0</sub> is multiplied by ${x} from now on. Immunity today stays as fitted.`);
+  $("#ex-r0-reset").hidden = state.r0 == null;
+}
 const covText = (v) => (v === 0 ? "0% · stopped" : v === 100 ? "100% · as now" : `${v}%`);
 function covAbs(v) {
   const c = inputs?.routine?.coverage?.[0];
@@ -143,6 +162,7 @@ function syncControls() {
   check("#ex-n", state.n);
   $("#ex-intro").value = state.intro;
   $("#ex-intro-out").textContent = state.intro;
+  syncR0();
   $("#ex-camp-on").checked = !!state.camp;
   $("#ex-camp").hidden = !state.camp;
   if (state.camp) {
@@ -159,6 +179,9 @@ function syncControls() {
   syncCovYears();
 }
 function syncInputsText() {
+  const q = worldQuantiles(inputs.worlds, (w) => w.R0);
+  r0est = { key: `${inputs.iso}_${inputs.disease}`, med: r0Estimate(inputs), lo: q.lo, hi: q.hi };
+  syncR0();
   const r = inputs.routine;
   $("#ex-cov-help").innerHTML = `Each year's routine vaccination as a share of the latest reported coverage (${esc(r.vaccine)} ${roundTo(100 * r.coverage[0])}% in ${r.year}): 0% stopped, 100% maintained, more than 100% catching up.`;
   syncCovYears(false);
@@ -171,6 +194,7 @@ function set(patch, { rebuild = true } = {}) {
   if (rebuild) syncControls();
   else {
     $("#ex-intro-out").textContent = state.intro;
+    syncR0(true);
     $("#ex-gap-out").textContent = state.gap ? `${state.gap}% of vaccinated children` : "none";
     if (state.camp) {
       $("#ex-camp-month-out").textContent = state.camp.month === 0 ? "at once" : `${state.camp.month}`;
@@ -201,7 +225,7 @@ function summaryItems(s = state) {
   const camp = s.camp ? `campaign for ${CAMP_AGES[s.camp.ages].label.toLowerCase()}, ${s.camp.cov}%, month ${s.camp.month}` : "no campaign";
   return [
     ["cilGlobeAlt", s.pop ? `${int(s.pop)} people in ${country(s).name}${s.gap ? `, immunity gap ${s.gap}%` : ""}` : country(s).name],
-    ["cilBug", `${disease(s).label}${s.imm ? ` · ${IMMUNITY_LABEL[s.imm].toLowerCase()} runs` : ""}`],
+    ["cilBug", `${disease(s).label}${s.imm ? ` · ${IMMUNITY_LABEL[s.imm].toLowerCase()} runs` : ""}${s.r0 != null ? ` · R₀ ${r0Text(s.r0)} from now on` : ""}`],
     ["cilCalendar", `${s.y} year${s.y > 1 ? "s" : ""}`],
     ["cilMedicalCross", describeCov(s.cov).replace(" of its latest coverage", "")],
     ["cilShieldAlt", camp],
@@ -220,6 +244,7 @@ function renderBrief(s) {
     ["Setting", s.pop ? `A population of ${int(s.pop)} with ${country(s).name}'s age structure and immunity${s.gap ? `, and ${s.gap}% of vaccinated children under 15 counted as missed` : ""}` : `${country(s).name}, national`],
     ["Disease", `${disease(s).label}; starting immunity: ${startingImmunity(s)}`],
     ["Scenario", `${describeCov(s.cov)} (${r.vaccine} ${roundTo(100 * r.coverage[0])}% in ${r.year})${s.camp ? `; catch-up campaign for ${CAMP_AGES[s.camp.ages].label.toLowerCase()} reaching ${s.camp.cov}% from month ${s.camp.month}` : ""}`],
+    ["Spread from now on", s.r0 == null ? "the fitted runs' own R0 (our estimate)" : `R0 ${r0Text(s.r0)}: every fitted run's own R0 multiplied by ${(s.r0 / r0est.med).toFixed(2)}, so that the setting's estimate of ${r0Text(r0est.med)} becomes ${r0Text(s.r0)}; immunity today as fitted`],
     ["Introductions", s.intro ? `${s.intro} infections introduced ${AT[s.at]}${s.on ? ", on top of infection circulating today" : ""}` : "none"],
     ["Compared with", CMP[s.cmp].toLowerCase()],
     ["Model", `PREVAIL ${meta.provenance.prevail_version}, ${vm.n} runs per scenario${vm.source === "precomputed" ? " (precomputed)" : ""}, ${s.y} year${s.y > 1 ? "s" : ""}`],
@@ -239,6 +264,7 @@ async function compute() {
   [inputs, pre] = await Promise.all([getJSON(`data/inputs/${s.c}_${s.d}.json`), getJSON(`data/precomputed/${s.c}.json`)]);
   if (my !== token) return;
   syncInputsText();
+  const f = r0Factor(s, r0est.med); // how much the R0 slider scales every fitted run's R0 (1: not moved)
   const key = precomputedKey(s, pre);
   if (key) {
     pool?.channels.forEach((p) => p.cancel?.());
@@ -261,14 +287,14 @@ async function compute() {
       partialTimer = setTimeout(() => {
         partialTimer = null;
         if (my !== token) return;
-        const v = vmFromRuns(s, parts.scn, parts.cmp, false, worldBands(inputs.worlds), ageLower(inputs.age_breaks));
+        const v = vmFromRuns(s, parts.scn, parts.cmp, false, worldBands(inputs.worlds), ageLower(inputs.age_breaks), f);
         if (v && v.n >= 4) { render(s, v); status.innerHTML = `<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> ${got.scn + got.cmp} of ${2 * n} runs done; updating as they finish…`; }
       }, 350);
     }
   };
   const args = { iso: s.c, disease: s.d, n, seed: 1 };
-  const pS = pool.request("scn", { ...args, sc: scenario(s) }, (d, _, runs) => { got.scn = d; parts.scn = runs; progress(); });
-  const pC = pool.request("cmp", { ...args, sc: comparison(s) }, (d, _, runs) => { got.cmp = d; parts.cmp = runs; progress(); });
+  const pS = pool.request("scn", { ...args, sc: scenario(s, f) }, (d, _, runs) => { got.scn = d; parts.scn = runs; progress(); });
+  const pC = pool.request("cmp", { ...args, sc: comparison(s, f) }, (d, _, runs) => { got.cmp = d; parts.cmp = runs; progress(); });
   let rS, rC;
   try {
     [rS, rC] = await Promise.all([pS, pC]);
@@ -286,7 +312,7 @@ async function compute() {
   partialTimer = null;
   bar.hidden = true;
   const secs = (performance.now() - t0) / 1000;
-  render(s, vmFromRuns(s, rS, rC, true, worldBands(inputs.worlds), ageLower(inputs.age_breaks)));
+  render(s, vmFromRuns(s, rS, rC, true, worldBands(inputs.worlds), ageLower(inputs.age_breaks), f));
   status.textContent = `Computed live in your browser: ${2 * n} runs of PREVAIL (${n} per scenario, ${pool.n} worker${pool.n > 1 ? "s" : ""}${pool.engine === "wasm" ? ", WebAssembly" : ""}) in ${secs < 0.05 ? "under 0.1" : secs.toFixed(1)} s.`;
   done(s, secs);
 }
@@ -368,10 +394,10 @@ function renderHeadline() {
       : { hero: true, label: `Chance of a large outbreak within ${y} year${y > 1 ? "s" : ""}`, value: pct(pS), ci: `${pct(pC)} ${cmpIf(s)}`, delta: pp === 0 ? "" : `${arrow(pp)} ${pp > 0 ? "+" : MINUS}${Math.abs(pp)} percentage points`, dcls: cls(pp) },
     { label: "Difference in infections", value: same ? "0" : signed(d.med), ci: `Range ${signed(d.lo)} to ${signed(d.hi)}`, sub: `compared with ${cmpLabel(s).toLowerCase()}`, delta: same ? "" : d.pAbove >= 0.975 ? "▲ more in nearly every run" : d.pBelow >= 0.975 ? "▼ fewer in nearly every run" : `more in ${pct(d.pAbove)} of runs`, dcls: d.pAbove >= 0.975 ? "delta-worse" : d.pBelow >= 0.975 ? "delta-better" : "" },
     { label: "Infections in children under five", value: compact(v.scn.under5.med), unit: "middle run", ci: `Range ${range(v.scn.under5)}`, sub: `${range(v.cmp.under5)} ${cmpIf(s)}` },
-    { label: "Reproduction number today", value: nice(now.med, 2), ci: `Range ${nice(now.lo, 2)} to ${nice(now.hi, 2)}`, sub: v.now.pReffAbove1 > 0 ? `above 1 in ${pct(v.now.pReffAbove1)} of runs: an outbreak can already grow` : "below 1 in every run: introductions fade out for now" },
+    { label: "Reproduction number today", value: nice(now.med, 2), ci: `Range ${nice(now.lo, 2)} to ${nice(now.hi, 2)}`, sub: (v.now.pReffAbove1 > 0 ? `above 1 in ${pct(v.now.pReffAbove1)} of runs: an outbreak can already grow` : "below 1 in every run: introductions fade out for now") + (v.r0Factor !== 1 ? `; at the R₀ you chose, ${nice(v.r0Factor, 2)} times the fitted value` : "") },
   ];
   $("#ex-tiles").innerHTML = tiles.map((t) => `<div class="tile${t.hero ? " kpi-hero" : ""}"><dt>${esc(t.label)}</dt><dd class="tile-value">${esc(t.value)}${t.unit ? `<span class="unit">${esc(t.unit)}</span>` : ""}</dd><dd class="tile-ci">${esc(t.ci)}</dd>${t.delta ? `<dd class="tile-delta ${t.dcls}">${esc(t.delta)}</dd>` : ""}${t.sub ? `<dd class="tile-sub">${esc(t.sub)}</dd>` : ""}</div>`).join("");
-  $("#ex-defs").innerHTML = `A <em>large outbreak</em> means more than 1 in 100 people infected within 12 months${v.population ? ` (${compact(0.01 * v.population, 2)} people here)` : ""}. Ranges hold the middle 95% of ${v.n} model runs, which differ in R<sub>0</sub>, in how far coverage data are trusted, in where the setting is in its epidemic cycle, and by chance. They are not forecasts.`;
+  $("#ex-defs").innerHTML = `A <em>large outbreak</em> means more than 1 in 100 people infected within 12 months${v.population ? ` (${compact(0.01 * v.population, 2)} people here)` : ""}. Ranges hold the middle 95% of ${v.n} model runs, which differ in R<sub>0</sub>${v.r0Factor !== 1 ? " (each fitted run's own, all scaled by the R<sub>0</sub> you chose)" : ""}, in how far coverage data are trusted, in where the setting is in its epidemic cycle, and by chance. They are not forecasts.`;
 }
 
 const wkX = (w) => ((w + 0.5) * 7) / MONTH;
@@ -543,7 +569,7 @@ function renderSens() {
   const v = vm, s = shown, card = $("#ex-sens-card");
   card.hidden = !v.sens?.length;
   if (card.hidden) return;
-  $("#ex-sens-intro").textContent = `Each run starts from one fitted run: its own transmissibility and its own starting immunity. The table splits the ${v.n} runs by each and shows the lowest and the highest third of the fitted runs (the middle third is left out), so you can see which the result is sensitive to.${immunityR0Link(v.sens)} Infections are the middle run in each group.`;
+  $("#ex-sens-intro").textContent = `Each run starts from one fitted run: its own transmissibility and its own starting immunity. The table splits the ${v.n} runs by each and shows the lowest and the highest third of the fitted runs (the middle third is left out), so you can see which the result is sensitive to. The groups are defined by the fitted runs' own R₀ and R today${v.r0Factor !== 1 ? `, as fitted, before the R₀ you chose multiplies every run's R₀ by ${nice(v.r0Factor, 2)}` : ""}.${immunityR0Link(v.sens)} Infections are the middle run in each group.`;
   $("#ex-sens").innerHTML = `<table class="mx-table"><thead><tr><th scope="col">Runs in which</th><th scope="col" class="num">Runs</th><th scope="col" class="num">Large outbreak</th><th scope="col" class="num">Infections, this scenario</th><th scope="col" class="num">Infections, ${esc(cmpLabel(s).charAt(0).toLowerCase() + cmpLabel(s).slice(1))}</th><th scope="col" class="num">Difference in infections</th></tr></thead><tbody>` +
     v.sens.map((g) => `<tr><th scope="row">${esc(g.label)}</th><td class="num">${g.n}</td><td class="num">${g.pOut == null ? "–" : pct(g.pOut)}</td><td class="num">${compact(g.scn)}</td><td class="num">${compact(g.cmp)}</td><td class="num">${signed(g.diff)}</td></tr>`).join("") + "</tbody></table>";
 }

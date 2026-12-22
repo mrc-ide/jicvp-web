@@ -1,7 +1,7 @@
 // Scenario explorer, non-DOM half: the scenario state and its URL form, the engine scenarios it implies, and the
 // "view model" the page draws, built either from live runs or from the precomputed national results (which is why
 // the default view appears at once, without running the model).
-import { summariseRuns, contrast, quantiles, YEAR, MONTH } from "../summary.js";
+import { summariseRuns, contrast, quantiles, worldQuantiles, YEAR, MONTH, R0_RANGE } from "../summary.js";
 
 export const CAMP_DAYS = 30;
 export const RUNS = [16, 32, 64, 128];
@@ -30,7 +30,7 @@ export const COV_PRESETS = [
 export const POP_PRESETS = [10000, 100000, 1000000];
 
 export const DEFAULTS = {
-  c: "PSE", d: "measles", pop: null, gap: 0, imm: null, on: 1,
+  c: "PSE", d: "measles", pop: null, gap: 0, imm: null, r0: null, on: 1,
   y: 5, cov: [0, 0, 0, 0, 0], intro: 10, at: "yearly", camp: null, cmp: "keep", n: 32,
 };
 
@@ -44,6 +44,9 @@ export function readState(p, meta, defaults = DEFAULTS) {
   const gap = Math.round(+p.get("gap"));
   if (gap > 0 && gap <= 60) s.gap = gap;
   if (["more", "less"].includes(p.get("imm"))) s.imm = p.get("imm");
+  // R0 from now on: null is the setting's own fitted estimate; a value is kept within the disease's slider range
+  const r0 = +p.get("r0");
+  if (p.get("r0") && Number.isFinite(r0) && r0 > 0) s.r0 = Math.min(R0_RANGE[s.d][1], Math.max(R0_RANGE[s.d][0], r0));
   if (p.get("on") === "0") s.on = 0;
   const y = +p.get("y");
   if (y >= 1 && y <= 5) s.y = y;
@@ -64,7 +67,7 @@ export function readState(p, meta, defaults = DEFAULTS) {
 }
 export function urlState(s, defaults = DEFAULTS) {
   return [{
-    c: s.c, d: s.d, pop: s.pop, gap: s.gap || null, imm: s.imm, on: s.on ? null : 0, y: s.y, cov: s.cov, intro: s.intro, at: s.at,
+    c: s.c, d: s.d, pop: s.pop, gap: s.gap || null, imm: s.imm, r0: s.r0, on: s.on ? null : 0, y: s.y, cov: s.cov, intro: s.intro, at: s.at,
     camp: s.camp ? `${s.camp.month}:${s.camp.cov}:${s.camp.ages}` : null, cmp: s.cmp, n: s.n,
   }, { ...defaults, on: null, gap: null, cov: Array(s.y).fill(0) }];
 }
@@ -76,21 +79,26 @@ export function seeds(s) {
   if (s.at === "y2") return s.y > 1 ? [{ day: YEAR, n: s.intro }] : [];
   return [{ day: 0, n: s.intro }];
 }
-const common = (s) => ({ days: s.y * YEAR, seeds: seeds(s), immunity: s.imm, population: s.pop, gap: s.gap / 100, ongoing: !!s.on });
-export function scenario(s) {
+/** The setting's own fitted estimate of R0: the weighted median over its fitted runs (what the slider starts at). */
+export const r0Estimate = (inputs) => worldQuantiles(inputs.worlds, (w) => w.R0).med;
+/** The factor every fitted run's R0 is multiplied by for the projection: chosen R0 over the estimate; exactly 1 at the estimate. */
+export const r0Factor = (s, estimate) => (s.r0 == null ? 1 : s.r0 / estimate);
+// `f` is left out of the scenario at 1, so the default scenarios are exactly what they were
+const common = (s, f = 1) => ({ days: s.y * YEAR, seeds: seeds(s), immunity: s.imm, population: s.pop, gap: s.gap / 100, ongoing: !!s.on, ...(f !== 1 ? { r0Factor: f } : {}) });
+export function scenario(s, f = 1) {
   return {
-    ...common(s), coverage: s.cov.map((c) => c / 100),
+    ...common(s, f), coverage: s.cov.map((c) => c / 100),
     campaign: s.camp && s.camp.month * MONTH < s.y * YEAR
       ? { day: Math.round(s.camp.month * MONTH), duration: CAMP_DAYS, coverage: s.camp.cov / 100, below: CAMP_AGES[s.camp.ages].below }
       : null,
   };
 }
-export function comparison(s) {
-  return { ...common(s), coverage: Array(s.y).fill(s.cmp === "keep" ? 1 : 0), campaign: null };
+export function comparison(s, f = 1) {
+  return { ...common(s, f), coverage: Array(s.y).fill(s.cmp === "keep" ? 1 : 0), campaign: null };
 }
 /** the precomputed scenario this state is, if any: "keep" | "half" | "stop" */
 export function precomputedKey(s, pre) {
-  if (!pre || s.pop || s.gap || s.imm != null || !s.on || s.camp) return null;
+  if (!pre || s.pop || s.gap || s.imm != null || s.r0 != null || !s.on || s.camp) return null;
   if (s.y !== pre.years || s.at !== "yearly" || s.intro !== pre.introduced[0].n) return null;
   const u = [...new Set(s.cov)];
   if (u.length !== 1) return null;
@@ -111,6 +119,8 @@ const zero = { lo: 0, q1: 0, med: 0, q3: 0, hi: 0 };
 // continuous across the fitted runs, so those groups are thirds of the runs. The immunity groups are the same thirds of
 // the fitted worlds that the "Starting immunity" control offers (weighted, by the reproduction number today, which
 // reflects how much immunity a world starts with): a run belongs to the group its world belongs to, `band[i]`.
+// Both groupings are by the fitted values (each run's own fitted R0 and R today), so the groups and their labels do not
+// move when the R0 slider scales the projection; the columns of the table are the scenario's results.
 function thirds(values) {
   const sorted = [...values].sort((a, b) => a - b);
   const at = (q) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
@@ -133,19 +143,19 @@ function sensitivity(R0, reff, band, totS, totC, outS) {
   const r1 = (v) => (v >= 10 ? Math.round(v) : +v.toFixed(1));
   if (new Set(R0).size > 2) {
     const [lo, hi] = thirds(R0);
-    add(`Lowest third of R₀ (under ${r1(lo)})`, (i) => R0[i] < lo);
-    add(`Highest third of R₀ (${r1(hi)} or over)`, (i) => R0[i] >= hi);
+    add(`Lowest third of fitted R₀ (under ${r1(lo)})`, (i) => R0[i] < lo);
+    add(`Highest third of fitted R₀ (${r1(hi)} or over)`, (i) => R0[i] >= hi);
   }
   if (reff && band && new Set(reff).size > 2) {
     const range = (k) => { const v = idx.filter((i) => band[i] === k).map((i) => reff[i]); return v.length ? [Math.min(...v), Math.max(...v)] : [0, 0]; };
-    add(`Most immune third (R today ${range("more")[1].toFixed(2)} or lower)`, (i) => band[i] === "more");
-    add(`Least immune third (R today ${range("less")[0].toFixed(2)} or higher)`, (i) => band[i] === "less");
+    add(`Most immune third (fitted R today ${range("more")[1].toFixed(2)} or lower)`, (i) => band[i] === "more");
+    add(`Least immune third (fitted R today ${range("less")[0].toFixed(2)} or higher)`, (i) => band[i] === "less");
   }
   return groups;
 }
 
 /** from live runs (possibly a partial set: only runs present in both scenarios are used) */
-export function vmFromRuns(s, scnAll, cmpAll, final, bands = null, ages = null) {
+export function vmFromRuns(s, scnAll, cmpAll, final, bands = null, ages = null, f = 1) {
   const idx = scnAll.map((r, i) => (r && cmpAll[i] ? i : -1)).filter((i) => i >= 0);
   if (idx.length < 2) return null;
   const scn = idx.map((i) => scnAll[i]), cmp = idx.map((i) => cmpAll[i]);
@@ -163,8 +173,10 @@ export function vmFromRuns(s, scnAll, cmpAll, final, bands = null, ages = null) 
       total: contrast(scn, cmp), under5: contrast(scn, cmp, (r) => r.under5),
       byYear: S.byYear.map((_, y) => contrast(scn, cmp, (r) => r.byYear[y])),
     },
+    r0Factor: f,
+    // R today is linear in R0 at a fixed state, so the fitted value is the scenario's divided by the factor (f = 1 at the estimate)
     now: { reff: S.reffStart, pReffAbove1: S.pReffAbove1 },
-    sens: sensitivity(scn.map((r) => r.R0), scn.map((r) => r.reff[0]), bands ? scn.map((r) => bands[r.world]) : null, scn.map((r) => r.total), cmp.map((r) => r.total), scn.map((r) => r.first.p100 !== null && r.first.p100 <= lastDay)),
+    sens: sensitivity(scn.map((r) => r.R0fit), scn.map((r) => r.reff[0] / f), bands ? scn.map((r) => bands[r.world]) : null, scn.map((r) => r.total), cmp.map((r) => r.total), scn.map((r) => r.first.p100 !== null && r.first.p100 <= lastDay)),
   };
 }
 
@@ -190,6 +202,7 @@ export function vmFromPrecomputed(s, D, key, cmpKey, years, runs) {
   return {
     source: "precomputed", final: true, n: runs, ages: D.ages, years, population: D.population,
     scn: side(key), cmp: side(cmpKey), diff,
+    r0Factor: 1,
     now: { reff: D.now.reff, pReffAbove1: D.now.pReffAbove1 },
     sens: sensitivity(D.runs.R0, D.runs.reff, D.runs.band, D.runs.total[key], D.runs.total[cmpKey], D.runs.p100day[key].map((d) => d !== null && d <= lastDay)),
   };

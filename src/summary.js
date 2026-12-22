@@ -4,6 +4,13 @@
 export const YEAR = 365;
 export const MONTH = 365 / 12;
 
+/** The range of R0 (the basic reproduction number) the explorer's "how readily the disease spreads from now on" slider
+ *  covers, by disease: the range we considered plausible before fitting. It is the central 95% of the prior the fit puts on
+ *  R0 (measles 8 to 21, diphtheria 1.1 to 6.3, pertussis 3.4 to 24), rounded outward and then widened so that the central
+ *  95% of every setting's own fitted runs lies inside (the fitted runs reach 6.8 to 27.6 for measles, 0.94 to 7.2 for
+ *  diphtheria and 2.2 to 34 for pertussis across the 13 settings). */
+export const R0_RANGE = { measles: [6, 28], diphtheria: [0.9, 7.5], pertussis: [2, 35] };
+
 /** first day a four-weekly series (reff, susc) reaches 1, interpolated between points; 0 if it starts at or above 1,
  *  null if it never does. The story, the briefs and the explorer all use this one rule. */
 export function crossingDay(a, step = 28) {

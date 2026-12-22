@@ -100,6 +100,14 @@
           <div class="btn-group" role="group" aria-labelledby="ex-at-label" id="ex-at"></div>
         </div>
 
+        <h3 class="inputs-title">How the disease spreads</h3>
+        <div class="field-container">
+          <div class="field-label"><span class="form-icon"><!--icon:cilBug parameter-icon text-muted--></span><label class="form-label" for="ex-r0">How readily the disease spreads from now on (R<sub>0</sub>)</label><output class="field-value" for="ex-r0" id="ex-r0-out"></output><button type="button" class="tooltip-help-trigger" aria-label="About R0" data-tip="R0 is how many people one case would infect if nobody had any immunity. Moving it changes how readily the disease spreads from now on, in every fitted run alike: each run's own R0 is multiplied by the same amount. Immunity today stays exactly as fitted to the blood-sample surveys."><!--icon:help help-icon opacity-50--></button></div>
+          <input type="range" class="form-range" id="ex-r0" step="any" min="1" max="2" value="1">
+          <p class="form-text" id="ex-r0-help"></p>
+          <button type="button" class="btn btn-sm btn-outline-primary" id="ex-r0-reset">Reset to our estimate</button>
+        </div>
+
         <h3 class="inputs-title" id="ex-cmp-label">Compare with</h3>
         <div class="field-container button-group-container">
           <div class="btn-group btn-group-fit" role="group" aria-labelledby="ex-cmp-label" id="ex-cmp"></div>

@@ -28,7 +28,10 @@
 //     population: null | number   model a population of this size with the national age and immunity profile
 //     gap: 0..1                   local immunity gap: this share of vaccinated children under 15 who are protected
 //                                 only by vaccination are instead unvaccinated and susceptible
-//     ongoing: true | false       start with the infections circulating in the world today (default true) }
+//     ongoing: true | false       start with the infections circulating in the world today (default true)
+//     r0Factor: number            how readily the disease spreads from now on, as a multiple of each fitted run's own R0
+//                                 (default 1: the fitted R0). It scales the projection only; the starting state is the
+//                                 fitted run's, untouched }
 //
 // A model is { generator, wasm }: the evaluated JavaScript generator (rng.js loadGenerator) and, when available, the
 // compiled WebAssembly module (fastsim.js). Both give identical results; WebAssembly is about four times faster.
@@ -168,7 +171,8 @@ export function buildParams(form, inputs, world, sc, uniform = Math.random) {
   p.vaccination_coverage = vacc;
   p.tt_vaccination_coverage = tt;
   p.no_vacc_changes = tt.length;
-  p.R0 = [world.R0];
+  // R0 from now on: the fitted run's own, times the scenario's factor (exactly 1 unless the user moved the R0 slider)
+  p.R0 = [world.R0 * (sc.r0Factor ?? 1)];
   p.tt_R0 = [0];
   p.no_R0_changes = 1;
   p.S0 = start.S0;
@@ -306,6 +310,7 @@ export function runScenario(model, base, inputs, sc, { seed = 1, from = 0, to = 
       res = runParticle(m, buildParams(base, inputs, world, sc, () => rng.random()), sc.days, rng, u5);
     }
     res.world = wi;
+    res.R0fit = world.R0; // the fitted run's own R0 (res.R0 is the one the projection used, scaled by sc.r0Factor)
     res.byAge5 = toFiveYear(lower, res.byAge);
     out.push(res);
     onRun?.(r);
