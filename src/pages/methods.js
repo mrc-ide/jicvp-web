@@ -363,15 +363,15 @@ async function renderR0Weights() {
 const PARAM_INFO = {
   "incubation period": { name: "Incubation period", use: "Mean time from E to I" },
   "infectious period": { name: "Infectious period", use: "Mean time in I and Is" },
-  R0: { name: "Basic reproduction number, R<sub>0</sub>", use: "Sampled over this range, in whole numbers (Table 5)" },
+  R0: { name: "Basic reproduction number, R<sub>0</sub>", use: "Estimated in the fit, one value per fitted run (Table 5); this range is not a bound on it" },
   "natural immunity waning period": { name: "Duration of immunity after infection", use: "Waning from R and Rc to S" },
-  "proportion severe (hospitalized)": { name: "Proportion severe (hospitalised)", use: "Divided by 100 in the model; no effect on infections" },
+  "proportion severe (hospitalized)": { name: "Proportion severe (hospitalised)", use: "Used as published; no effect on infections" },
   "cfr for standard cases": { name: "Case fatality ratio, non-severe", use: "Not used: deaths are not modelled" },
   "cfr for severe cases": { name: "Case fatality ratio, severe", use: "Not used: deaths are not modelled" },
   "proportion severe with complications": { name: "Severe cases with complications", use: "Not used (the severe proportion is used instead); no effect on infections" },
   "maternal protection (vaccine)": { name: "Maternal protection, vaccinated mother", use: "Weight on the vaccinated share of mothers; fitted per run for measles" },
   "maternal protection (infection)": { name: "Maternal protection, previously infected mother", use: "Weight on the previously infected share of mothers; fitted per run for measles" },
-  "age maternal protection ends": { name: "Age at which maternal protection ends", use: "Babies younger than this are protected" },
+  "age maternal protection ends": { name: "Age at which maternal protection ends", use: "Not used as a number of months: the model protects the whole under-one age group" },
 };
 
 function fmtParam(r) {
@@ -427,27 +427,26 @@ async function renderVaccineParams() {
   keys.sort((a, b) => DISEASE_ORDER.indexOf(a.split("|")[0]) - DISEASE_ORDER.indexOf(b.split("|")[0]) || (+a.split("|")[2]) - (+b.split("|")[2]));
   const get = (k, p) => rows.find((r) => `${r.disease}|${r.vaccine}|${r.dose}` === k && r.parameter === p);
   const yrs = (r) => (r ? `${num(r.value)} ${r.unit === "years" ? "years" : esc(r.unit ?? "")}` : "–");
-  const seen = {};
   const body = keys.map((k) => {
     const [dis, vac, dose] = k.split("|");
-    const nth = (seen[dis] = (seen[dis] ?? 0) + 1);
-    const used = nth === 1 ? (dis === "measles" ? "Dose 1" : "Doses 1 and 2") : dis === "measles" ? "Dose 2" : "Dose 3";
     return `<tr><th scope="row">${LABEL[dis] ?? esc(dis)}</th><td>${esc(vac)}</td><td class="num">${esc(dose)}</td>
       <td class="num">${pct(get(k, "short_term_protection")?.value)}</td><td class="num">${yrs(get(k, "short_term_waning"))}</td>
-      <td class="num">${pct(get(k, "long_term_protection")?.value)}</td><td class="num">${yrs(get(k, "long_term_waning"))}</td><td>${used}</td></tr>`;
+      <td class="num">${pct(get(k, "long_term_protection")?.value)}</td><td class="num">${yrs(get(k, "long_term_waning"))}</td></tr>`;
   }).join("");
+  // PREVAIL's sources for each disease's vaccine values, once each
+  const sources = DISEASE_ORDER.map((d) => [d, [...new Set(rows.filter((r) => r.disease === d && r.source).map((r) => r.source))]])
+    .filter(([, v]) => v.length).map(([d, v]) => `${LABEL[d] ?? esc(d)}: ${sourceLinks(v.join("; "))}.`).join(" ");
   return `<table class="mx-table mx-table-wide">
     <caption>Table 9. Vaccine protection and waning, as published in PREVAIL</caption>
-    <thead><tr><th scope="col">Disease</th><th scope="col">Vaccine</th><th scope="col">Dose (PREVAIL's label)</th><th scope="col">Short-term protection</th><th scope="col">Lasts (mean)</th><th scope="col">Long-term protection</th><th scope="col">Lasts (mean)</th><th scope="col">Used on this site for</th></tr></thead>
+    <thead><tr><th scope="col">Disease</th><th scope="col">Vaccine</th><th scope="col">Dose (PREVAIL's label)</th><th scope="col">Short-term protection</th><th scope="col">Lasts (mean)</th><th scope="col">Long-term protection</th><th scope="col">Lasts (mean)</th></tr></thead>
     <tbody>${body}</tbody></table>
-    <p class="mx-note">Protection is the reduction in susceptibility (and in infectiousness if infected). PREVAIL's table has two rows for each disease, labelled with the doses shown; the site uses the first row for every dose but the last and the second row for the last dose. The durations for measles are not used on this site (measles vaccine protection does not wane). Literature sources for vaccine parameters are not listed in PREVAIL 0.1.0.</p>`;
+    <p class="mx-note">Protection is the reduction in susceptibility (and in infectiousness if infected). This is PREVAIL's table as published; the values the fitted runs use, which PREVAIL writes into the site's inputs, are in Table 10. A dash means the stratum does not wane. Sources, as given in PREVAIL: ${sources}</p>`;
 }
 
 // The values the model runs with. Durations and severity come from the Skadi form assets the page's workers load
-// (identical for all settings). Vaccine protection and waning are shown as the site's reconstruction assigned them
-// (data/inputs/<ISO>_<disease>.json `vaccine`, written by scripts/reconstruct.mjs) and checked against the arrays in
-// the form assets served with this build: if the two differ, live runs are not using the reconstruction's values, and
-// the page says so.
+// (identical for all settings). Vaccine protection and waning are shown as PREVAIL wrote them into the inputs
+// (data/inputs/<ISO>_<disease>.json `vaccine`, from write_jicvp_inputs()) and checked against the arrays in the form
+// assets served with this build: if the two differ, live runs are not using the inputs' values, and the page says so.
 async function renderImplemented() {
   const meta = await loadMeta();
   const iso = meta.countries[0].iso;
@@ -486,7 +485,7 @@ async function renderImplemented() {
     row(`Dose ${k}, long-term stratum <span class="mx-desc-line">after short-term protection wanes</span>`, (a, d) => longCell(d, k)),
   ]).join("");
   const warn = differs.length
-    ? `<aside class="alert alert-danger mx-callout" role="alert"><p><strong>This build is inconsistent.</strong> The model files served with it do not carry the vaccine values above for ${esc(list(differs))}. Until the site is rebuilt, scenarios run live in the explorer use different vaccine protection and waning from the reconstruction and from the precomputed results.</p></aside>`
+    ? `<aside class="alert alert-danger mx-callout" role="alert"><p><strong>This build is inconsistent.</strong> The model files served with it do not carry the vaccine values above for ${esc(list(differs))}. Until the site is rebuilt, scenarios run live in the explorer use different vaccine protection and waning from the inputs and from the precomputed results.</p></aside>`
     : "";
   return `<table class="mx-table mx-table-wide mx-impl">
     <caption>Table 10. Values the model runs with on this site (the same in every setting)</caption>
@@ -502,7 +501,7 @@ async function renderImplemented() {
       ${row("Proportion severe (E → Is)", (a) => pct(first(a.prop_severe)))}
       ${row("Case fatality ratios", (a) => (Math.max(...[].concat(a.cfr_normal, a.cfr_severe)) === 0 ? "0 (not modelled)" : "see inputs"))}
     </tbody></table>
-    <p class="mx-note">Vaccine values are as assigned by the site's reconstruction (point 4 under <a href="#reconstruction-changes">starting immunity</a>)${differs.length ? "" : ", and the model files served with this build carry the same values"}. After the long-term stratum, protection wanes to a lower stratum as described under <a href="#model-strata">the model</a>. Measles vaccine protection does not wane, so its long-term strata are never entered.</p>${warn}`;
+    <p class="mx-note">Vaccine values are as PREVAIL ${esc(meta.provenance.prevail_version)} writes them into the site's inputs${differs.length ? "" : ", and the model files served with this build carry the same values"}. After the long-term stratum, protection wanes to a lower stratum as described under <a href="#model-strata">the model</a>. Measles vaccine protection does not wane, so its long-term strata are never entered.</p>${warn}`;
 }
 
 // ------------------------------------------------------------------ numbers quoted in the text
