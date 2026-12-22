@@ -266,8 +266,8 @@ export function drawBarChart(el, spec) {
  *   pair:  {from, to}              a ring at `from`, a dot at `to`, joined by a line (a ring around the dot if equal)
  *   dots:  [{values, color, ring}] one small jittered dot (or ring) per value; `tick` marks one value with a short line
  * spec: {
- *   rows: [{ header, narrowHeader } | { label, narrowLabel, emphasis, range | pair | dots, tick }],
- *   color (range marks), fromColor, toColor (pairs), domain: [a, b], log, ticks, narrowTicks, format, axisLabel,
+ *   rows: [{ header, narrowHeader } | { label, narrowLabel, emphasis, color, range | pair | dots, tick }],
+ *   color (range marks, unless the row has its own), fromColor, toColor (pairs), domain: [a, b], log, ticks, narrowTicks, format, axisLabel,
  *   ref: { x, label } (a dashed reference line, labelled on the axis), labelWidth: [narrow, wide],
  *   tooltip: (row, index) => html
  * }
@@ -330,7 +330,7 @@ export function drawRowChart(el, spec) {
     g.style.setProperty("--dx", "-10px");
     g.style.setProperty("--d", `${Math.round((k++ * 420) / Math.max(nData, 1))}ms`);
     if (r.range) {
-      const q = r.range, c = cssv(spec.color);
+      const q = r.range, c = cssv(r.color ?? spec.color);
       node("line", { x1: m.l, x2: W - m.r, y1: r1(cy), y2: r1(cy), stroke: cssv("--chart-grid") }, g);
       node("line", { x1: r1(xp(q.lo)), x2: r1(xp(q.hi)), y1: r1(cy), y2: r1(cy), stroke: c, "stroke-width": 2, "stroke-opacity": 0.5, "stroke-linecap": "round" }, g);
       node("line", { x1: r1(xp(q.q1)), x2: r1(xp(q.q3)), y1: r1(cy), y2: r1(cy), stroke: c, "stroke-width": Math.max(5, Math.min(8, h * 0.34)), "stroke-opacity": 0.55 }, g);
