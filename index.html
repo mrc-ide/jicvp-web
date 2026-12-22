@@ -30,7 +30,7 @@
     <dl class="tiles st-tiles">
       <div class="tile"><dt>Settings</dt><dd class="tile-value" data-fact="n-settings">13</dd><dd class="tile-sub">Crisis-affected countries from Afghanistan to Venezuela, and the United Kingdom, where the model can be checked against a published estimate</dd></div>
       <div class="tile"><dt>Diseases</dt><dd class="tile-value" data-fact="n-diseases">3</dd><dd class="tile-sub">Measles, which is benchmarked. Diphtheria and pertussis are included as experimental results</dd></div>
-      <div class="tile"><dt>Model runs</dt><dd class="tile-value"><span data-fact="n-runs">200</span><span class="unit">per scenario</span></dd><dd class="tile-sub">Each run starts from a different fitted version of today, so every result is a range. The explorer runs the model live in your browser, for a country or for a population you describe</dd></div>
+      <div class="tile"><dt>Model runs</dt><dd class="tile-value"><span data-fact="n-runs">200</span><span class="unit">per scenario</span></dd><dd class="tile-sub">A run is one simulation of the years ahead. Each starts from one of the fitted runs (the model run through the setting's past, fitted to blood-sample surveys), so every result is a range. The explorer runs the model live in your browser, for a country or for a population you describe</dd></div>
     </dl>
     <figure class="card st-map" aria-labelledby="st-map-cap">
       <div class="card-body st-map-body">
@@ -53,8 +53,8 @@
     <h2 id="intro-title">One setting, one disease, three futures</h2>
     <div class="st-intro-grid">
       <div class="st-intro-text">
-        <p class="lead">To show what the planner does, we follow measles in Palestine. The model starts from today's immunity, fitted to serosurveys (surveys that test blood samples for antibodies), introduces <span data-fact="n-intro">10</span> infections at the start of each year and runs <span data-fact="n-years">5</span> years ahead, <span data-fact="n-runs">200</span> times for each of three futures for routine immunisation.</p>
-        <p>No two runs start from the same place. The model was fitted to the serosurveys, and then run through this setting's history up to today many times, each time with a different set of values that the fit allows: these are the <strong>fitted runs</strong>. Each run here starts from one of them, with its own transmissibility, its own level of protection from vaccination and past infection, and its own point in the epidemic cycle (how recently the last wave of infection passed, which sets how many people are immune or infected now). So the story gives ranges, and counts runs.</p>
+        <p class="lead">To show what the planner does, we follow measles in Palestine. The model starts from today's immunity, fitted to serosurveys (surveys that test blood samples for antibodies), introduces <span data-fact="n-intro">10</span> infections at the start of each year and runs <span data-fact="n-years">5</span> years ahead, <span data-fact="n-runs">200</span> times for each of three futures for routine immunisation. Each of these is a <strong>run</strong>: one simulation of the years ahead.</p>
+        <p>No two runs start from the same place. The model was fitted to the serosurveys, and then run through this setting's history up to today many times, each time with a different set of values that the fit allows: these are the <strong>fitted runs</strong>. Each run here starts from one of them, with its own transmissibility, its own level of protection from vaccination and past infection, and its own point in the epidemic cycle (how recently the last wave of infection passed, which sets how many people are immune or infected now). So the story gives ranges, and counts runs. The <strong>middle run</strong> is the median: half of runs give a higher value and half a lower one.</p>
         <p>A <strong>large outbreak</strong> means more than 1 in 100 people infected within 12 months: about <span data-fact="big-n">56,000</span> people in Palestine.</p>
       </div>
       <ul class="st-futures" aria-label="The three futures">
@@ -85,7 +85,7 @@
         <p class="st-step-num">1 of 9</p>
         <div class="st-step-body">
           <h3 id="sh-history">Before the crisis</h3>
-          <p>WHO and UNICEF estimate that <strong data-fact="cov-decade">99%</strong> of children in Palestine received a first dose of measles vaccine, on average, from <span data-fact="cov-decade-from">2013</span> to <span data-fact="cov-decade-to">2022</span>. In <span data-fact="cov-last-year">2023</span> the estimate fell to <strong data-fact="cov-last">89%</strong>.</p>
+          <p>WHO and UNICEF estimate that <strong data-fact="cov-decade">99%</strong> of children in Palestine received a first dose of measles vaccine, on average, from <span data-fact="cov-decade-from">2013</span> to <span data-fact="cov-decade-to">2022</span>. In <span data-fact="cov-last-year">2023</span> the estimate <span data-fact="cov-last-verb">fell to</span> <strong data-fact="cov-last">89%</strong>.</p>
           <p>Reported measles was rare. The highest number reported in one year was <strong data-fact="cases-max">1,001</strong>, in <span data-fact="cases-max-year">2020</span>.</p>
           <p>Neither record can be taken at face value. Coverage estimates can be too high or too low, and reported cases are a fraction of infections: running the model through this setting's history suggests about <span data-fact="reporting">16%</span> of infections were reported here (between <span data-fact="reporting-lo">13%</span> and <span data-fact="reporting-hi">33%</span>).</p>
         </div>
@@ -106,7 +106,7 @@
         <div class="st-step-body">
           <h3 id="sh-reff"><span data-fact="n-settings-word">Thirteen</span> settings, different starting points</h3>
           <p>The reproduction number, R, is how many people one infected person goes on to infect. <strong>R today</strong> is R on 1 January 2026: how many people one case would infect, given the immunity people have on that day. Below 1, introduced infections fade out. Above 1, an outbreak can grow.</p>
-          <p><span data-fact="kinds-text">In Haiti, Myanmar and Papua New Guinea R today is close to 1 and a large outbreak is likely within five years even with routine immunisation maintained.</span> <span data-fact="top-text">R today is highest in Papua New Guinea.</span></p>
+          <p><span data-fact="kinds-text">In some settings a large outbreak within five years is likely even while routine immunisation continues as now; in others, Palestine among them, it is unlikely.</span> <span data-fact="top-text">R today is highest in Papua New Guinea.</span></p>
           <p>In Palestine R today is <strong data-fact="reff-now">0.55</strong> in the middle run (95% of runs between <span data-fact="reff-lo">0.39</span> and <span data-fact="reff-hi">0.93</span>), <span data-fact="reff-below">below 1 in every run</span>.</p>
         </div>
       </article>
@@ -127,7 +127,7 @@
           <h3 id="sh-chance">So how soon does an outbreak follow?</h3>
           <p>Not at once. In the first year <span data-fact="y1-stop">only 7 of 200 runs have a large outbreak</span>. By the end of year 2, <strong data-fact="y2-stop">about 3 in 10</strong> runs have had one (<span data-fact="y2-stop-n">55 of 200</span>). By the end of year 3, <strong data-fact="y3-stop">about 2 in 3</strong> (<span data-fact="y3-stop-n">136 of 200</span>).</p>
           <p><span data-fact="arrive-where">Where it happens, the outbreak has arrived</span> after <strong data-fact="arrive-med">2.5 years</strong> in the middle run (between <span data-fact="arrive-lo">0.9</span> and <span data-fact="arrive-hi">4.2</span>).</p>
-          <p>Halving routine immunisation, instead of stopping it, delays the outbreak by about <span data-fact="delay-half">7 months</span> in the middle run: <span data-fact="y5-half">180 of 200 runs still have</span> one within five years. With it maintained, <span data-fact="y5-keep-text">no run has one within five years</span>.</p>
+          <p>Halving routine immunisation, instead of stopping it, delays the outbreak: in the <span data-fact="delay-n">137</span> runs that have one either way, by about <span data-fact="delay-half">11 months</span> (the middle of their delays). Within five years <span data-fact="y5-half">180 of 200 runs still have</span> one. With it maintained, <span data-fact="y5-keep-text">no run has one within five years</span>.</p>
         </div>
       </article>
 
@@ -154,10 +154,10 @@
       <article class="st-step" data-step="settings" id="step-settings" aria-labelledby="sh-settings">
         <p class="st-step-num">8 of 9</p>
         <div class="st-step-body">
-          <h3 id="sh-settings">Not every setting has two years</h3>
-          <p>Palestine has time because it starts protected. <span data-fact="first-year-text">Other settings start with R today close to 1.</span></p>
-          <p>Where a large outbreak is likely either way, epidemics continue: even with routine immunisation maintained, <span data-fact="recurring-y1">1% to 70%</span> of runs have a large outbreak in the first year. What matters there is how much stopping adds. In <span data-fact="ex-name">Sudan</span> the model has about <strong data-fact="ex-extra">5.9 million</strong> more infections over five years (between <span data-fact="ex-extra-lo">3.5 million</span> and <span data-fact="ex-extra-hi">9.5 million</span>), about <span data-fact="ex-u5">3.8 million</span> of them in children under five.</p>
-          <p><span data-fact="others">Burkina Faso, Guatemala and the United Kingdom</span> start protected, as Palestine does. If routine immunisation stops there, a large outbreak follows within a year in <span data-fact="others-y1">up to 10% of runs</span> and within two years in <span data-fact="others-y2">23% to 44%</span>. If it is maintained, the two-year figure is <span data-fact="others-y2-keep">at most 2%</span>. Each setting has a <a href="briefs.html">country brief</a>.</p>
+          <h3 id="sh-settings">Other settings have less time than Palestine</h3>
+          <p>In Palestine a large outbreak within five years is unlikely while routine immunisation continues as now, and if it stops one takes time to come. <span data-fact="first-year-text">Other settings have less time.</span></p>
+          <p>There, even with routine immunisation maintained, a large outbreak comes within five years in <span data-fact="recurring-y5">64% to 99%</span> of runs, so what matters is how much stopping adds. In <span data-fact="ex-name">the Democratic Republic of the Congo</span> the model has about <strong data-fact="ex-extra">5.9 million</strong> more infections over five years (between <span data-fact="ex-extra-lo">3.5 million</span> and <span data-fact="ex-extra-hi">9.5 million</span>), about <span data-fact="ex-u5">3.8 million</span> of them in children under five.</p>
+          <p><span data-fact="others">Burkina Faso, Guatemala and the United Kingdom</span> <span data-fact="others-verb">are</span> in Palestine's group. If routine immunisation stops there, a large outbreak follows within a year in <span data-fact="others-y1">up to 10% of runs</span> and within two years in <span data-fact="others-y2">23% to 44%</span>. If it is maintained, the two-year figure is <span data-fact="others-y2-keep">at most 2%</span>. Each setting has a <a href="briefs.html">country brief</a>.</p>
         </div>
       </article>
 

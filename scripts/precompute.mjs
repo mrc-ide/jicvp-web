@@ -140,6 +140,8 @@ if (isWorker) {
         iso: c.iso, name: c.name, disease: d.id, population: D.population, coverage: D.coverage, coverage_year: D.coverage_year,
         reff: D.now.reff, pReffAbove1: D.now.pReffAbove1, susc: D.now.susc, fitted: D.fitted, implied_reporting: D.now.implied_reporting, shiny: D.now.shiny,
         pOutbreak: { keep: sc.keep.p100.byYear, half: sc.half.p100.byYear, stop: sc.stop.p100.byYear },
+        // R in the middle run at the end of each year with routine immunisation maintained (the series is every 28 days)
+        reffKeep: Array.from({ length: YEARS }, (_, y) => sc.keep.reff.med[Math.min(sc.keep.reff.med.length - 1, Math.round((365 * (y + 1)) / 28))]),
         yearsToOutbreak: { keep: sc.keep.first.p100, stop: sc.stop.first.p100 },
         total: { keep: sc.keep.total, stop: sc.stop.total }, under5: { keep: sc.keep.under5, stop: sc.stop.under5 },
         extra: ct.total, extraPer100k: ct.per100k, extraU5: ct.under5, pMore: ct.pMore,

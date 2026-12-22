@@ -283,11 +283,13 @@ export function drawRowChart(el, spec) {
   const pw = W - m.l - m.r, ph = H - m.t - m.b;
   const sc = spec.log ? Math.log : (v) => v;
   const xp = (v) => m.l + (pw * (sc(Math.max(d0, Math.min(d1, v))) - sc(d0))) / (sc(d1) - sc(d0));
-  // row slots; header rows are a little shorter than data rows
-  const weight = (r) => (r.header != null ? 0.8 : 1);
-  const unit = ph / rows.reduce((a, r) => a + weight(r), 0);
+  // row slots; header rows are a little shorter than data rows, but never shorter than their text (16px), so on a
+  // short phone screen a header does not run into the row above it
+  const nHead = rows.filter((r) => r.header != null).length, nRow = rows.length - nHead;
+  const headH = nHead ? Math.max(16, (0.8 * ph) / (nRow + 0.8 * nHead)) : 0;
+  const unit = nRow ? (ph - nHead * headH) / nRow : 0;
   let y = m.t;
-  const slots = rows.map((r) => { const h = unit * weight(r), s = { y, h, cy: y + h / 2 }; y += h; return s; });
+  const slots = rows.map((r) => { const h = r.header != null ? headH : unit, s = { y, h, cy: y + h / 2 }; y += h; return s; });
   // gridlines and the reference line are drawn over the data rows only, so they never run through a header
   const blocks = [];
   rows.forEach((r, i) => {
@@ -320,7 +322,7 @@ export function drawRowChart(el, spec) {
   rows.forEach((r, i) => {
     const { cy, h } = slots[i];
     if (r.header != null) {
-      text(svg, { x: 0, y: r1(slots[i].y + h - Math.max(4, h * 0.22)), class: "st-rowhead" }, (narrow && r.narrowHeader) || r.header);
+      text(svg, { x: 0, y: r1(slots[i].y + h - Math.max(3, h * 0.22)), class: "st-rowhead" }, (narrow && r.narrowHeader) || r.header);
       return;
     }
     text(svg, { x: m.l - 10, y: r1(cy + 4), "text-anchor": "end", class: `st-cat${r.emphasis ? " st-cat-em" : ""}` }, (narrow && r.narrowLabel) || r.label);
