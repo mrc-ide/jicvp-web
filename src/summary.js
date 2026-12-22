@@ -95,22 +95,28 @@ export function worldQuantiles(worlds, f) {
  *  immunity they imply. Further option groups can be added here and read in worldSubset. */
 export const IMMUNITY = { more: [0, 1 / 3], less: [2 / 3, 1] };
 
-/** indices of the worlds a scenario (or filter) `{ immunity }` allows, in their original order. A world belongs to a
- *  band if the middle of its share of the weight, with worlds ordered by `reff`, falls inside the band. */
-export function worldSubset(worlds, { immunity = null } = {}) {
-  const all = worlds.map((_, i) => i);
-  const band = IMMUNITY[immunity];
-  if (!band) return all;
-  const order = [...all].sort((a, b) => worlds[a].reff - worlds[b].reff);
+/** which third each world falls in: "more", "mid" or "less" immune, by the weighted split of `reff` described above.
+ *  A world belongs to a band if the middle of its share of the weight, with worlds ordered by `reff`, falls inside it.
+ *  This is the one place the split is made: worldSubset, the explorer's sensitivity groups and the story all read it. */
+export function worldBands(worlds) {
+  const order = worlds.map((_, i) => i).sort((a, b) => worlds[a].reff - worlds[b].reff);
   const tot = worlds.reduce((a, w) => a + w.w, 0);
-  const keep = new Set();
+  const out = new Array(worlds.length);
   let acc = 0;
   for (const i of order) {
     const mid = (acc + worlds[i].w / 2) / tot;
     acc += worlds[i].w;
-    if (mid >= band[0] && mid < band[1]) keep.add(i);
+    out[i] = Object.keys(IMMUNITY).find((k) => mid >= IMMUNITY[k][0] && mid < IMMUNITY[k][1]) ?? "mid";
   }
-  return all.filter((i) => keep.has(i));
+  return out;
+}
+
+/** indices of the worlds a scenario (or filter) `{ immunity }` allows, in their original order */
+export function worldSubset(worlds, { immunity = null } = {}) {
+  const all = worlds.map((_, i) => i);
+  if (!IMMUNITY[immunity]) return all;
+  const bands = worldBands(worlds);
+  return all.filter((i) => bands[i] === immunity);
 }
 
 /**

@@ -120,7 +120,10 @@ if (isWorker) {
         };
       }
       // per-run scalars, for showing what drives the spread (the world each run drew, its R0 and its R today)
+      const bands = eng.worldBands(inputs.worlds);
       D.runs = {
+        // which third of the worlds (by R today, weighted) each run's world is in: "more", "mid" or "less" immune
+        band: all.keep.map((x) => bands[x.world]),
         R0: all.keep.map((x) => r(x.R0, 4)), reff: all.keep.map((x) => r(x.reff[0], 4)),
         total: Object.fromEntries(Object.keys(SCENARIOS).map((s) => [s, all[s].map((x) => Math.round(x.total))])),
         under5: Object.fromEntries(Object.keys(SCENARIOS).map((s) => [s, all[s].map((x) => Math.round(x.byAge[0]))])),

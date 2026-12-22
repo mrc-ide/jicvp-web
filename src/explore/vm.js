@@ -107,16 +107,16 @@ const monthly = (p, years) => Array.from({ length: years * 12 + 1 }, (_, m) => (
 const neg = (q) => (q ? { lo: -q.hi, q1: q.q3 == null ? undefined : -q.q3, med: -q.med, q3: q.q1 == null ? undefined : -q.q1, hi: -q.lo } : q);
 const zero = { lo: 0, q1: 0, med: 0, q3: 0, hi: 0 };
 
-// What drives the spread: the runs split into thirds by what each one assumes. Both quantities are continuous
-// across the fitted runs, so the groups are thirds of the runs rather than fixed values: how transmissible the
-// disease is (R0) and how easily it can spread today (the reproduction number at the start of the run, which also
-// reflects how much immunity the run starts with).
+// What drives the spread: the runs split by what each one assumes. How transmissible the disease is (R0) is
+// continuous across the fitted runs, so those groups are thirds of the runs. The immunity groups are the same thirds of
+// the fitted worlds that the "Starting immunity" control offers (weighted, by the reproduction number today, which
+// reflects how much immunity a world starts with): a run belongs to the group its world belongs to, `band[i]`.
 function thirds(values) {
   const sorted = [...values].sort((a, b) => a - b);
   const at = (q) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
   return [at(1 / 3), at(2 / 3)];
 }
-function sensitivity(R0, reff, totS, totC, outS) {
+function sensitivity(R0, reff, band, totS, totC, outS) {
   const n = R0.length;
   const idx = Array.from({ length: n }, (_, i) => i);
   const groups = [];
@@ -136,16 +136,16 @@ function sensitivity(R0, reff, totS, totC, outS) {
     add(`Lower R₀ (under ${r1(lo)})`, (i) => R0[i] < lo);
     add(`Higher R₀ (over ${r1(hi)})`, (i) => R0[i] >= hi);
   }
-  if (reff && new Set(reff).size > 2) {
-    const [lo, hi] = thirds(reff);
-    add(`More immune today (R under ${r1(lo)})`, (i) => reff[i] < lo);
-    add(`Less immune today (R over ${r1(hi)})`, (i) => reff[i] >= hi);
+  if (reff && band && new Set(reff).size > 2) {
+    const range = (k) => { const v = idx.filter((i) => band[i] === k).map((i) => reff[i]); return v.length ? [Math.min(...v), Math.max(...v)] : [0, 0]; };
+    add(`More immune today (R up to ${r1(range("more")[1])})`, (i) => band[i] === "more");
+    add(`Less immune today (R from ${r1(range("less")[0])})`, (i) => band[i] === "less");
   }
   return groups;
 }
 
 /** from live runs (possibly a partial set: only runs present in both scenarios are used) */
-export function vmFromRuns(s, scnAll, cmpAll, final) {
+export function vmFromRuns(s, scnAll, cmpAll, final, bands = null) {
   const idx = scnAll.map((r, i) => (r && cmpAll[i] ? i : -1)).filter((i) => i >= 0);
   if (idx.length < 2) return null;
   const scn = idx.map((i) => scnAll[i]), cmp = idx.map((i) => cmpAll[i]);
@@ -164,7 +164,7 @@ export function vmFromRuns(s, scnAll, cmpAll, final) {
       byYear: S.byYear.map((_, y) => contrast(scn, cmp, (r) => r.byYear[y])),
     },
     now: { reff: S.reffStart, pReffAbove1: S.pReffAbove1 },
-    sens: sensitivity(scn.map((r) => r.R0), scn.map((r) => r.reff[0]), scn.map((r) => r.total), cmp.map((r) => r.total), scn.map((r) => r.first.p100 !== null && r.first.p100 <= lastDay)),
+    sens: sensitivity(scn.map((r) => r.R0), scn.map((r) => r.reff[0]), bands ? scn.map((r) => bands[r.world]) : null, scn.map((r) => r.total), cmp.map((r) => r.total), scn.map((r) => r.first.p100 !== null && r.first.p100 <= lastDay)),
   };
 }
 
@@ -191,6 +191,6 @@ export function vmFromPrecomputed(s, D, key, cmpKey, years, runs) {
     source: "precomputed", final: true, n: runs, years, population: D.population,
     scn: side(key), cmp: side(cmpKey), diff,
     now: { reff: D.now.reff, pReffAbove1: D.now.pReffAbove1 },
-    sens: sensitivity(D.runs.R0, D.runs.reff, D.runs.total[key], D.runs.total[cmpKey], D.runs.p100day[key].map((d) => d !== null && d <= lastDay)),
+    sens: sensitivity(D.runs.R0, D.runs.reff, D.runs.band, D.runs.total[key], D.runs.total[cmpKey], D.runs.p100day[key].map((d) => d !== null && d <= lastDay)),
   };
 }

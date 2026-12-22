@@ -8,7 +8,7 @@ import {
 } from "../common.js";
 import { drawChart, drawBars, setLegend, renderTable, tipHTML } from "../charts.js";
 import { ModelPool } from "../pool.js";
-import { MONTH, YEAR } from "../summary.js";
+import { MONTH, YEAR, worldBands } from "../summary.js";
 import { segmented } from "../ui.js";
 import { icon } from "../icons.js";
 import {
@@ -260,7 +260,7 @@ async function compute() {
       partialTimer = setTimeout(() => {
         partialTimer = null;
         if (my !== token) return;
-        const v = vmFromRuns(s, parts.scn, parts.cmp, false);
+        const v = vmFromRuns(s, parts.scn, parts.cmp, false, worldBands(inputs.worlds));
         if (v && v.n >= 4) { render(s, v); status.innerHTML = `<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> ${got.scn + got.cmp} of ${2 * n} runs done; updating as they finish…`; }
       }, 350);
     }
@@ -285,7 +285,7 @@ async function compute() {
   partialTimer = null;
   bar.hidden = true;
   const secs = (performance.now() - t0) / 1000;
-  render(s, vmFromRuns(s, rS, rC, true));
+  render(s, vmFromRuns(s, rS, rC, true, worldBands(inputs.worlds)));
   status.textContent = `Computed live in your browser: ${2 * n} runs of PREVAIL (${n} per scenario, ${pool.n} worker${pool.n > 1 ? "s" : ""}${pool.engine === "wasm" ? ", WebAssembly" : ""}) in ${secs < 0.05 ? "under 0.1" : secs.toFixed(1)} s.`;
   done(s, secs);
 }
@@ -538,7 +538,7 @@ function renderSens() {
   const v = vm, s = shown, card = $("#ex-sens-card");
   card.hidden = !v.sens?.length;
   if (card.hidden) return;
-  $("#ex-sens-intro").textContent = `Each run is one fitted version of today: its own transmissibility and its own starting immunity. Grouping the ${v.n} runs into thirds by each shows which the result is sensitive to (middle run in each group).`;
+  $("#ex-sens-intro").textContent = `Each run is one fitted version of today: its own transmissibility and its own starting immunity. Grouping the ${v.n} runs by each (low, middle and high thirds of the fitted versions of today) shows which the result is sensitive to (middle run in each group).`;
   $("#ex-sens").innerHTML = `<table class="mx-table"><thead><tr><th scope="col">Runs in which</th><th scope="col" class="num">Runs</th><th scope="col" class="num">Large outbreak</th><th scope="col" class="num">Infections, this scenario</th><th scope="col" class="num">${esc(cmpLabel(s))}</th><th scope="col" class="num">Difference</th></tr></thead><tbody>` +
     v.sens.map((g) => `<tr><th scope="row">${esc(g.label)}</th><td class="num">${g.n}</td><td class="num">${g.pOut == null ? "–" : pct(g.pOut)}</td><td class="num">${compact(g.scn)}</td><td class="num">${compact(g.cmp)}</td><td class="num">${signed(g.diff)}</td></tr>`).join("") + "</tbody></table>";
 }

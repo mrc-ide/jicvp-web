@@ -250,16 +250,17 @@ export function sensitivity(d, horizon) {
   add("All runs", "all", () => true);
   // both quantities vary continuously across the fitted runs, so the groups are thirds of the runs
   const third = (v) => { const srt = [...v].sort((x, y) => x - y); return [srt[Math.floor(srt.length / 3)], srt[Math.floor((2 * srt.length) / 3)]]; };
+  // the immunity groups are the same thirds of the fitted worlds as the explorer control (weighted, by R today)
+  const range = (k) => { const v = idx.filter((i) => R.band[i] === k).map((i) => R.reff[i]); return v.length ? [Math.min(...v), Math.max(...v)] : [0, 0]; };
   const r1 = (v) => (v >= 10 ? Math.round(v) : +v.toFixed(1));
   if (new Set(R.R0).size > 2) {
     const [lo, hi] = third(R.R0);
     add(`Lower R\u2080 (under ${r1(lo)})`, "R0", (i) => R.R0[i] < lo);
     add(`Higher R\u2080 (over ${r1(hi)})`, "R0", (i) => R.R0[i] >= hi);
   }
-  if (R.reff && new Set(R.reff).size > 2) {
-    const [lo, hi] = third(R.reff);
-    add(`More immune today (R under ${r1(lo)})`, "immunity", (i) => R.reff[i] < lo);
-    add(`Less immune today (R over ${r1(hi)})`, "immunity", (i) => R.reff[i] >= hi);
+  if (R.reff && R.band && new Set(R.reff).size > 2) {
+    add(`More immune today (R up to ${r1(range("more")[1])})`, "immunity", (i) => R.band[i] === "more");
+    add(`Less immune today (R from ${r1(range("less")[0])})`, "immunity", (i) => R.band[i] === "less");
   }
   return groups;
 }

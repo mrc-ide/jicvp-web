@@ -122,20 +122,17 @@ function hasLargeOutbreak(weekly, threshold) {
 const chance = (sc) => sc.p100.monthly.map((p, mth) => (mth > 0 && mth % 12 === 0 ? sc.p100.byYear[mth / 12 - 1] ?? p : p));
 
 // ------------------------------------------------------------------ the runs, grouped by how immune their version of today is
-// Each run drew one fitted version of today, with its own reproduction number R. Sorting the runs by that R and
-// cutting them in three gives the thirds the explorer's "Starting immunity" control offers: lowest R first (the
-// disease spreads least easily today), highest R last.
+// Each run drew one fitted version of today (a "world"), with its own reproduction number R. The runs are grouped by
+// the third their world falls in, the same weighted thirds the explorer's "Starting immunity" control offers (worldBands
+// in summary.js, stored per run by precompute): lowest R first (the disease spreads least easily today), highest last.
 const IMM_BANDS = [
   { key: "more", label: "At the more immune end", narrowLabel: "More immune" },
   { key: "mid", label: "In the middle", narrowLabel: "Middle" },
   { key: "less", label: "At the less immune end", narrowLabel: "Less immune" },
 ];
 function byImmunity(runs) {
-  const order = runs.reff.map((v, i) => i).sort((a, b) => runs.reff[a] - runs.reff[b]);
-  const cut = Math.floor(order.length / 3);
-  const parts = [order.slice(0, cut), order.slice(cut, order.length - cut), order.slice(order.length - cut)];
-  return IMM_BANDS.map((b, j) => {
-    const idx = parts[j];
+  return IMM_BANDS.map((b) => {
+    const idx = runs.band.map((k, i) => (k === b.key ? i : -1)).filter((i) => i >= 0);
     const days = (k) => idx.map((i) => runs.p100day[k][i]).filter((d) => d != null);
     const reff = idx.map((i) => runs.reff[i]);
     return { ...b, n: idx.length, reff: [Math.min(...reff), Math.max(...reff)], stop: days("stop"), half: days("half"), keep: days("keep") };
