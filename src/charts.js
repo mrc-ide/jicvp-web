@@ -94,11 +94,13 @@ const specs = new WeakMap();
 const observers = new WeakMap();
 function observe(el, redraw) {
   if (observers.has(el)) return;
-  let w = el.clientWidth, t = null;
+  let w = el.clientWidth, h = el.clientHeight, t = null;
   const ro = new ResizeObserver(() => {
     if (!el.isConnected) { ro.disconnect(); observers.delete(el); return; }
-    if (el.clientWidth < 2 || Math.abs(el.clientWidth - w) < 2) return;
+    if (el.clientWidth < 2 || el.clientHeight < 2) return;
+    if (Math.abs(el.clientWidth - w) < 2 && Math.abs(el.clientHeight - h) < 2) return;
     w = el.clientWidth;
+    h = el.clientHeight;
     clearTimeout(t);
     t = setTimeout(() => redraw(el), 120);
   });
@@ -121,6 +123,10 @@ export function redraw(el) {
 export function drawChart(el, spec) {
   specs.set(el, { kind: "line", spec });
   observe(el, redraw);
+
+  // not laid out yet (inside something hidden, or a page with no viewport): skadi-chart sizes the plot as the
+  // element's size less the margins, which would be negative. The observer draws it once the element has a size.
+  if (el.clientWidth < 2 || el.clientHeight < 2) return null;
   const series = spec.series ?? [];
   const lines = series.filter((s) => s.points.length).map((s) => ({
     points: spec.log ? s.points.filter((p) => p.y > 0) : s.points,
