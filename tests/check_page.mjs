@@ -1,6 +1,6 @@
 // Smoke test of the built site in headless Chrome (CI runs it before deploying):
 //   * every page loads with no exceptions, console errors or warnings, failed or third-party requests
-//   * story: every step activates and draws a chart
+//   * story: every step activates and draws a chart; choosing a setting and disease updates the URL and the explorer link
 //   * explorer: the default view appears from precomputed results; a custom population with a campaign runs the model
 //     live (desktop, and phone width with the CPU slowed 4x), a control change reruns it, URL state round-trips, the
 //     printable brief lays out, no horizontal overflow
@@ -26,14 +26,31 @@ async function check(label, { width, height, mobile, cpu }) {
   await p.goto(url);
   if ((await p.waitFor("window.__storyReady === true", 30000)) < 0) problems.push(`${label} story: never ready`);
   await shot("story-hero");
-  const steps = await p.evaluate("[...document.querySelectorAll('[data-step]')].map(s => s.dataset.step)");
-  if (steps.length < 4) problems.push(`${label} story: only ${steps.length} steps`);
+  const chapters = await p.evaluate("document.querySelectorAll('.st-rail [data-ch]').length");
+  if (chapters !== 9) problems.push(`${label} story: ${chapters} chapters in the rail, not 9`);
+  const nTiles = await p.evaluate("document.querySelectorAll('#st-grid [data-iso]').length");
+  if (nTiles < 13) problems.push(`${label} story: ${nTiles} setting tiles`);
+  const steps = await p.evaluate("[...document.querySelectorAll('[data-step]')].filter(s => !s.hidden).map(s => s.dataset.step)");
+  if (steps.length < 12) problems.push(`${label} story: only ${steps.length} steps`);
   for (const step of steps) {
-    await p.evaluate(`document.querySelector('[data-step="${step}"]').scrollIntoView({block: 'center'})`);
+    await p.evaluate(`document.querySelector('[data-step="${step}"]').scrollIntoView({block: 'center', behavior: 'instant'})`);
     await sleep(700);
-    const marks = await p.evaluate("(() => { const c = document.querySelector('#story-chart'); return c ? c.querySelectorAll('path, rect, circle, line').length : 0; })()");
+    const shown = await p.evaluate("document.querySelector('#story-figure').dataset.shown");
+    if (shown !== step) problems.push(`${label} story: step ${step} is in view but the chart shows ${shown}`);
+    // count marks in the visible layer only (hidden layers keep earlier charts)
+    const marks = await p.evaluate("(() => { const l = document.querySelector('#story-chart .st-layer.is-on'); return l ? l.querySelectorAll('path, rect, circle, line, li').length : 0; })()");
     if (marks < 3) problems.push(`${label} story: no chart for step ${step}`);
   }
+  // choosing a tile and a disease retells the page and carries over to the explorer link
+  await p.evaluate("scrollTo({top: 0, behavior: 'instant'}); document.querySelector('#st-grid [data-iso=\"TCD\"]').click()");
+  await sleep(1500);
+  await p.evaluate("document.querySelector('#st-disease [data-d=\"pertussis\"]').click()");
+  await sleep(1500);
+  const hand = await p.evaluate("JSON.stringify({q: location.search, href: document.querySelector('#st-tool-go').getAttribute('href'), pressed: document.querySelector('#st-disease [data-d=\"pertussis\"]').getAttribute('aria-pressed'), sel: document.querySelector('#st-setting').value})");
+  const h = JSON.parse(hand);
+  if (!/c=TCD/.test(h.q) || !/d=pertussis/.test(h.q)) problems.push(`${label} story: choice not in the URL (${h.q})`);
+  if (h.href !== "explore.html?c=TCD&d=pertussis") problems.push(`${label} story: explorer link is ${h.href}`);
+  if (h.pressed !== "true" || h.sel !== "TCD") problems.push(`${label} story: setting or disease control out of step`);
   await shot("story-last-step");
   await overflow("story");
 
