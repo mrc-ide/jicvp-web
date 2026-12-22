@@ -119,9 +119,10 @@ export function setupHeader(page) {
   addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
-  // the globe is for large screens (as in DAEDALUS, which loads it from 992px): fetch it only there, then fade it in
+  // the globe is for large screens (as in DAEDALUS, which loads it from 992px): fetch it only there, then fade it in;
+  // a page with data-globe="off" never fetches it
   const globe = $(".globe-backdrop");
-  if (globe) {
+  if (globe && document.body.dataset.globe !== "off") {
     const wide = matchMedia("(min-width: 992px)");
     const show = () => {
       const use = $("use[data-href]", globe);

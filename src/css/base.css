@@ -83,6 +83,7 @@ pre { background: var(--bg-subtle); border: 1px solid var(--border); border-radi
 .globe-backdrop svg { position: absolute; top: 3%; left: 60%; height: 96%; aspect-ratio: 1; transform: translateX(-50%); }
 body[data-globe="hero"]:not(.is-scrolled) { --globe-opacity: 1; }
 body[data-globe="quiet"] { --globe-opacity: 0.1; }   /* long prose straight on the page (DAEDALUS's About has no globe) */
+body[data-globe="off"] .globe-backdrop { display: none; }   /* the story page: no globe at all */
 [data-coreui-theme="dark"] .globe-backdrop { --globe-land: #1b4a69; --globe-focus: #3aa3a3; --globe-border: rgba(18, 22, 28, 0.45); --globe-marker-ring: #1d222b; }
 @media (max-width: 991.98px) { .globe-backdrop { display: none; } }
 
