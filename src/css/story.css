@@ -80,7 +80,7 @@
   position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-10);
   max-width: var(--content-max); margin: 0 auto;
 }
-/* the figure is a results card (.card + .card-header) that stays in view; solid, because steps pass over it on phones */
+/* the figure is a results card (.card + .card-header) that stays in view; solid, because steps pass under it on phones */
 .st-figure {
   grid-column: 2; grid-row: 1; align-self: start; position: sticky; top: calc(var(--header-h) + 16px);
   height: calc(100vh - var(--header-h) - 32px); height: calc(100svh - var(--header-h) - 32px); min-height: 460px; max-height: 900px;
@@ -206,10 +206,10 @@
   .st-intro-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
   .st-cards, .st-how-grid { grid-template-columns: minmax(0, 1fr); }
 
-  /* sticky figure on top, cards scroll over it */
+  /* sticky figure on top; cards scroll up under it, so a card never covers the chart while its text is read */
   .st-scrolly { grid-template-columns: minmax(0, 1fr); gap: 0; margin-inline: calc(-1 * var(--gutter)); }
   .st-figure {
-    grid-column: 1; grid-row: 1; top: var(--header-h); height: 56vh; height: 56svh; min-height: 330px; max-height: none;
+    grid-column: 1; grid-row: 1; top: var(--header-h); height: 56vh; height: 56svh; min-height: 330px; max-height: none; z-index: 3;
     background: var(--bg-surface); border-radius: 0; border-left: 0; border-right: 0; border-top: 0; box-shadow: var(--shadow-sm);
   }
   .st-fig-head { padding: 8px 14px 6px; gap: 4px; min-height: 0; }

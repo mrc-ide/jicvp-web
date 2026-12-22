@@ -119,7 +119,10 @@ function buildSteps() {
     const b = ev.target.closest("button[data-go]");
     if (!b) return;
     const target = $(`.st-step[data-step="${b.dataset.go}"]`);
-    target?.scrollIntoView({ behavior: reduced.matches ? "auto" : "smooth", block: "center" });
+    const behavior = reduced.matches ? "auto" : "smooth";
+    // on phones the cards pass under the sticky figure, so the card's top goes just below the figure, not to the centre
+    if (target && narrowMQ.matches) window.scrollBy({ top: target.getBoundingClientRect().top - ($("#story-figure").getBoundingClientRect().bottom + 12), behavior });
+    else target?.scrollIntoView({ behavior, block: "center" });
     showStep(b.dataset.go);
   });
   steps.forEach((s, i) => {
