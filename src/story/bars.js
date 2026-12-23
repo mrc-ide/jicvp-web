@@ -3,6 +3,7 @@
 // charts on a shared axis (ranges with a reference line, before-and-after pairs, one dot per model run), with an
 // entrance animation (bars grow from the zero line, rows fade in one after another) for the scrolly transitions.
 // Colours are token names ("--sc-disruption"), resolved at draw time, so a redraw picks up the theme.
+import { forgetChart } from "../charts.js";
 import { esc } from "../common.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -15,6 +16,41 @@ const node = (tag, attrs = {}, parent) => {
 };
 const text = (parent, attrs, s) => { const t = node("text", attrs, parent); t.textContent = s; return t; };
 const r1 = (v) => Math.round(v * 10) / 10;
+/** a token holding a number (the mark opacities, which are raised in dark mode so the marks read on a dark surface) */
+export const alpha = (name, fallback) => { const v = parseFloat(cssv(name)); return Number.isFinite(v) ? v : fallback; };
+
+/** a row label split over two lines when it is too long for the label column; one line when it fits */
+function wrapTwo(s, maxChars) {
+  if (s.length <= maxChars) return [s];
+  const w = s.split(" ");
+  if (w.length < 2) return [s];
+  let best = null;
+  for (let i = 1; i < w.length; i++) {
+    const a = w.slice(0, i).join(" "), b = w.slice(i).join(" ");
+    const score = Math.max(a.length, b.length);
+    if (!best || score < best.score) best = [a, b, score];
+  }
+  return [best[0], best[1]];
+}
+/** Right-aligned row label. A name too long for the label column goes onto a second line where the row is tall enough
+ *  for two; in a short row it stays on one line, set smaller so it still fits the column (names are never shortened,
+ *  so a chart and the text beside it always call a country the same thing). */
+function rowLabel(svg, x, cy, cls, label, maxChars, h) {
+  if (label.length <= maxChars) return text(svg, { x, y: r1(cy + 4), "text-anchor": "end", class: cls }, label);
+  const lines = wrapTwo(label, maxChars);
+  const gap = 11.5;
+  if (lines.length === 1 || h < 2 * gap + 4) {
+    // one line, shrunk to the width of the column (never below 8.5px, where it would stop being readable)
+    const fs = Math.max(8.5, Math.min(12, (12 * maxChars) / label.length));
+    return text(svg, { x, y: r1(cy + 4), "text-anchor": "end", class: cls, "font-size": r1(fs) }, label);
+  }
+  const t = node("text", { x, "text-anchor": "end", class: cls }, svg);
+  lines.forEach((s, k) => {
+    const sp = node("tspan", { x, y: r1(cy + 4 + (k - 0.5) * gap) }, t);
+    sp.textContent = s;
+  });
+  return t;
+}
 
 /** d3-style nice linear ticks covering [lo, hi] */
 export function niceTicks(lo, hi, count = 5) {
@@ -70,6 +106,9 @@ function hit(target, html) {
 export const hideTip = () => { if (tipEl) tipEl.hidden = true; };
 
 function svgRoot(el) {
+  // the story's panels are shared between steps: forget any line chart drawn here before, so a later resize redraws
+  // this step's chart rather than bringing the last step's back over it
+  forgetChart(el);
   el.innerHTML = "";
   const W = Math.max(el.clientWidth, 260), H = Math.max(el.clientHeight, 96);
   const svg = node("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, "aria-hidden": "true", class: "st-svg" }, el);
@@ -123,6 +162,10 @@ export function drawBarChart(el, spec) {
   const band = (V ? pw : ph) / n;
   const groupW = band * (spec.stacked || ser.length === 1 ? (spec.barShare ?? 0.66) : (spec.barShare ?? 0.8));
   const cp = (i) => (V ? m.l : m.t) + i * band + (band - groupW) / 2; // category start along the category axis
+  // how many categories a label is drawn for: enough room for a label of average width plus a small gap, so short
+  // labels (the age axis, which carries only the first year of each band) are all drawn where wider ones are thinned
+  const catChars = cats.reduce((sum, c, i) => sum + String(spec.catFormat ? spec.catFormat(c, i) : c).length, 0) / Math.max(1, n);
+  const everyDefault = V ? Math.max(1, Math.ceil((catChars * 6.6 + 4) / band)) : 1;
 
   const gGrid = node("g", { class: "st-grid" }, svg);
   const gBand = node("g", { class: "st-bands" }, svg);
@@ -213,9 +256,10 @@ export function drawBarChart(el, spec) {
         }
       });
     }
-    // category label (thinned when the bands are too narrow for them)
-    const every = spec.labelEvery ?? (V ? Math.max(1, Math.ceil(42 / band)) : 1);
-    if (i % every === 0) {
+    // category label (thinned when the bands are too narrow for them; counted back from the last band, so the last
+    // category is always labelled and the gaps between labels stay even)
+    const every = spec.labelEvery ?? everyDefault;
+    if ((n - 1 - i) % every === 0) {
       const s = spec.catFormat ? spec.catFormat(c, i) : c;
       const cls = `st-cat${spec.emphasis?.includes(i) ? " st-cat-em" : ""}`;
       if (V) text(svg, { x: r1(start + groupW / 2), y: H - m.b + 18, "text-anchor": "middle", class: cls }, s);
@@ -283,10 +327,10 @@ export function drawRowChart(el, spec) {
   const pw = W - m.l - m.r, ph = H - m.t - m.b;
   const sc = spec.log ? Math.log : (v) => v;
   const xp = (v) => m.l + (pw * (sc(Math.max(d0, Math.min(d1, v))) - sc(d0))) / (sc(d1) - sc(d0));
-  // row slots; header rows are a little shorter than data rows, but never shorter than their text (16px), so on a
-  // short phone screen a header does not run into the row above it
+  // row slots; a header row is only as tall as its own text (never shorter than 16px, so on a short phone screen a
+  // header does not run into the row above it, and never taller than 26px, so it leaves no empty band above the data)
   const nHead = rows.filter((r) => r.header != null).length, nRow = rows.length - nHead;
-  const headH = nHead ? Math.max(16, (0.8 * ph) / (nRow + 0.8 * nHead)) : 0;
+  const headH = nHead ? Math.max(16, Math.min(26, (0.8 * ph) / (nRow + 0.8 * nHead))) : 0;
   const unit = nRow ? (ph - nHead * headH) / nRow : 0;
   let y = m.t;
   const slots = rows.map((r) => { const h = r.header != null ? headH : unit, s = { y, h, cy: y + h / 2 }; y += h; return s; });
@@ -325,15 +369,15 @@ export function drawRowChart(el, spec) {
       text(svg, { x: 0, y: r1(slots[i].y + h - Math.max(3, h * 0.22)), class: "st-rowhead" }, (narrow && r.narrowHeader) || r.header);
       return;
     }
-    text(svg, { x: m.l - 10, y: r1(cy + 4), "text-anchor": "end", class: `st-cat${r.emphasis ? " st-cat-em" : ""}` }, (narrow && r.narrowLabel) || r.label);
+    rowLabel(svg, m.l - 10, cy, `st-cat${r.emphasis ? " st-cat-em" : ""}`, (narrow && r.narrowLabel) || r.label, Math.max(6, Math.floor((m.l - 12) / 6.3)), h);
     const g = node("g", { class: "st-slide" }, svg);
     g.style.setProperty("--dx", "-10px");
     g.style.setProperty("--d", `${Math.round((k++ * 420) / Math.max(nData, 1))}ms`);
     if (r.range) {
       const q = r.range, c = cssv(r.color ?? spec.color);
       node("line", { x1: m.l, x2: W - m.r, y1: r1(cy), y2: r1(cy), stroke: cssv("--chart-grid") }, g);
-      node("line", { x1: r1(xp(q.lo)), x2: r1(xp(q.hi)), y1: r1(cy), y2: r1(cy), stroke: c, "stroke-width": 2, "stroke-opacity": 0.5, "stroke-linecap": "round" }, g);
-      node("line", { x1: r1(xp(q.q1)), x2: r1(xp(q.q3)), y1: r1(cy), y2: r1(cy), stroke: c, "stroke-width": Math.max(5, Math.min(8, h * 0.34)), "stroke-opacity": 0.55 }, g);
+      node("line", { x1: r1(xp(q.lo)), x2: r1(xp(q.hi)), y1: r1(cy), y2: r1(cy), stroke: c, "stroke-width": 2, "stroke-opacity": alpha("--st-range-soft", 0.5), "stroke-linecap": "round" }, g);
+      node("line", { x1: r1(xp(q.q1)), x2: r1(xp(q.q3)), y1: r1(cy), y2: r1(cy), stroke: c, "stroke-width": Math.max(5, Math.min(8, h * 0.34)), "stroke-opacity": alpha("--st-range-strong", 0.55) }, g);
       node("circle", { cx: r1(xp(q.med)), cy: r1(cy), r: Math.max(3.5, Math.min(5, h / 4.5)), fill: c, stroke: cssv("--chart-surface"), "stroke-width": 1.5 }, g);
     } else if (r.pair) {
       const a = xp(r.pair.from), b = xp(r.pair.to), rad = Math.max(3.2, Math.min(4.5, h / 5));
@@ -342,16 +386,26 @@ export function drawRowChart(el, spec) {
       node("circle", { cx: r1(a), cy: r1(cy), r: r1(rad + 2.2), fill: cssv("--chart-surface"), stroke: cssv(spec.fromColor), "stroke-width": 2 }, g);
       node("circle", { cx: r1(b), cy: r1(cy), r: r1(rad), fill: cssv(spec.toColor) }, g);
     } else if (r.dots) {
-      const spread = Math.min(h * 0.62, 44), rad = narrow ? 2.4 : 3;
-      r.dots.forEach((set) => {
+      const spread = Math.min(h * 0.74, 56), rad = narrow ? 2.4 : 3;
+      r.dots.forEach((set, si) => {
         const c = cssv(set.color);
         set.values.forEach((v, j) => {
-          const dy = (((j + 1) * 0.618034) % 1 - 0.5) * spread; // an even, repeatable scatter across the row
-          if (set.ring) node("circle", { cx: r1(xp(v)), cy: r1(cy + dy), r: rad + 0.6, fill: "none", stroke: c, "stroke-width": 1.4, "stroke-opacity": 0.85 }, g);
-          else node("circle", { cx: r1(xp(v)), cy: r1(cy + dy), r: rad, fill: c, "fill-opacity": 0.6 }, g);
+          // an even, repeatable scatter down the row, so a pile of runs at one time reads as a pile; each set of dots
+          // starts at a different point in the sequence, so a ring and a dot do not land on the same spot
+          const dy = (((j + 1) * 0.618034 + si * 0.37) % 1 - 0.5) * spread;
+          if (set.ring) {
+            // a surface-coloured halo, so a ring that falls over a filled dot still reads as two marks
+            node("circle", { cx: r1(xp(v)), cy: r1(cy + dy), r: rad + 0.6, fill: "none", stroke: cssv("--chart-surface"), "stroke-width": 3.4 }, g);
+            node("circle", { cx: r1(xp(v)), cy: r1(cy + dy), r: rad + 0.6, fill: "none", stroke: c, "stroke-width": 1.4, "stroke-opacity": alpha("--st-ring-alpha", 0.85) }, g);
+          } else node("circle", { cx: r1(xp(v)), cy: r1(cy + dy), r: rad, fill: c, "fill-opacity": alpha("--st-dot-alpha", 0.6) }, g);
         });
       });
-      if (r.tick != null) node("line", { x1: r1(xp(r.tick)), x2: r1(xp(r.tick)), y1: r1(cy - spread / 2 - 3), y2: r1(cy + spread / 2 + 3), stroke: cssv("--chart-ink"), "stroke-width": 2.5, "stroke-linecap": "round" }, g);
+      // the middle of the row last of all, in a surface-coloured casing, so the dots never bury it
+      if (r.tick != null) {
+        const y1 = r1(cy - spread / 2 - 3), y2 = r1(cy + spread / 2 + 3), x = r1(xp(r.tick));
+        node("line", { x1: x, x2: x, y1, y2, stroke: cssv("--chart-surface"), "stroke-width": 5.5, "stroke-linecap": "round" }, g);
+        node("line", { x1: x, x2: x, y1, y2, stroke: cssv("--chart-ink"), "stroke-width": 2.5, "stroke-linecap": "round" }, g);
+      }
     }
     if (spec.tooltip) {
       const hitRect = node("rect", { x: 0, y: r1(slots[i].y), width: W, height: r1(h), class: "st-hit" }, svg);

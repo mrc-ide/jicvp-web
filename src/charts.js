@@ -47,13 +47,26 @@ function makeAnnotationLayer({ series = [], refLines = [], hlines = [], bands = 
       });
       const g = svg.append("g").attr("class", "annot").attr("aria-hidden", "true");
       vlines.forEach((v) => {
-        if (x(v.x) < xl - 0.5 || x(v.x) > xr + 0.5) return;
-        g.append("line").attr("x1", x(v.x)).attr("x2", x(v.x)).attr("y1", top).attr("y2", bottom)
+        const px = x(v.x);
+        if (px < xl - 0.5 || px > xr + 0.5) return;
+        g.append("line").attr("x1", px).attr("x2", px).attr("y1", top).attr("y2", bottom)
           .attr("stroke", css("--chart-threshold")).attr("stroke-width", 1).attr("stroke-dasharray", v.dash ?? "3 3").attr("opacity", 0.7);
-        if (v.label) {
-          g.append("text").attr("x", x(v.x) + (v.anchor === "end" ? -5 : 5)).attr("y", top + (v.dy ?? 12))
-            .attr("text-anchor", v.anchor ?? "start").attr("class", "annot-text").text(v.label);
+        if (!v.label) return;
+        if (v.chip) {
+          // the label sits at the top of the plot area on a surface-coloured chip, on whichever side of the line has
+          // room, so it never lies on the line itself or on a curve
+          const left = px > (xl + xr) / 2; // line in the right-hand half: the label goes to its left
+          const w = v.label.length * 6.5 + 12, h = 18;
+          const x0 = left ? px - 6 - w : px + 6;
+          g.append("rect").attr("x", Math.min(Math.max(x0, xl), xr - w)).attr("y", top + 1).attr("width", w).attr("height", h)
+            .attr("rx", 4).attr("fill", css("--chart-surface")).attr("stroke", css("--border"));
+          g.append("text").attr("x", Math.min(Math.max(x0, xl), xr - w) + w / 2).attr("y", top + 13)
+            .attr("text-anchor", "middle").attr("class", "annot-text").attr("fill", css("--text-primary"))
+            .attr("font-weight", 600).text(v.label);
+          return;
         }
+        g.append("text").attr("x", px + (v.anchor === "end" ? -5 : 5)).attr("y", top + (v.dy ?? 12))
+          .attr("text-anchor", v.anchor ?? "start").attr("class", "annot-text").text(v.label);
       });
       hlines.forEach((h) => {
         if (h.y < Math.min(d0, d1) || h.y > Math.max(d0, d1)) return;
@@ -112,6 +125,13 @@ export function redraw(el) {
   if (!s) return;
   if (s.kind === "line") drawChart(el, s.spec);
   else drawBars(el, s.spec);
+}
+
+/** Forget the chart last drawn into el. Anything else that draws into a shared element (the story's own SVG charts,
+ *  which share the figure's panels between steps) calls this first, so a later resize cannot bring the old chart back
+ *  over the new one. The page redraws the chart it is showing itself. */
+export function forgetChart(el) {
+  specs.delete(el);
 }
 
 /**
