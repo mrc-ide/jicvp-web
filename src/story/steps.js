@@ -7,10 +7,10 @@
 // before single numbers, colour follows the thing drawn (the three futures, the three diseases, the immunity states).
 import { ageLabels, ageWords, under5Groups } from "../ages.js";
 import { compact, int, pct, esc, nice, DISEASE_COLOR, loadCountry, loadContext, loadOverview, loadMeta, loadWorlds, getJSON } from "../common.js";
-import { drawChart, tipHTML, css } from "../charts.js";
+import { drawChart, forgetChart, tipHTML, css } from "../charts.js";
 import { R0_RANGE } from "../summary.js";
-import { drawBarChart, drawRowChart, tipRows } from "./bars.js";
-import { PAPER, SHORT_NAME, assemble, storyText, cap, likely, median, quantile, ofRuns, pc1, r1, r2, sig, vaccineOf, yrs } from "./text.js";
+import { alpha, drawBarChart, drawRowChart, niceTicks, tipRows } from "./bars.js";
+import { PAPER, SHORT_NAME, assemble, storyText, cap, likely, median, quantile, ofRuns, pc1, r1, r2, sig, sweepFlat, sweepSaturated, vaccineOf, yrs } from "./text.js";
 
 // the three futures, named as the explorer names them
 export const SC = {
@@ -19,7 +19,8 @@ export const SC = {
   stop: { label: "Routine immunisation stopped", short: "Stopped", color: "--sc-disruption" },
 };
 const legendLine = (k, label = SC[k].label) => ({ label, color: SC[k].color, kind: SC[k].dash ? "dash" : "line" });
-const NARROW_NAME = { COD: "DR Congo", PNG: "Papua N. Guinea", GBR: "UK" };
+// Charts name a setting exactly as the sentences beside them do (SHORT_NAME, which shortens only "DR Congo"); a label
+// too long for a narrow chart's label column is wrapped onto two lines by drawRowChart, never abbreviated.
 const short = (r) => SHORT_NAME[r.iso] ?? r.name;
 
 /** load one setting and disease from the same files the explorer and briefs read, with its sentences */
@@ -39,7 +40,7 @@ const k5 = (r) => r.pOutbreak.keep.at(-1), s5 = (r) => r.pOutbreak.stop.at(-1);
 function xYears(end, el, label = "Time from the start") {
   const narrow = narrowEl(el);
   return {
-    start: 0, end, count: 6, label: narrow ? "" : label,
+    start: 0, end, count: 6, label, // a phone keeps the axis title too: numbers with no units say nothing
     format: (v) => {
       const mth = Math.round(v * 12);
       if (Math.abs(v * 12 - mth) > 1e-6) return "";
@@ -59,9 +60,17 @@ function grouped(D, sortBy, mark) {
     const rows = D.rows.filter((r) => likely(r) === isLikely);
     if (!rows.length) continue;
     out.push({ header: head, narrowHeader: nhead });
-    rows.sort((a, b) => sortBy(b) - sortBy(a)).forEach((r) => out.push({ label: short(r), narrowLabel: NARROW_NAME[r.iso], emphasis: r.iso === D.iso, r, ...mark(r) }));
+    rows.sort((a, b) => sortBy(b) - sortBy(a)).forEach((r) => out.push({ label: short(r), emphasis: r.iso === D.iso, r, ...mark(r) }));
   }
   return out;
+}
+/** a value axis that fits the numbers plotted on it: their span, padded by 5% of it at each end, always holding `keep`
+ *  (the reference value, R = 1) inside, so marks that sit almost on top of each other can still be told apart */
+function fitDomain(values, keep = 1, pad = 0.05) {
+  const vs = values.filter((v) => v != null && Number.isFinite(v));
+  const lo = Math.min(keep, ...vs), hi = Math.max(keep, ...vs);
+  const span = Math.max(hi - lo, 1e-6);
+  return [lo - pad * span, hi + pad * span];
 }
 const rangeLegend = (dc) => [
   { label: "Middle fitted run", color: dc, kind: "dot" },
@@ -198,7 +207,7 @@ export function storyState(step, D) {
         const rs = withR0.filter((r) => (r.iso !== "GBR") === crisis).sort((x, y) => D.set(y.iso).R0.med - D.set(x.iso).R0.med);
         if (!rs.length) continue;
         spec.push({ header: head, narrowHeader: nh });
-        rs.forEach((r) => spec.push({ label: short(r), narrowLabel: NARROW_NAME[r.iso], emphasis: r.iso === D.iso, range: D.set(r.iso).R0, r }));
+        rs.forEach((r) => spec.push({ label: short(r), emphasis: r.iso === D.iso, range: D.set(r.iso).R0, r }));
       }
       const R = D.set()?.R0 ?? m.R0;
       const ticks = { measles: [6, 10, 15, 20, 25], diphtheria: [1, 2, 3, 4, 5, 6, 7], pertussis: [5, 10, 15, 20, 25, 30, 35] }[disease].filter((t) => t >= a && t <= b);
@@ -264,13 +273,16 @@ export function storyState(step, D) {
       return {
         title: `Immunity to ${dis} by age today, ${place}`,
         legend: series.map((s) => ({ label: s.label, color: s.color, kind: "box" })),
-        read: "Each bar is one age group (100% is everyone of that age). The two red segments at the foot of each bar are the people who can still be infected. This is the average of the fitted runs, not a survey of this population. Babies under one are shown before the protection they get from their mothers.",
+        read: "Each bar is one age group (100% is everyone of that age), and the number under it is the first year that group covers, so 5 covers ages 5 to 9. The two red segments at the foot of each bar are the people who can still be infected. This is the average of the fitted runs, not a survey of this population. Babies under one are shown before the protection they get from their mothers.",
         caption: `${pc1(m.now.susc.med)} of people can be infected in the middle fitted run (95% of fitted runs: ${pc1(m.now.susc.lo)} to ${pc1(m.now.susc.hi)}).`,
         layer: "svg",
         draw(el) {
           drawBarChart(el, {
             orient: "v", stacked: true, categories: labels, series, domain: [0, 100], ticks: [0, 25, 50, 75, 100],
             format: (v) => `${v}%`, axisLabel: "Age (years)",
+            // the axis carries the first year of each band ("5" for ages 5 to 9), short enough for every band to be
+            // labelled on a wide screen and for the last band to keep its label on a phone
+            catFormat: (c) => c.split("–")[0],
             margin: { l: 48, r: 8, t: 16, b: 46 }, emphasis: under5Groups(m.ages),
             tooltip: (i) => tipRows(`${cap(ageWords(m.ages, i))} · ${sig(P[i].population, 2)} people`, [
               ...series.map((s) => ({ label: s.label, color: s.color, value: `${s.values[i].toFixed(1)}%` })),
@@ -288,19 +300,25 @@ export function storyState(step, D) {
     // ---------------------------------------------------------------- R today across the settings
     case "reff": {
       const spec = grouped(D, (r) => r.reff.med, (r) => ({ range: r.reff }));
-      const lo = Math.min(...D.rows.map((r) => r.reff.lo)), hi = Math.max(...D.rows.map((r) => r.reff.hi));
-      const d0 = lo < 0.5 ? 0.25 : 0.5, d1 = hi > 4.4 ? 8.5 : hi > 2 ? 4.5 : 2.2;
+      // the axis fits the plotted values and their 95% lines, so settings whose R today is a hair either side of 1 can
+      // still be told apart; R = 1 is always inside it
+      const [d0, d1] = fitDomain(D.rows.flatMap((r) => [r.reff.lo, r.reff.hi]));
+      const span = d1 - d0, zoomed = span < 0.3;
+      const off = Math.max(...D.rows.flatMap((r) => [Math.abs(1 - r.reff.lo), Math.abs(1 - r.reff.hi)]));
+      const ticks = (c) => niceTicks(d0, d1, c).filter((t) => t >= d0 && t <= d1);
+      const tf = (v) => nice(v, span < 0.5 ? 2 : 1);
       return {
         title: `R today for ${dis}, by setting`,
         legend: [...rangeLegend(dc), { label: "R = 1", color: "--chart-threshold", kind: "dash" }],
-        read: "Each row is one setting, grouped by whether a large outbreak within five years comes in at least half of model runs (likely) or fewer (unlikely) with routine immunisation maintained. The dot is the middle fitted run; the thick bar holds half of the fitted runs and the thin line 95%. Right of the dashed line an outbreak can grow. The scale is logarithmic: 0.5 to 1 is as wide as 1 to 2.",
-        caption: `R today in ${place}: ${r2(m.now.reff.med)} in the middle fitted run (95% of fitted runs: ${r2(m.now.reff.lo)} to ${r2(m.now.reff.hi)}).`,
+        read: "Each row is one setting, grouped by whether a large outbreak within five years comes in at least half of model runs (likely) or fewer (unlikely) with routine immunisation maintained. The dot is the middle fitted run; the thick bar holds half of the fitted runs and the thin line 95%. Right of the dashed line an outbreak can grow. The axis is drawn to fit the settings shown, so it does not start at 0. The scale is logarithmic: the same distance means the same proportional change.",
+        caption: `R today in ${place}: ${r2(m.now.reff.med)} in the middle fitted run (95% of fitted runs: ${r2(m.now.reff.lo)} to ${r2(m.now.reff.hi)}).`
+          + (zoomed ? ` The axis is zoomed in: every setting's R today is within ${r2(off)} of 1.` : ""),
         layer: "svg",
         draw(el) {
           drawRowChart(el, {
             rows: spec, color: dc, domain: [d0, d1], log: true,
-            ticks: [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8].filter((t) => t >= d0 && t <= d1), narrowTicks: [0.25, 0.5, 1, 2, 4, 8].filter((t) => t >= d0 && t <= d1),
-            format: (v) => `${v}`, ref: { x: 1, label: "R = 1" }, axisLabel: narrowEl(el) ? "R today" : "R today: people one case infects now, given who is immune",
+            ticks: ticks(5), narrowTicks: ticks(4),
+            format: tf, ref: { x: 1, label: "R = 1" }, axisLabel: narrowEl(el) ? "R today" : "R today: people one case infects now, given who is immune",
             tooltip: (row) => tipRows(row.r.name, [
               { label: "R today, middle fitted run", color: dc, value: r2(row.r.reff.med) },
               { label: "Half of fitted runs", color: dc, value: `${r2(row.r.reff.q1)} to ${r2(row.r.reff.q3)}` },
@@ -320,18 +338,27 @@ export function storyState(step, D) {
     case "chance": {
       const keys = ["keep", "half", "stop"];
       const P = Object.fromEntries(keys.map((k) => [k, chance(S[k])]));
+      // this chart's three lines often lie on top of each other, so each future carries its own dash pattern (and the
+      // same pattern in the legend): a stack of three then still reads as three
+      const DASH = { keep: null, half: "7 4", stop: "2 3" };
+      const KIND = { keep: "line", half: "dash", stop: "dotline" };
+      // the widest the three curves ever get apart, in percentage points
+      const apart = 100 * Math.max(...P.keep.map((_, i) => Math.max(P.keep[i], P.half[i], P.stop[i]) - Math.min(P.keep[i], P.half[i], P.stop[i])));
+      const last = Math.max(P.keep.at(-1), P.half.at(-1), P.stop.at(-1));
+      const together = apart >= 5 ? "" : " The three futures lie on top of each other here: what happens to routine immunisation makes almost no difference"
+        + (last >= 0.95 ? ", because an outbreak is already near-certain." : last <= 0.05 ? ", because an outbreak is unlikely under any of them." : " to how often an outbreak comes.");
       return {
         title: `Chance that a large ${dis} outbreak has happened, ${place}`,
-        legend: [legendLine("keep"), legendLine("half"), legendLine("stop")],
-        read: `The share of the ${n} model runs that have had a large outbreak by each month. A line that climbs early means outbreaks come quickly; the gap between the lines is what routine immunisation changes.`,
-        caption: `Within five years: ${ofRuns(S.keep.p100.byYear.at(-1), n)} runs maintained, ${ofRuns(S.half.p100.byYear.at(-1), n)} halved, ${ofRuns(S.stop.p100.byYear.at(-1), n)} stopped.`,
+        legend: keys.map((k) => ({ label: SC[k].label, color: SC[k].color, kind: KIND[k] })),
+        read: `The share of the ${n} model runs that have had a large outbreak by each month. A line that climbs early means outbreaks come quickly; the gap between the lines is what routine immunisation changes. Each future has its own line: solid for maintained, dashed for halved, dotted for stopped.`,
+        caption: `Within five years: ${ofRuns(S.keep.p100.byYear.at(-1), n)} runs maintained, ${ofRuns(S.half.p100.byYear.at(-1), n)} halved, ${ofRuns(S.stop.p100.byYear.at(-1), n)} stopped.${together}`,
         layer: "line",
         draw(el) {
           const narrow = narrowEl(el);
           drawChart(el, {
-            series: keys.map((k) => ({ name: k, label: SC[k].short, color: SC[k].color, dash: SC[k].dash, width: k === "stop" ? 2.5 : 2, points: P[k].map((p, mth) => ({ x: mth / 12, y: 100 * p })) })),
-            x: xYears(5, el), y: { start: 0, end: 100, count: 5, format: (v) => `${Math.round(v)}%`, label: narrow ? "" : "Share of model runs" },
-            directLabels: true, rightMargin: 96, leftMargin: narrow ? 44 : 64, tooltipRadius: 60,
+            series: keys.map((k) => ({ name: k, label: SC[k].short, color: SC[k].color, dash: DASH[k], width: k === "stop" ? 2.5 : 2, points: P[k].map((p, mth) => ({ x: mth / 12, y: 100 * p })) })),
+            x: xYears(5, el), y: { start: 0, end: 100, count: 5, format: (v) => `${Math.round(v)}%`, label: narrow ? "% of runs" : "Share of model runs" },
+            directLabels: true, rightMargin: 96, leftMargin: narrow ? 54 : 64, tooltipRadius: 60,
             tooltip: ({ x }) => {
               const mth = Math.max(0, Math.min(P.stop.length - 1, Math.round(x * 12)));
               return tipHTML(mth % 12 === 0 && mth > 0 ? `By the end of year ${mth / 12}` : `By month ${mth}`, keys.map((k) => ({ label: SC[k].short, color: SC[k].color, value: `${ofRuns(P[k][mth], n)} runs` })));
@@ -364,7 +391,7 @@ export function storyState(step, D) {
         layer: "line",
         draw(el) {
           const series = [];
-          for (const k of keys) m.sample[k].forEach((r, i) => series.push({ name: `run-${k}-${i}`, color: SC[k].color, width: 1, opacity: 0.35, points: Array.from(r, (y, w) => ({ x: weekX(w), y })) }));
+          for (const k of keys) m.sample[k].forEach((r, i) => series.push({ name: `run-${k}-${i}`, color: SC[k].color, width: 1, opacity: alpha("--st-run-alpha", 0.35), points: Array.from(r, (y, w) => ({ x: weekX(w), y })) }));
           series.push({ name: "keep", label: SC.keep.short, color: SC.keep.color, points: line(S.keep.inc), width: 2 });
           series.push({ name: "stop", label: SC.stop.short, color: SC.stop.color, points: line(S.stop.inc), width: 2.75 });
           drawChart(el, {
@@ -373,8 +400,8 @@ export function storyState(step, D) {
               { color: SC.keep.color, points: area(S.keep.inc, "lo", "hi"), opacity: 0.08 }, { color: SC.keep.color, points: area(S.keep.inc, "q1", "q3"), opacity: 0.12 },
               { color: SC.stop.color, points: area(S.stop.inc, "lo", "hi"), opacity: ribbon() * 0.6 }, { color: SC.stop.color, points: area(S.stop.inc, "q1", "q3"), opacity: ribbon() },
             ],
-            x: xYears(5, el), y: { start: 0, end: (top || 1) * 1.04, count: 5, format: (v) => compact(v, 2), label: narrowEl(el) ? "" : "Infections per week" },
-            directLabels: true, rightMargin: 96, leftMargin: narrowEl(el) ? 44 : 64,
+            x: xYears(5, el), y: { start: 0, end: (top || 1) * 1.04, count: 5, format: (v) => compact(v, 2), label: "Infections per week" },
+            directLabels: true, rightMargin: 96, leftMargin: narrowEl(el) ? 54 : 64,
             tooltip: ({ x, y, metadata }) => {
               const w = Math.max(0, Math.min(W - 1, Math.round((x * 365 - 3.5) / 7)));
               const run = /^run-(keep|stop)/.exec(metadata?.series ?? "");
@@ -404,11 +431,17 @@ export function storyState(step, D) {
       const rowsR = d3.map((d) => ({ label: d.label, emphasis: d.id === disease, color: DISEASE_COLOR[d.id], range: d.r.reff, d }));
       const lo = Math.min(...d3.map((d) => d.r.reff.lo)), hi = Math.max(...d3.map((d) => d.r.reff.hi));
       const d0 = lo < 0.5 ? 0.25 : 0.5, d1 = hi > 4.4 ? 8.5 : hi > 2 ? 4.5 : 2.2;
+      // a disease whose 95% of fitted runs covers less than a fiftieth of the axis has a bar too short to see at this
+      // width, so the caption gives the two numbers instead of leaving a lone dot unexplained
+      const span = Math.log(d1) - Math.log(d0);
+      const thin = d3.filter((d) => (Math.log(d.r.reff.hi) - Math.log(d.r.reff.lo)) / span < 0.02);
       return {
         title: `Three diseases side by side, ${place}`,
-        legend: [{ label: SC.keep.label, color: SC.keep.color, kind: "ring" }, { label: SC.stop.label, color: SC.stop.color, kind: "dot" }],
-        read: `Top: the share of ${n} model runs with a large outbreak within five years; the ring is with routine immunisation maintained, the dot with it stopped. Bottom: R today for each disease (dot the middle fitted run, bars half and 95% of fitted runs; logarithmic scale).`,
-        caption: d3.map((d) => `${d.label} ${pct(k5(d.r))} maintained, ${pct(s5(d.r))} stopped`).join("; ") + ".",
+        legend: [{ label: SC.keep.label, color: SC.keep.color, kind: "ring" }, { label: SC.stop.label, color: SC.stop.color, kind: "dot" },
+          ...d3.map((d) => ({ label: `${d.label}, R today`, color: DISEASE_COLOR[d.id], kind: "box" }))],
+        read: `Top: the share of ${n} model runs with a large outbreak within five years; the ring is with routine immunisation maintained, the dot with it stopped. Bottom: R today for each disease, one colour each (dot the middle fitted run, bars half and 95% of fitted runs; logarithmic scale).`,
+        caption: d3.map((d) => `${d.label} ${pct(k5(d.r))} maintained, ${pct(s5(d.r))} stopped`).join("; ") + "."
+          + thin.map((d) => ` The ${d.label.toLowerCase()} bars are too short to see: 95% of its fitted runs put R today between ${r2(d.r.reff.lo)} and ${r2(d.r.reff.hi)}.`).join(""),
         layer: "duo", split: [1, 1],
         panels: ["Large outbreak within five years, share of model runs", "R today"],
         draw({ top, bottom }) {
@@ -439,9 +472,18 @@ export function storyState(step, D) {
     // ---------------------------------------------------------------- how sure: spread across the fitted runs
     case "spread": {
       const G = D.byImm, years = D.c.years;
-      const spec = [{ header: "Runs that start from the…", narrowHeader: "Starting from the…" },
+      const spec = [{ header: "Starting point", narrowHeader: "Starting point" },
         ...G.map((g) => ({ label: g.label, narrowLabel: g.narrowLabel, g, tick: g.stop.length ? median(g.stop) / 365 : null, dots: [{ values: g.stop.map((d) => d / 365), color: SC.stop.color }, { values: g.keep.map((d) => d / 365), color: SC.keep.color, ring: true }] }))];
       const when = (a) => (a.length ? `${yrs(median(a))} years (${yrs(quantile(a, 0.025))} to ${yrs(quantile(a, 0.975))})` : "no run");
+      // the axis stops where the runs do: when every outbreak arrives in the first months, five years of empty axis
+      // would squeeze them all into a sliver
+      const latest = Math.max(0, ...G.flatMap((g) => [...g.stop, ...g.keep])) / 365 || years; // no run has one: full axis
+      const tick = latest <= 0.55 ? 1 / 12 : latest <= 1.1 ? 0.25 : latest <= 2.6 ? 0.5 : 1;
+      const end = Math.min(years, Math.max(tick, Math.ceil(latest / tick - 1e-9) * tick));
+      const axisTicks = Array.from({ length: Math.round(end / tick) + 1 }, (_, i) => i * tick);
+      const mth = (v) => Math.round(v * 12);
+      const tickText = (v, narrow) => (v === 0 ? "0" : mth(v) % 12 === 0 ? (narrow ? `${mth(v) / 12}y` : `${mth(v) / 12} yr`) : narrow ? `${mth(v)}m` : `${mth(v)} mo`);
+      const endWords = mth(end) % 12 === 0 ? `${mth(end) / 12} ${mth(end) === 12 ? "year" : "years"}` : `${mth(end)} ${mth(end) === 1 ? "month" : "months"}`;
       return {
         title: `When the large ${dis} outbreak arrives, run by run, ${place}`,
         legend: [
@@ -450,13 +492,14 @@ export function storyState(step, D) {
           { label: "Maintained: one run", color: SC.keep.color, kind: "ring" },
         ],
         read: `Each dot is one of the ${n} runs, placed at the time its large outbreak happens; runs without one within five years are not drawn. The rows split the runs in three by R today in the fitted run they start from, most immune at the top.`,
-        caption: "If routine immunisation stops: " + G.map((g) => `${g.narrowLabel.toLowerCase()} ${g.stop.length} of ${g.n}`).join(", ") + " runs have a large outbreak.",
+        caption: "If routine immunisation stops: " + G.map((g) => `${g.narrowLabel.toLowerCase()} ${g.stop.length} of ${g.n}`).join(", ") + " runs have a large outbreak."
+          + (end < years ? ` The axis stops at ${endWords} because no run takes longer.` : ""),
         layer: "svg",
         draw(el) {
           const narrow = narrowEl(el);
           drawRowChart(el, {
-            rows: spec, domain: [0, years], ticks: Array.from({ length: years + 1 }, (_, i) => i), labelWidth: [96, 150],
-            format: (v) => (v === 0 ? "0" : narrow ? `${v}y` : `${v} yr`), axisLabel: narrow ? "Time until the large outbreak" : "Time from the start until the large outbreak",
+            rows: spec, domain: [0, end], ticks: axisTicks, labelWidth: [96, 150],
+            format: (v) => tickText(v, narrow), axisLabel: narrow ? "Time until the large outbreak" : "Time from the start until the large outbreak",
             tooltip: (row) => tipRows(`${row.g.label} · ${row.g.n} runs`, [
               { label: "Stopped: arrives after", color: SC.stop.color, value: when(row.g.stop), sub: `${row.g.stop.length} of ${row.g.n} runs have one` },
               { label: "Maintained: runs with a large outbreak", color: SC.keep.color, value: `${row.g.keep.length} of ${row.g.n}`, sub: `R today in these runs: ${r2(row.g.reff[0])} to ${r2(row.g.reff[1])}` },
@@ -476,23 +519,41 @@ export function storyState(step, D) {
       if (!sw) return null;
       const [a, b] = R0_RANGE[disease];
       const keys = ["keep", "stop"];
-      const pts = (k) => sw.r0.map((x, i) => ({ x, y: 100 * sw[k].chance[i] }));
+      // where a large outbreak is near-certain at almost every plausible R0, the chance is a flat line at 100% and
+      // says nothing; the sweep then plots the middle month the outbreak arrives, which does change with R0
+      const flat = sweepFlat(sw);
+      const pts = (k) => (flat
+        ? sw.r0.map((x, i) => ({ x, y: sw[k].month[i] })).filter((p) => p.y != null)
+        : sw.r0.map((x, i) => ({ x, y: 100 * sw[k].chance[i] })));
+      const monthTop = !flat ? 0 : Math.max(...keys.flatMap((k) => sw[k].month.filter((v) => v != null)));
       const mon = (v) => (v == null ? "no outbreak" : `month ${Math.round(v)}`);
+      const dropped = !flat ? 0 : keys.reduce((s, k) => s + sw[k].month.filter((v) => v == null).length, 0);
       return {
-        title: `Chance of a large ${dis} outbreak within five years, by R0, ${place}`,
+        title: flat ? `How soon a large ${dis} outbreak arrives, by R0, ${place}` : `Chance of a large ${dis} outbreak within five years, by R0, ${place}`,
         legend: [legendLine("keep"), legendLine("stop"), { label: "This setting's estimate", color: "--chart-ink", kind: "dash" }],
-        read: `Each point is ${D.sweep.runs} model runs with R0 held at that value and everything else as fitted. The axis spans the range of R0 thought plausible before fitting; the dashed line is this setting's estimate. The tooltip gives the middle month the outbreak arrives, among runs that have one.`,
-        caption: `At the estimate (R0 ${r1(sw.estimate)}): ${pct(sw.keep.chance[sw.at_estimate])} maintained, ${pct(sw.stop.chance[sw.at_estimate])} stopped.`,
+        read: `Each point is ${D.sweep.runs} model runs with R0 held at that value and everything else as fitted. The axis spans the range of R0 thought plausible before fitting; the dashed line is this setting's estimate. `
+          + (flat
+            ? `Each point is the middle month the outbreak arrives, among the runs that have one.${dropped ? " Where no run has an outbreak at all there is no point to draw, so the line starts further along." : ""} The data table with this step gives the chance as well as the month.`
+            : "The tooltip gives the middle month the outbreak arrives, among runs that have one."),
+        caption: flat
+          ? `A large outbreak comes in at least 95% of runs ${sweepSaturated(sw)}, so what changes is how soon it arrives.`
+          : `At the estimate (R0 ${r1(sw.estimate)}): ${pct(sw.keep.chance[sw.at_estimate])} maintained, ${pct(sw.stop.chance[sw.at_estimate])} stopped.`,
         layer: "line",
         draw(el) {
           const narrow = narrowEl(el);
           drawChart(el, {
             series: keys.map((k) => ({ name: k, label: SC[k].short, color: SC[k].color, width: k === "stop" ? 2.5 : 2, points: pts(k) })),
             scatter: keys.map((k) => ({ name: `${k}-pts`, color: SC[k].color, radius: 3.5, opacity: 1, points: pts(k) })),
-            vlines: [{ x: sw.estimate, label: narrow ? "Estimate" : `Estimate ${r1(sw.estimate)}`, dash: "5 4" }],
-            x: { start: a, end: b, count: 6, format: (v) => (Number.isInteger(v) ? String(v) : nice(v, 1)), label: narrow ? "" : "R0, the basic reproduction number" },
-            y: { start: 0, end: 100, count: 5, format: (v) => `${Math.round(v)}%`, label: narrow ? "" : "Share of model runs" },
-            directLabels: true, rightMargin: 96, leftMargin: narrow ? 44 : 64, tooltipRadius: 80,
+            vlines: [{ x: sw.estimate, label: narrow ? `R0 ${r1(sw.estimate)}` : `Estimate R0 ${r1(sw.estimate)}`, dash: "5 4", chip: true }],
+            // a little room either side of the plotted range, so the points at the lowest and highest R0 are drawn
+            // whole rather than cut in half by the edge of the plot
+            x: { start: a - 0.03 * (b - a), end: b + 0.03 * (b - a), count: 6, format: (v) => (Number.isInteger(v) ? String(v) : nice(v, 1)), label: narrow ? "R0" : "R0, the basic reproduction number" },
+            y: flat
+              // the domain runs a little past the highest point drawn, so that point is not clipped by the top of the
+              // plot area and the estimate's label has a clear strip to sit in
+              ? { start: 0, end: Math.ceil(monthTop * 1.18), count: 6, format: (v) => `${Math.round(v)}`, label: narrow ? "Months" : "Months until the outbreak" }
+              : { start: 0, end: 112, count: 5, format: (v) => `${Math.round(v)}%`, label: narrow ? "% of runs" : "Share of model runs" },
+            directLabels: true, rightMargin: 96, leftMargin: narrow ? 52 : 64, tooltipRadius: 80,
             tooltip: ({ x }) => {
               const i = sw.r0.reduce((best, v, j) => (Math.abs(v - x) < Math.abs(sw.r0[best] - x) ? j : best), 0);
               return tipHTML(`R0 ${r1(sw.r0[i])}${i === sw.at_estimate ? " (estimate)" : ""}`, keys.map((k) => ({ label: SC[k].short, color: SC[k].color, value: `${pct(sw[k].chance[i])}, ${mon(sw[k].month[i])}` })));
@@ -512,17 +573,27 @@ export function storyState(step, D) {
 
 // rows of dots, one dot per infection, the reported share filled (the "reporting" step)
 function drawDots(el, rows, per) {
+  forgetChart(el); // the layers are shared between steps: see svgRoot() in bars.js
   el.innerHTML = "";
   const W = Math.max(el.clientWidth, 260), H = Math.max(el.clientHeight, 160);
-  const cols = W < 760 ? 20 : per, lines = Math.ceil(per / cols);
   const NS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(NS, "svg");
   for (const [k, v] of Object.entries({ width: W, height: H, viewBox: `0 0 ${W} ${H}`, "aria-hidden": "true", class: "st-svg st-dots" })) svg.setAttribute(k, v);
-  const gap = Math.min((W - 8) / cols, 30), r = Math.max(3.5, Math.min(gap * 0.38, 11));
-  const blockH = 30 + lines * (2 * r + 6) + 18;
-  const top = Math.max(0, (H - blockH * rows.length) / 2);
+  // the two blocks share the whole panel between them, and the number of columns is chosen so the grid of dots fills
+  // the space each block has in both directions, instead of sitting in a thin strip with blank space above and below
+  const blockH = H / rows.length;
+  const headH = 26, footH = 10;
+  const free = Math.max(40, blockH - headH - footH); // height a block's dots can use
+  const colChoices = [per, 20, 10, 8, 5].filter((c) => c <= per);
+  const cellOf = (c) => Math.min((W - 8) / c, free / Math.ceil(per / c));
+  const cols = colChoices.reduce((best, c) => (cellOf(c) > cellOf(best) ? c : best), colChoices[0]);
+  const lines = Math.ceil(per / cols), cell = cellOf(cols);
+  const r = Math.max(3.5, Math.min(cell * 0.42, 18));
+  const x0 = Math.max(4, (W - cols * cell) / 2); // the grid sits in the middle of the panel's width
   rows.forEach((row, j) => {
-    const y0 = top + j * blockH;
+    const y0 = j * blockH;
+    // the dots sit in the middle of whatever height is left under the heading
+    const dotTop = y0 + headH + Math.max(0, (blockH - headH - footH - lines * cell) / 2);
     const t = document.createElementNS(NS, "text");
     t.setAttribute("x", 4); t.setAttribute("y", y0 + 14); t.setAttribute("class", "st-annot-strong");
     t.textContent = `${row.label}: ${row.text}`;
@@ -530,8 +601,8 @@ function drawDots(el, rows, per) {
     const filled = Math.round(row.share * per);
     for (let i = 0; i < per; i++) {
       const c = document.createElementNS(NS, "circle");
-      c.setAttribute("cx", (4 + r + (i % cols) * gap).toFixed(1));
-      c.setAttribute("cy", (y0 + 28 + r + Math.floor(i / cols) * (2 * r + 6)).toFixed(1));
+      c.setAttribute("cx", (x0 + cell / 2 + (i % cols) * cell).toFixed(1));
+      c.setAttribute("cy", (dotTop + cell / 2 + Math.floor(i / cols) * cell).toFixed(1));
       c.setAttribute("r", r.toFixed(1));
       c.setAttribute("fill", css(i < filled ? "--cat-1" : "--st-dot-off"));
       c.setAttribute("class", "st-pop");

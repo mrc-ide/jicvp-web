@@ -56,6 +56,18 @@ export const pc1 = (v) => pct(v, v < 0.0995 ? 1 : 0);
 export const r2 = (v) => (v == null ? "–" : v.toFixed(2));
 export const r1 = (v) => (v == null ? "–" : Number.isInteger(v) || v >= 9.95 ? String(Math.round(v)) : v.toFixed(1));
 export const yrs = (days) => (days / 365).toFixed(1);
+/** a middle arrival month in words: "under a month", "1 month", "11 months" */
+export const monthWord = (v) => (v == null ? null : v < 1 ? "under a month" : `${Math.round(v)} ${Math.round(v) === 1 ? "month" : "months"}`);
+/** The R0 sweep saturates: with R0 held at nearly every value thought plausible, a large outbreak comes in at least
+ *  95% of runs. The chance then says nothing, and what the sweep can still show is how soon the outbreak arrives. */
+export const sweepFlat = (sw) => !!sw && sw.keep.chance.filter((v) => v >= 0.95).length >= 5;
+/** how much of the plausible R0 range is saturated, in words (it never claims more than the numbers show) */
+export function sweepSaturated(sw) {
+  const below = sw.keep.chance.filter((v) => v < 0.95).length;
+  return below === 0 ? "at every R0 thought plausible here"
+    : below === 1 ? "at every R0 thought plausible here apart from the lowest"
+      : `at every R0 thought plausible here apart from the lowest ${numWord(below)}`;
+}
 export const ofRuns = (p, n) => `${Math.round(p * n)} of ${n}`;
 export const plural = (k, word) => `${k} ${word}${k === 1 ? "" : "s"}`;
 export const median = (a) => { const s = [...a].sort((x, y) => x - y), i = (s.length - 1) / 2; return (s[Math.floor(i)] + s[Math.ceil(i)]) / 2; };
@@ -109,7 +121,9 @@ export function storyText(D) {
 
   // ---- 1. the question
   const nk = crisis.filter((r) => k5(r) >= 0.5).length, ns = crisis.filter((r) => s5(r) >= 0.5).length;
-  T["grid-sum"] = `With routine immunisation maintained, a large ${dis} outbreak within five years is likely (it comes in at least half of model runs) in ${numWord(nk)} of the ${crisis.length} settings in crisis; if routine immunisation stops, in ${numWord(ns)}.`;
+  // "all 12" rather than "twelve of the 12", which reads as a mistake
+  const ofCrisis = (k) => (k === crisis.length ? `all ${crisis.length}` : `${numWord(k)} of the ${crisis.length}`);
+  T["grid-sum"] = `With routine immunisation maintained, a large ${dis} outbreak within five years is likely (it comes in at least half of model runs) in ${ofCrisis(nk)} settings in crisis; if routine immunisation stops, in ${ofCrisis(ns)}.`;
   T["chosen-sum"] = `${cap(place)}: a large ${dis} outbreak within five years comes in ${pct(k5(row))} of model runs if routine immunisation is maintained, and in ${pct(s5(row))} if it stops.`;
 
   // ---- 2. coverage and cases over time
@@ -199,7 +213,7 @@ export function storyText(D) {
     const f = S[sc].first.p100;
     if (!f || f.share <= 0) return `If routine immunisation ${word}, no run has a large outbreak within five years.`;
     const k = Math.round(f.share * n);
-    const head = `If routine immunisation ${word}, ${k >= n ? "every run has" : `${k} of ${n} ${k === 1 ? "run has" : "runs have"}`} a large outbreak within five years`;
+    const head = `If routine immunisation ${word}, ${k >= n ? "every run has" : `${k} of ${n} runs ${k === 1 ? "has" : "have"}`} a large outbreak within five years`;
     if (k === 1) return `${head}, after ${yrs(f.med)} years.`;
     return `${head}; in the middle of those it arrives after ${yrs(f.med)} years${k >= 20 ? ` (95% of them between ${yrs(f.lo)} and ${yrs(f.hi)})` : ""}.`;
   };
@@ -237,7 +251,19 @@ export function storyText(D) {
 
   // ---- 8b. R0 sweep
   const sw = D.sw;
-  if (sw) {
+  if (sw && sweepFlat(sw)) {
+    // the chance is pinned at 100% across almost the whole range, so the sentences give the arrival months the chart
+    // now plots, not chances that do not move
+    const i0 = sw.at_estimate, K = sw.keep.chance, St = sw.stop.chance, M = sw.keep.month;
+    const est = monthWord(M[i0]), first = monthWord(M[0]), last = monthWord(M.at(-1));
+    T["sweep-text"] = `With R0 at its estimate for ${place} (${r1(sw.estimate)}), a large outbreak within five years comes in ${pct(K[i0])} of runs with routine immunisation maintained and ${pct(St[i0])} if it stops`
+      + (est ? `; in the middle of the runs that have one it arrives after ${est}` : "") + ". "
+      + `A large outbreak comes in at least 95% of runs ${sweepSaturated(sw)}, so what changes with R0 is how soon it arrives: `
+      + `${last} at the highest R0 thought plausible (${r1(sw.r0.at(-1))}), and at the lowest (${r1(sw.r0[0])}) `
+      + (first ? `${first}, in the ${pct(K[0])} of runs that have one.` : `no run has one at all.`);
+    const m = M.filter((v) => v != null);
+    T["sweep-up"] = m.every((v, i) => i === 0 || v <= m[i - 1]) ? "The faster the disease spreads, the sooner the outbreak." : "";
+  } else if (sw) {
     const i0 = sw.at_estimate, K = sw.keep.chance, St = sw.stop.chance;
     const up = (a) => a.every((v, i) => i === 0 || v >= a[i - 1]);
     T["sweep-text"] = `With R0 at its estimate for ${place} (${r1(sw.estimate)}), a large outbreak within five years comes in ${pct(K[i0])} of runs with routine immunisation maintained and ${pct(St[i0])} if it stops. At the lowest R0 thought plausible (${r1(sw.r0[0])}), ${pct(K[0])} and ${pct(St[0])}; at the highest (${r1(sw.r0.at(-1))}), ${pct(K.at(-1))} and ${pct(St.at(-1))}.`;
