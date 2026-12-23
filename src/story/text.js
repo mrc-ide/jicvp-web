@@ -68,6 +68,8 @@ export function sweepSaturated(sw) {
     : below === 1 ? "at every R0 thought plausible here apart from the lowest"
       : `at every R0 thought plausible here apart from the lowest ${numWord(below)}`;
 }
+/** the three futures in one sentence: "in 1 of the 200 runs if ..., in 3 if ... and in 5 if ..." */
+export const threeFutures = (a, b, c, n) => `${Math.round(a * n)} of the ${n} runs if routine immunisation is maintained, in ${Math.round(b * n)} if it is halved and in ${Math.round(c * n)} if it stops`;
 export const ofRuns = (p, n) => `${Math.round(p * n)} of ${n}`;
 export const plural = (k, word) => `${k} ${word}${k === 1 ? "" : "s"}`;
 export const median = (a) => { const s = [...a].sort((x, y) => x - y), i = (s.length - 1) / 2; return (s[Math.floor(i)] + s[Math.ceil(i)]) / 2; };
@@ -205,8 +207,8 @@ export function storyText(D) {
 
   // ---- 6a. three futures
   const p = (k, y) => S[k].p100.byYear[y - 1];
-  T["fut-text"] = `Within five years, a large outbreak comes in ${ofRuns(p("keep", 5), n)} runs if routine immunisation is maintained, ${ofRuns(p("half", 5), n)} if it is halved and ${ofRuns(p("stop", 5), n)} if it stops.`;
-  T["fut-y1"] = `By the end of the first year: ${ofRuns(p("keep", 1), n)}, ${ofRuns(p("half", 1), n)} and ${ofRuns(p("stop", 1), n)}.`;
+  T["fut-text"] = `Within five years, a large outbreak comes in ${threeFutures(p("keep", 5), p("half", 5), p("stop", 5), n)}.`;
+  T["fut-y1"] = `By the end of the first year, it has come in ${threeFutures(p("keep", 1), p("half", 1), p("stop", 1), n)}.`;
 
   // ---- 6b. when it arrives
   const when = (sc, word) => {

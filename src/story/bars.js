@@ -287,6 +287,7 @@ export function drawBarChart(el, spec) {
   else node("line", { x1: r1(zero), x2: r1(zero), y1: m.t, y2: H - m.b, stroke: cssv("--chart-axis"), "stroke-width": d0 < 0 ? 1.25 : 1 }, gTop);
   const gl = node("g", { class: "st-values" }, gTop);
   labels.forEach((l) => text(gl, { x: r1(l.x), y: r1(l.y), "text-anchor": l.anchor, class: "st-value" }, l.s));
+  if (spec.yTitle && V) text(svg, { x: 0, y: 0, transform: `translate(11 ${r1(m.t + ph / 2)}) rotate(-90)`, "text-anchor": "middle", class: "st-axis-title" }, spec.yTitle);
   if (spec.axisLabel) {
     if (V) text(svg, { x: r1(m.l + pw / 2), y: H - 6, "text-anchor": "middle", class: "st-axis-title" }, spec.axisLabel);
     else text(svg, { x: W - m.r, y: H - 4, "text-anchor": "end", class: "st-axis-title" }, spec.axisLabel);
@@ -387,7 +388,22 @@ export function drawRowChart(el, spec) {
       node("circle", { cx: r1(b), cy: r1(cy), r: r1(rad), fill: cssv(spec.toColor) }, g);
     } else if (r.dots) {
       const spread = Math.min(h * 0.74, 56), rad = narrow ? 2.4 : 3;
-      r.dots.forEach((set, si) => {
+      if (isDense(r.dots.flatMap((set) => set.values), d0, d1)) {
+        // too many runs to tell apart as dots: a strip whose height is the number of runs in each slice of the axis, the
+        // same scale for every set in the row (filled for a plain set, an outline for a ring set)
+        const nb = Math.max(24, Math.min(60, Math.round(pw / 12))), bw = (d1 - d0) / nb;
+        const counts = r.dots.map((set) => { const c = new Array(nb).fill(0); set.values.forEach((v) => { c[Math.min(nb - 1, Math.max(0, Math.floor((v - d0) / bw)))]++; }); return c; });
+        const top = Math.max(1, ...counts.flat()), base = cy + spread / 2;
+        r.dots.forEach((set, si) => {
+          const c = cssv(set.color), hh = (i) => (counts[si][i] / top) * spread;
+          let d = `M${r1(xp(d0))},${r1(base)}`;
+          counts[si].forEach((_, i) => { d += `H${r1(xp(d0 + i * bw))}V${r1(base - hh(i))}H${r1(xp(d0 + (i + 1) * bw))}`; });
+          d += `V${r1(base)}Z`;
+          if (set.ring) node("path", { d, fill: "none", stroke: c, "stroke-width": 1.6, "stroke-opacity": alpha("--st-ring-alpha", 0.85), "stroke-linejoin": "round" }, g);
+          else node("path", { d, fill: c, "fill-opacity": alpha("--st-dot-alpha", 0.6) * 0.9 }, g);
+        });
+        node("line", { x1: m.l, x2: W - m.r, y1: r1(base), y2: r1(base), stroke: cssv("--chart-axis"), "stroke-width": 0.75 }, g);
+      } else r.dots.forEach((set, si) => {
         const c = cssv(set.color);
         set.values.forEach((v, j) => {
           // an even, repeatable scatter down the row, so a pile of runs at one time reads as a pile; each set of dots
@@ -413,6 +429,17 @@ export function drawRowChart(el, spec) {
     }
   });
   return svg;
+}
+
+/** true when more than `limit` values fall inside a tenth of the axis [d0, d1]: too many dots to tell apart, so the row
+ *  is drawn as a density strip instead of one dot per run */
+export function isDense(values, d0, d1, limit = 40) {
+  const v = [...values].sort((a, b) => a - b), w = (d1 - d0) / 10;
+  for (let i = 0, j = 0; i < v.length; i++) {
+    while (v[i] - v[j] > w) j++;
+    if (i - j + 1 > limit) return true;
+  }
+  return false;
 }
 
 /** tooltip html: header + rows [{label, color, value, sub}] */

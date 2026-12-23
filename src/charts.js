@@ -157,6 +157,8 @@ export function drawChart(el, spec) {
     x: p.x, y: p.y, style: { radius: sc.radius ?? 3.5, color: css(sc.color), opacity: sc.opacity ?? 0.9 },
     metadata: { series: sc.name, ...(p.meta ?? {}) },
   })));
+  // points marked hollow (built on few runs) are redrawn below as rings: skadi-chart draws filled circles only
+  const hollow = (spec.scatter ?? []).flatMap((sc) => sc.points.map((p) => !!p.hollow));
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const chart = new S.Chart({
     animationDuration: reduced ? 1 : 300,
@@ -191,6 +193,15 @@ export function drawChart(el, spec) {
     return null;
   }
   el.querySelectorAll("svg").forEach((svg) => svg.setAttribute("aria-hidden", "true"));
+  if (hollow.some(Boolean)) {
+    el.querySelectorAll("circle[id]").forEach((c) => {
+      const k = /^scatter.*-(\d+)$/i.exec(c.id);
+      if (!k || !hollow[+k[1]]) return;
+      c.setAttribute("stroke", c.getAttribute("fill"));
+      c.setAttribute("stroke-width", "1.75");
+      c.setAttribute("fill", css("--chart-surface"));
+    });
+  }
   return chart;
 }
 
