@@ -27,7 +27,7 @@ const state = { ...DEFAULTS };
 function setLegend(el, items) {
   el.innerHTML = items.map((it) => {
     const kind = it.kind ?? "line";
-    const style = kind === "dash" || kind === "ring" ? `border-color:var(${it.color})` : `background:var(${it.color})`;
+    const style = kind === "dash" || kind === "dotline" || kind === "ring" ? `border-color:var(${it.color})` : `background:var(${it.color})`;
     return `<li><i class="key key-${kind}" style="${style}"></i>${esc(it.label)}</li>`;
   }).join("");
 }
@@ -155,9 +155,13 @@ function fillSteps() {
     const st = storyState(s.dataset.step, D);
     const body = s.querySelector(".st-step-body");
     s.hidden = !st;
-    s.querySelectorAll(".st-step-read, .st-table").forEach((e) => e.remove());
+    s.querySelectorAll(".st-step-caption, .st-step-read, .st-table").forEach((e) => e.remove());
     if (!st) return;
-    // on narrow screens the figure has no footer, so each card carries its "how to read" line
+    // on narrow screens the figure has no footer, so each card carries the chart's caption and its "how to read" line
+    const cap = document.createElement("p");
+    cap.className = "st-step-caption";
+    cap.textContent = st.caption;
+    body.append(cap);
     const read = document.createElement("p");
     read.className = "st-step-read";
     read.innerHTML = `<strong>How to read the chart:</strong> ${esc(st.read)}`;
@@ -210,14 +214,15 @@ function drawGrid() {
   const bench = D.rows.filter((r) => CRISIS_EXCLUDE.includes(r.iso));
   const tile = (r, benchmark) => {
     const k = k5(r), s = s5(r);
-    return `<li${benchmark ? ' class="st-tile-bench"' : ""}><button type="button" class="st-tile" data-iso="${r.iso}" aria-pressed="${r.iso === state.c}"`
+    return `<li><button type="button" class="st-tile" data-iso="${r.iso}" aria-pressed="${r.iso === state.c}"`
       + ` aria-label="${esc(r.name)}${benchmark ? " (benchmark)" : ""}: ${pct(k)} with routine immunisation maintained, ${pct(s)} if it stops">`
-      + `<span class="st-tile-name">${esc(SHORT_NAME[r.iso] ?? r.name)}</span>${benchmark ? '<span class="st-tile-tag">Benchmark</span>' : ""}`
+      + `<span class="st-tile-name">${esc(SHORT_NAME[r.iso] ?? r.name)}</span>`
       + `<span class="st-tile-row st-k" aria-hidden="true"><i style="--w:${(100 * k).toFixed(1)}%"></i><b>${pct(k)}</b></span>`
       + `<span class="st-tile-row st-s" aria-hidden="true"><i style="--w:${(100 * s).toFixed(1)}%"></i><b>${pct(s)}</b></span>`
       + `</button></li>`;
   };
-  $("#st-grid").innerHTML = crisis.map((r) => tile(r, false)).join("") + bench.map((r) => tile(r, true)).join("");
+  $("#st-grid").innerHTML = crisis.map((r) => tile(r, false)).join("");
+  $("#st-grid-bench").innerHTML = bench.map((r) => tile(r, true)).join("");
 }
 
 // ------------------------------------------------------------------ the setting and disease
@@ -251,12 +256,12 @@ function setupControls() {
   sel.value = state.c;
   sel.addEventListener("change", () => choose({ c: sel.value }));
   $("#st-disease").addEventListener("click", (ev) => { const b = ev.target.closest("[data-d]"); if (b) choose({ d: b.dataset.d }); });
-  $("#st-grid").addEventListener("click", (ev) => { const b = ev.target.closest("[data-iso]"); if (b) choose({ c: b.dataset.iso }); });
+  [$("#st-grid"), $("#st-grid-bench")].forEach((g) => g.addEventListener("click", (ev) => { const b = ev.target.closest("[data-iso]"); if (b) choose({ c: b.dataset.iso }); }));
 }
 function showChoice() {
   $("#st-setting").value = state.c;
   $$("#st-disease [data-d]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.d === state.d)));
-  $$("#st-grid [data-iso]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.iso === state.c)));
+  $$("#st-grid [data-iso], #st-grid-bench [data-iso]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.iso === state.c)));
 }
 
 let loading = 0;

@@ -28,7 +28,7 @@ async function check(label, { width, height, mobile, cpu }) {
   await shot("story-hero");
   const chapters = await p.evaluate("document.querySelectorAll('.st-rail [data-ch]').length");
   if (chapters !== 9) problems.push(`${label} story: ${chapters} chapters in the rail, not 9`);
-  const nTiles = await p.evaluate("document.querySelectorAll('#st-grid [data-iso]').length");
+  const nTiles = await p.evaluate("document.querySelectorAll('#st-grid [data-iso], #st-grid-bench [data-iso]').length");
   if (nTiles < 13) problems.push(`${label} story: ${nTiles} setting tiles`);
   const steps = await p.evaluate("[...document.querySelectorAll('[data-step]')].filter(s => !s.hidden).map(s => s.dataset.step)");
   if (steps.length < 12) problems.push(`${label} story: only ${steps.length} steps`);

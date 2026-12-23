@@ -10,10 +10,14 @@
   --st-imm-breakthrough: var(--seq-red-400); /* vaccinated but still susceptible: a lighter step of the susceptible red */
   --st-dot-off: #d3d8de; /* an infection never reported */
   --st-track: rgba(8, 20, 40, 0.08); /* the empty part of a tile's bar */
+  /* how solid the story's own marks are drawn: the 95% line, the half-of-runs bar, one dot or ring per run, and the
+     thin single-run lines. On a near-black surface the same colours read as muddy, so dark mode draws them stronger. */
+  --st-range-soft: 0.5; --st-range-strong: 0.55; --st-dot-alpha: 0.6; --st-ring-alpha: 0.85; --st-run-alpha: 0.35;
 }
 [data-coreui-theme="dark"] {
   --st-cov-1: var(--seq-teal-300); --st-cov-2: var(--seq-teal-600);
   --st-dot-off: #3b4350; --st-track: rgba(255, 255, 255, 0.1);
+  --st-range-soft: 0.85; --st-range-strong: 0.9; --st-dot-alpha: 0.85; --st-ring-alpha: 1; --st-run-alpha: 0.75;
 }
 
 /* ---------------------------------------------------------------- the bar: setting and disease, always in view */
@@ -55,7 +59,10 @@ body.st-loading .st-figure, body.st-loading .st-grid { opacity: 0.6; transition:
 .st-s { --c: var(--sc-disruption); }
 .st-k b { font-size: var(--fs-lg); color: var(--text-strong); }
 .st-s b { color: var(--text-secondary); }
-.st-tile-bench .st-tile { background: transparent; border-style: dashed; }
+/* the benchmark is a row of its own under its own heading, styled like the settings in crisis, not cut off from them */
+.st-grid-sub { margin: 0 0 var(--space-2); font-size: var(--fs-sm); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--text-secondary); }
+.st-grid + .st-grid-sub { margin-top: var(--space-5); }
+.st-bench-note { margin: var(--space-2) 0 0; max-width: 70ch; color: var(--text-secondary); font-size: var(--fs-sm); }
 .st-grid-sum { margin: var(--space-4) 0 var(--space-1); max-width: 70ch; }
 .st-grid-note { margin: 0; max-width: 70ch; color: var(--text-secondary); font-size: var(--fs-sm); }
 .st-grid-note span { color: var(--text-primary); font-weight: var(--fw-medium); }
@@ -92,6 +99,7 @@ body.st-loading .st-figure, body.st-loading .st-grid { opacity: 0.6; transition:
 .st-fig-head .key-thin { height: 1.5px; opacity: 0.6; }
 .st-fig-head .key-ring { width: 12px; height: 12px; border-radius: 50%; background: none; border: 2px solid; }
 .st-fig-head .key-tick { width: 3px; height: 13px; border-radius: 2px; }
+.st-fig-head .key-dotline { background: none !important; border-top: 2.5px dotted; height: 0; border-radius: 0; }
 .st-chart.chart { position: relative; flex: 1 1 auto; min-height: 0; height: auto; margin: 16px 16px 0; width: auto; }
 .st-fig-foot { padding: 10px var(--cui-card-spacer-x) 4px; font-size: var(--fs-sm); color: var(--text-secondary); border-top: 1px solid var(--border); margin-top: 8px; }
 .st-fig-foot p { margin: 0 0 4px; line-height: 1.5; }
@@ -124,6 +132,8 @@ body.st-loading .st-figure, body.st-loading .st-grid { opacity: 0.6; transition:
 .st-step strong { font-weight: var(--fw-semibold); color: var(--text-strong); }
 .st-def { font-size: var(--fs-sm); color: var(--text-secondary); border-left: 2px solid var(--border); padding-left: var(--space-3); }
 .st-step-alt { font-size: var(--fs-sm); color: var(--text-secondary); }
+/* on narrow screens the figure has no footer, so the card carries the chart's caption and its "how to read" line */
+.st-step-caption { display: none; font-size: var(--fs-sm) !important; color: var(--text-primary); font-weight: var(--fw-medium); }
 .st-step-read { display: none; font-size: var(--fs-sm) !important; color: var(--text-secondary); border-top: 1px solid var(--border); padding-top: var(--space-2); }
 .st-step-read strong { color: var(--text-primary); }
 .st-step .st-table { margin: var(--space-1) 0 0; }
@@ -156,10 +166,10 @@ body.st-loading .st-figure, body.st-loading .st-grid { opacity: 0.6; transition:
 .st-chart .st-hit:hover { fill: var(--chart-band-neutral); }
 .tip-sub { font-size: 11px; color: var(--text-muted); margin: -2px 0 2px 14px !important; }
 
-/* the "by the numbers" layer: four counts, each step feeding the next */
-.st-html { overflow: auto; }
-.st-work { list-style: none; margin: 0; padding: 4px 0 8px; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-5); }
-.st-work li { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; padding: 14px 0 14px; border-top: 1px solid var(--border); animation: st-up 620ms var(--ease-out) both; animation-delay: var(--d, 0ms); }
+/* the "by the numbers" layer: four counts, each step feeding the next, sharing the panel's height between them */
+.st-html { overflow: auto; display: flex; flex-direction: column; }
+.st-work { list-style: none; margin: 0; padding: 4px 0 8px; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-5); flex: 1 1 auto; grid-auto-rows: minmax(min-content, 1fr); }
+.st-work li { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-content: center; padding: 10px 0; border-top: 1px solid var(--border); animation: st-up 620ms var(--ease-out) both; animation-delay: var(--d, 0ms); }
 .st-work li:first-child { border-top: 0; }
 .st-work-n { grid-row: 1 / span 2; margin: 0; font-size: clamp(2.2rem, 1.6rem + 1.6vw, 3.4rem); font-weight: var(--fw-extralight); line-height: 1; color: var(--text-strong); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .st-work-unit { margin: 0; font-weight: var(--fw-semibold); color: var(--text-strong); }
@@ -232,14 +242,20 @@ body.st-loading .st-figure, body.st-loading .st-grid { opacity: 0.6; transition:
     -webkit-backdrop-filter: var(--blur-glass); backdrop-filter: var(--blur-glass); box-shadow: var(--shadow-md);
   }
   .st-step h3 { font-size: var(--fs-lg); }
-  .st-step-read { display: block; }
+  .st-step-read, .st-step-caption { display: block; }
   .st-work li { padding: 10px 4px; align-items: baseline; }
   .st-work-n { grid-row: auto; font-size: 1.9rem; }
   .st-work-sub { grid-column: 1 / -1; }
 }
 @media (max-width: 560px) {
-  .st-work-sub { font-size: var(--fs-xs); line-height: 1.4; }
+  /* a floor in pixels, not rem: these lines must stay readable whatever the page's text scale */
+  .st-work-sub { font-size: 12px; line-height: 1.4; }
+  /* all four counts fit the shorter pinned chart: a smaller number and tighter rows, the descriptions unchanged */
+  .st-work-n { font-size: 1.4rem; }
+  .st-work li { padding: 4px; }
   .st-hero-go .btn { width: 100%; }
+  /* the pinned chart takes at most 42% of the screen, so the step card beside it is readable without scrolling it away */
+  .st-figure { height: 42vh; height: 42svh; min-height: 260px; }
 }
 
 /* ---------------------------------------------------------------- motion, print, forced colours */
@@ -252,7 +268,7 @@ body.st-loading .st-figure, body.st-loading .st-grid { opacity: 0.6; transition:
   .st-scrolly { display: block; }
   .st-step { opacity: 1; margin: 0 0 var(--space-4); box-shadow: none; break-inside: avoid; }
   .st-steps { padding: 0; }
-  .st-step-read, .st-pips { display: none !important; }
+  .st-step-read, .st-step-caption, .st-pips { display: none !important; }
 }
 @media (forced-colors: active) {
   .st-step.is-active, .st-rail a[aria-current] { border-left-color: Highlight; }
