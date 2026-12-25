@@ -48,6 +48,7 @@ const stateDiff = (sys, sim, skip = -1) => {
 };
 
 const refs = readdirSync(join(root, "tests/reference")).sort();
+const pseRef = refs.find((r) => /^PSE_measles_w\d+$/.test(r));
 let pass = true, nChecks = 0, nRows = 0, nPass = 0;
 const t0 = Date.now();
 for (const ref of refs) {
@@ -129,7 +130,7 @@ for (const [iso, disease, f] of [["PSE", "measles", 1.4], ["AFG", "diphtheria", 
 
 // { seed }: the stream of Xoshiro256Plus.fromSeed(seed)
 {
-  const params = prepareParams(read("tests/reference/PSE_measles_w37/params_change.json"));
+  const params = prepareParams(read(`tests/reference/${pseRef}/params_change.json`));
   let diffs = 0;
   for (const seed of [1, 42, 20240117, 2 ** 40 + 3]) {
     const js = jsSystem(params, new MontyRandom(Xoshiro256Plus.fromSeed(seed)));
@@ -149,8 +150,8 @@ console.log(`\n${pass ? "PASS" : "FAIL"}: ${nPass}/${nRows} cases; ${nChecks.toL
 // Timing: PSE measles (the reference world), RI stopped, 3 years, one thread, best of several warm runs
 {
   const DAYS = 1095;
-  const params = prepareParams(read("tests/reference/PSE_measles_w37/params_change.json"));
-  const ex = read("tests/reference/PSE_measles_w37/r_exact_change.json");
+  const params = prepareParams(read(`tests/reference/${pseRef}/params_change.json`));
+  const ex = read(`tests/reference/${pseRef}/r_exact_change.json`);
   const bytes = Uint8Array.from(ex.rng_state_hex.match(/../g).map((h) => parseInt(h, 16)));
   const rngOf = (r) => bytes.slice(32 * (r % 4), 32 * (r % 4) + 32);
   const best = (f, reps) => {
