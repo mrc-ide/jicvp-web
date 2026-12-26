@@ -20,7 +20,7 @@
       <button class="btn btn-light btn-scenario-header" type="button" id="ex-csv" title="Download the results as CSV"><!--icon:cilCloudDownload icon-lg text-muted me-2-->Download CSV</button>
     </div>
   </div>
-  <p class="ex-intro no-print">Pick a country, or describe a region, district or camp. Say what happens to routine vaccination, and whether a catch-up campaign is run. Each model run (one simulation of the years ahead) starts from a different fitted run: the model run through the setting's past and matched to blood-sample surveys, which gives one plausible present (how much immunity there is today and who holds it, how transmissible the disease is, where the setting is in its epidemic cycle). So the ranges show what we do not know as well as chance. The middle run is the median of the runs; R today is how many people one case would infect, given the immunity people have at the start.</p>
+  <p class="ex-intro no-print">Pick a country, or describe a region, district or camp. Choose what happens to routine vaccination and whether to run a catch-up campaign, and the page shows how likely a large outbreak is and how soon it comes.<span> Each result is the middle of many simulated futures (each one a model run), and the shaded ranges show what we do not know as well as chance. They are planning scenarios, not forecasts.</span></p>
 
   <!-- shown in print only: the brief's header -->
   <header class="ex-brief-head" id="ex-brief-head" aria-hidden="true"></header>
@@ -115,9 +115,9 @@
 
         <h3 class="inputs-title">What we do not know</h3>
         <div class="field-container button-group-container">
-          <div class="field-label"><span class="form-icon"><!--icon:cilShareAlt parameter-icon text-muted--></span><span class="form-label" id="ex-imm-set-label">Starting immunity</span><button type="button" class="tooltip-help-trigger" aria-label="About starting immunity" data-tip="How much immunity there is today is not known exactly, so the model starts from fitted runs, each a run of the model through this setting's history matched to blood-sample surveys. These are the same fitted runs, split by how much immunity they imply: the third in which the disease would spread least easily today, and the third in which it would spread most easily."><!--icon:help help-icon opacity-50--></button></div>
-          <p class="form-text mt-0 mb-2">Every run starts from one fitted run, drawn by weight. Choosing a side keeps only the runs that start from the most immune or the least immune third of the fitted runs.</p>
+          <div class="field-label"><span class="form-icon"><!--icon:cilShareAlt parameter-icon text-muted--></span><span class="form-label" id="ex-imm-set-label">If the disease arrived today, how easily would it spread?</span><button type="button" class="tooltip-help-trigger" aria-label="About how easily the disease would spread" data-tip="How immune people are today is not known exactly, so the model starts from many fitted runs, each a version of this setting's past matched to blood-sample surveys. Some imply the disease would spread more easily today, some less. Choosing a side keeps only the third of runs at that end, so you can see how much the result depends on it."><!--icon:help help-icon opacity-50--></button></div>
           <div class="chips" id="ex-imm-set" role="group" aria-labelledby="ex-imm-set-label"></div>
+          <p class="form-text mb-0" id="ex-imm-help"></p>
         </div>
         <div class="field-container">
           <div class="form-check form-switch ms-2"><input class="form-check-input" type="checkbox" role="switch" id="ex-on"><label class="form-check-label" for="ex-on">Start with the infections circulating today</label></div>
@@ -135,14 +135,18 @@
     <!-- ============================================================ results -->
     <section class="ex-results" aria-labelledby="ex-results-title">
       <h2 id="ex-results-title" class="visually-hidden">Results</h2>
-      <div class="heading-row no-print"><div class="card ex-summary" id="ex-summary" aria-label="Scenario summary"></div></div>
-      <div class="ex-status no-print">
+      <div class="ex-start ex-first no-print">
+        <span class="form-label" id="ex-start-label">Start from</span>
+        <div class="chips" id="ex-start" role="group" aria-labelledby="ex-start-label"></div>
+      </div>
+      <div class="heading-row ex-first no-print"><div class="card ex-summary" id="ex-summary" aria-label="Scenario summary"></div></div>
+      <div class="ex-status ex-first no-print">
         <p class="status-line" id="ex-status" role="status" aria-live="polite">Loading…</p>
         <div class="progress progress-thin" id="ex-progress" hidden><div class="progress-bar"></div></div>
       </div>
-      <aside class="alert alert-info ex-experimental" id="ex-experimental" hidden></aside>
+      <aside class="alert alert-info ex-experimental ex-first" id="ex-experimental" hidden></aside>
 
-      <div class="card costs-card ex-headline-card">
+      <div class="card costs-card ex-headline-card ex-first">
         <div class="card-header"><!--icon:cilBarChart icon-lg--><h3 class="card-title">What the model suggests</h3></div>
         <div class="card-body">
           <p class="ex-headline" id="ex-headline" aria-live="polite"></p>
@@ -151,7 +155,7 @@
         </div>
       </div>
 
-      <article class="card chart-card" id="fig-out">
+      <article class="card chart-card ex-first" id="fig-out">
         <div class="card-header"><!--icon:cilGraph icon-lg--><h3 class="card-title fig-title" id="fig-out-title">Chance that a large outbreak has happened</h3></div>
         <div class="card-body">
           <ul class="legend"></ul>
@@ -161,6 +165,15 @@
             <p class="how-to-read"><strong>How to read this chart:</strong> the share of model runs that have, by each month, had a large outbreak: more than 1 in 100 people infected within 12 months. A line that climbs early means outbreaks follow quickly; a gap between the lines is what the scenario changes.</p>
             <details class="table-view"><summary>Show the data as a table</summary><div class="table-slot"></div></details>
           </div>
+        </div>
+      </article>
+
+      <article class="card" id="ex-susc-card">
+        <div class="card-header"><!--icon:cilPeople icon-lg--><h3 class="card-title">Who can be infected today</h3></div>
+        <div class="card-body">
+          <p class="mb-2" id="ex-susc-intro"></p>
+          <div class="mx-table-wrap" id="ex-susc"></div>
+          <p class="small text-body-secondary mb-0" id="ex-susc-note"></p>
         </div>
       </article>
 

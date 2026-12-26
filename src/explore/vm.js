@@ -12,12 +12,14 @@ export const CAMP_AGES = {
   all: { label: "Everyone", below: Infinity },
 };
 export const CMP = { keep: "Routine immunisation maintained", stop: "Routine immunisation stopped" };
-// "Starting immunity": which of the fitted runs a scenario draws from. The same runs throughout, split by how much
-// immunity they imply today. A further group of options (what-if assumptions) can be added alongside this one.
+// "If the disease arrived today, how easily would it spread?": which of the fitted runs a scenario draws from. The same
+// runs throughout, split by the reproduction number today (how readily the disease would spread now, given the immunity
+// each run implies). "More easily" keeps the third in which it spreads most easily today, "less easily" the third in
+// which it spreads least easily (imm "less" and "more" in the URL: the less and the more immune third).
 export const IMMUNITY_OPTIONS = [
-  ["", "Best estimate (all runs)"],
-  ["more", "More immune"],
-  ["less", "Less immune"],
+  ["", "Our best estimate"],
+  ["less", "More easily"],
+  ["more", "Less easily"],
 ];
 export const IMMUNITY_LABEL = Object.fromEntries(IMMUNITY_OPTIONS.map(([v, l]) => [v || "all", l]));
 export const COV_PRESETS = [
@@ -29,10 +31,24 @@ export const COV_PRESETS = [
 ];
 export const POP_PRESETS = [10000, 100000, 1000000];
 
+// the starting scenario: routine vaccination continues as now, compared with what stopping it would do
 export const DEFAULTS = {
   c: "PSE", d: "measles", pop: null, gap: 0, imm: null, r0: null, on: 1,
-  y: 5, cov: [0, 0, 0, 0, 0], intro: 10, at: "yearly", camp: null, cmp: "keep", n: 32,
+  y: 5, cov: [100, 100, 100, 100, 100], intro: 10, at: "yearly", camp: null, cmp: "stop", n: 32,
 };
+/** the two one-click starting points: routine vaccination continues as now, and a campaign for under-fives next month
+ *  (the explorer's own campaign controls: ages under 5, starting in month 1, reaching 80%) compared with routine alone */
+export const STARTS = {
+  continue: { label: "Routine vaccination continues as now", set: (y) => ({ cov: Array(y).fill(100), camp: null, cmp: "stop" }) },
+  campaign: { label: "Campaign for under-fives next month", set: (y) => ({ cov: Array(y).fill(100), camp: { month: 1, cov: 80, ages: "u5" }, cmp: "keep" }) },
+};
+/** which starting point a state is, if either */
+export function startKey(s) {
+  const c = s.cov.every((v) => v === 100);
+  if (c && !s.camp && s.cmp === "stop") return "continue";
+  if (c && s.camp && s.camp.month === 1 && s.camp.cov === 80 && s.camp.ages === "u5" && s.cmp === "keep") return "campaign";
+  return null;
+}
 
 /** state from URL parameters */
 export function readState(p, meta, defaults = DEFAULTS) {
@@ -50,10 +66,11 @@ export function readState(p, meta, defaults = DEFAULTS) {
   if (p.get("on") === "0") s.on = 0;
   const y = +p.get("y");
   if (y >= 1 && y <= 5) s.y = y;
+  // no cov in the link: the default (routine vaccination continues as now)
   const cov = (p.get("cov") ?? "").split(",").filter((v) => v !== "").map(Number);
   s.cov = Array.from({ length: s.y }, (_, i) => {
     const v = cov[Math.min(i, cov.length - 1)];
-    return Number.isFinite(v) ? Math.min(200, Math.max(0, Math.round(v / 10) * 10)) : 0;
+    return Number.isFinite(v) ? Math.min(200, Math.max(0, Math.round(v / 10) * 10)) : defaults.cov[0];
   });
   if (p.has("intro")) s.intro = Math.min(100, Math.max(0, Math.round(+p.get("intro") || 0)));
   if (AT[p.get("at")]) s.at = p.get("at");
@@ -69,7 +86,7 @@ export function urlState(s, defaults = DEFAULTS) {
   return [{
     c: s.c, d: s.d, pop: s.pop, gap: s.gap || null, imm: s.imm, r0: s.r0, on: s.on ? null : 0, y: s.y, cov: s.cov, intro: s.intro, at: s.at,
     camp: s.camp ? `${s.camp.month}:${s.camp.cov}:${s.camp.ages}` : null, cmp: s.cmp, n: s.n,
-  }, { ...defaults, on: null, gap: null, cov: Array(s.y).fill(0) }];
+  }, { ...defaults, on: null, gap: null, cov: Array(s.y).fill(defaults.cov[0]) }];
 }
 
 // ------------------------------------------------------------------ engine scenarios

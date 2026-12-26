@@ -61,6 +61,8 @@ pre { background: var(--bg-subtle); border: 1px solid var(--border); border-radi
 }
 .notice-band .icon { margin-top: 0.2rem; }
 .notice-band p { margin: 0; }
+.nb-short { display: none; }
+@media (max-width: 575.98px) { .nb-long { display: none; } .nb-short { display: inline; } .notice-band { padding-inline: 1rem; margin-bottom: 1rem; } }
 .notice-band a { color: inherit; font-weight: var(--fw-medium); }
 
 /* content width: DAEDALUS's pages run the full width of .container-xxl; .wrap caps long-form pages at CoreUI's

@@ -24,7 +24,34 @@
   [data-coreui-theme="dark"] .ex-panel { background-color: rgba(33, 38, 49, 0.82); }
 }
 @media (max-width: 991.98px) { .ex-panel { padding-inline: 0; } }
+/* on a phone or tablet the answer comes first. The page's boxes become one column that is ordered by hand: title, the
+   starting points, the headline and its numbers, the main chart, the scenario summary, the controls, the other charts,
+   and the print, link and download buttons last. Printing keeps its own layout. */
+@media screen and (max-width: 991.98px) {
+  html:not(.ex-printing) .explore-page { display: flex; flex-direction: column; gap: var(--space-4); }
+  html:not(.ex-printing) .explore-page > *, html:not(.ex-printing) .ex-title { margin-bottom: 0; }
+  html:not(.ex-printing) .ex-title, html:not(.ex-printing) .ex-grid, html:not(.ex-printing) .ex-results { display: contents !important; }
+  html:not(.ex-printing) .explore-page > *, html:not(.ex-printing) .ex-title > *, html:not(.ex-printing) .ex-results > * { order: 7; }
+  html:not(.ex-printing) .ex-title > div:first-child, html:not(.ex-printing) .ex-intro { order: 0; }
+  html:not(.ex-printing) .ex-start { order: 1; }
+  html:not(.ex-printing) .ex-experimental, html:not(.ex-printing) .ex-headline-card { order: 2; }
+  html:not(.ex-printing) #fig-out { order: 3; }
+  html:not(.ex-printing) .ex-status { order: 4; }
+  html:not(.ex-printing) .ex-results > .heading-row { order: 5; }
+  html:not(.ex-printing) .ex-panel { order: 6; }
+  html:not(.ex-printing) .ex-actions { order: 9; }
+}
 .ex-panel .inputs > * { flex: 1 1 100%; }
+.ex-start { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.ex-start .form-label { margin: 0; }
+.ex-start .chips { gap: 0.35rem; }
+#ex-susc .mx-table { width: 100%; margin: 0; }
+#ex-susc .mx-table th, #ex-susc .mx-table td { padding-right: 1rem; vertical-align: top; }
+#ex-susc .mx-table th[scope="row"] { font-weight: var(--fw-regular); }
+#ex-susc .mx-table tr.is-all th, #ex-susc .mx-table tr.is-all td { font-weight: var(--fw-semibold); color: var(--text-strong); }
+#ex-susc-card .mx-table-wrap { margin: 0 0 var(--space-3); }
+#ex-susc .mx-table th[scope="row"] { white-space: nowrap; }
+@media (max-width: 575.98px) { #ex-susc .mx-table th, #ex-susc .mx-table td { padding-right: 0.5rem; font-size: var(--fs-sm); } }
 .ex-years { display: grid; gap: 0.5rem; }
 .ex-year-field .field-label { margin-bottom: 0; }
 .ex-year-field .field-value { font-weight: var(--fw-regular); font-size: var(--fs-sm); }
@@ -61,6 +88,12 @@
   .ex-results > * { margin-bottom: var(--space-4); }
 }
 @media (max-width: 575.98px) {
+  /* a phone shows the answer as soon as it can: smaller actions, and the intro's first sentence only */
+  .ex-intro { display: none; }
+  .ex-title h1 { font-size: 1.3rem; line-height: 1.2; }
+  .ex-title .kicker { display: none; }
+  .ex-actions .btn { padding: 0.3rem 0.6rem; font-size: var(--fs-sm); }
+  .ex-actions .btn .icon { margin-right: 0.35rem !important; }
   .ex-summary { flex-direction: column !important; }
   .ex-summary .parameters-button { width: 100%; height: 2.6rem; border-radius: var(--cui-card-inner-border-radius) var(--cui-card-inner-border-radius) 0 0; justify-content: center; }
 }

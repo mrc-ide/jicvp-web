@@ -45,20 +45,19 @@
     </div>
     <p class="st-grid-sum" data-text="grid-sum"></p>
     <p class="st-grid-note">Choose a setting to tell the story below for it. <span data-text="chosen-sum"></span></p>
-    <p class="st-hero-go"><a class="btn btn-primary" href="#ch-conflict">Read the story <!--icon:cilArrowBottom--></a> <a class="btn btn-outline-primary" href="explore.html" data-explore="">Open the scenario explorer</a></p>
+    <p class="st-hero-go"><a class="btn btn-primary" href="#ch-futures">Read the story <!--icon:cilArrowBottom--></a> <a class="btn btn-outline-primary" href="explore.html" data-explore="">Open the scenario explorer</a></p>
   </section>
 
-  <!-- ============================================================ the story: chapters 2 to 8, steps beside a sticky figure -->
+  <!-- ============================================================ the story: chapters 2 to 7, steps beside a sticky figure -->
   <section class="st-scrolly" id="story" aria-label="The story for the chosen setting and disease">
     <nav class="st-rail" aria-label="Chapters">
       <ol id="st-rail">
         <li><a href="#ch-question" data-ch="question">The question</a></li>
-        <li><a href="#ch-conflict" data-ch="conflict">What crisis does to vaccination</a></li>
-        <li><a href="#ch-why" data-ch="why">Why immunity is hard to know</a></li>
+        <li><a href="#ch-futures" data-ch="futures">What each choice does</a></li>
+        <li><a href="#ch-diseases" data-ch="diseases">Three diseases</a></li>
+        <li><a href="#ch-why" data-ch="why">Why immunity is uncertain</a></li>
         <li><a href="#ch-work" data-ch="work">What we did</a></li>
         <li><a href="#ch-today" data-ch="today">The best estimate</a></li>
-        <li><a href="#ch-futures" data-ch="futures">Three futures</a></li>
-        <li><a href="#ch-diseases" data-ch="diseases">Three diseases</a></li>
         <li><a href="#ch-sure" data-ch="sure">How sure</a></li>
         <li><a href="#ch-tool" data-ch="tool">Into the tool</a></li>
       </ol>
@@ -78,8 +77,43 @@
     </figure>
 
     <div class="st-steps">
-      <!-- 2. what crisis does to vaccination -->
-      <article class="st-step" data-step="conflict" data-chapter="conflict" id="ch-conflict" aria-labelledby="sh-conflict">
+      <!-- futures: what each choice does -->
+      <article class="st-step" data-step="chance" data-chapter="futures" id="ch-futures" aria-labelledby="sh-chance">
+        <p class="st-step-num"></p>
+        <div class="st-step-body">
+          <h3 id="sh-chance">What happens under each choice for routine immunisation</h3>
+          <ul class="st-futures" aria-label="The three futures">
+            <li style="--c: var(--sc-baseline)"><i class="key" aria-hidden="true"></i><span><strong>Maintained.</strong> Routine immunisation continues at its latest reported coverage.</span></li>
+            <li style="--c: var(--sc-custom)"><i class="key key-dash" aria-hidden="true"></i><span><strong>Halved.</strong> It runs at half that coverage.</span></li>
+            <li style="--c: var(--sc-disruption)"><i class="key key-dots" aria-hidden="true"></i><span><strong>Stopped.</strong> It stops completely.</span></li>
+          </ul>
+          <p data-text="fut-text"></p>
+          <p data-text="fut-y1"></p>
+        </div>
+      </article>
+      <article class="st-step" data-step="runs" data-chapter="futures" aria-labelledby="sh-runs">
+        <p class="st-step-num"></p>
+        <div class="st-step-body">
+          <h3 id="sh-runs">When the outbreak arrives</h3>
+          <p data-text="when-stop"></p>
+          <p data-text="when-keep"></p>
+          <p data-text="when-sample"></p>
+          <p class="st-step-alt">What would a vaccination campaign buy? <a href="explore.html" data-explore="camp=1:80:u5&amp;cmp=keep">See a campaign for children under five, starting next month, in the scenario explorer</a>: it shows the infections the campaign prevents compared with routine immunisation alone.</p>
+        </div>
+      </article>
+      <!-- three diseases -->
+      <article class="st-step" data-step="diseases" data-chapter="diseases" id="ch-diseases" aria-labelledby="sh-diseases">
+        <p class="st-step-num"></p>
+        <div class="st-step-body">
+          <h3 id="sh-diseases">Three diseases side by side</h3>
+          <p data-text="dis-text"></p>
+          <p data-text="dis-top"></p>
+          <p data-text="dis-pert"></p>
+          <p class="st-step-alt">Diphtheria and pertussis results are experimental: far fewer serosurveys measure them, and protection from their vaccines fades with time.</p>
+        </div>
+      </article>
+      <!-- why immunity is uncertain -->
+      <article class="st-step" data-step="conflict" data-chapter="why" id="ch-why" aria-labelledby="sh-conflict">
         <p class="st-step-num"></p>
         <div class="st-step-body">
           <h3 id="sh-conflict">What crisis does to vaccination</h3>
@@ -88,9 +122,7 @@
           <p data-text="cases-text"></p>
         </div>
       </article>
-
-      <!-- 3. why risk depends on immunity today, and why that is hard to know -->
-      <article class="st-step" data-step="coverage" data-chapter="why" id="ch-why" aria-labelledby="sh-coverage">
+      <article class="st-step" data-step="coverage" data-chapter="why" aria-labelledby="sh-coverage">
         <p class="st-step-num"></p>
         <div class="st-step-body">
           <h3 id="sh-coverage">Reason one: a dose given is not a child protected</h3>
@@ -119,8 +151,7 @@
           <p class="st-def">A <strong>fitted run</strong> is one version of the setting's past, from 1970 to today, that matches the blood-sample surveys: its own R0, its own protection from vaccination and past infection, its own point in the epidemic cycle. The next chapter shows where they come from.</p>
         </div>
       </article>
-
-      <!-- 4. what we did -->
+      <!-- what we did -->
       <article class="st-step" data-step="work" data-chapter="work" id="ch-work" aria-labelledby="sh-work">
         <p class="st-step-num"></p>
         <div class="st-step-body">
@@ -132,8 +163,7 @@
           <p><a href="methods.html">Read the methods</a></p>
         </div>
       </article>
-
-      <!-- 5. the best estimate today -->
+      <!-- the best estimate today -->
       <article class="st-step" data-step="immunity" data-chapter="today" id="ch-today" aria-labelledby="sh-immunity">
         <p class="st-step-num"></p>
         <div class="st-step-body">
@@ -151,44 +181,7 @@
           <p data-text="reff-across"></p>
         </div>
       </article>
-
-      <!-- 6. three futures -->
-      <article class="st-step" data-step="chance" data-chapter="futures" id="ch-futures" aria-labelledby="sh-chance">
-        <p class="st-step-num"></p>
-        <div class="st-step-body">
-          <h3 id="sh-chance">Three futures for routine immunisation</h3>
-          <ul class="st-futures" aria-label="The three futures">
-            <li style="--c: var(--sc-baseline)"><i class="key" aria-hidden="true"></i><span><strong>Maintained.</strong> Routine immunisation continues at its latest reported coverage.</span></li>
-            <li style="--c: var(--sc-custom)"><i class="key key-dash" aria-hidden="true"></i><span><strong>Halved.</strong> It runs at half that coverage.</span></li>
-            <li style="--c: var(--sc-disruption)"><i class="key key-dots" aria-hidden="true"></i><span><strong>Stopped.</strong> It stops completely.</span></li>
-          </ul>
-          <p data-text="fut-text"></p>
-          <p data-text="fut-y1"></p>
-        </div>
-      </article>
-      <article class="st-step" data-step="runs" data-chapter="futures" aria-labelledby="sh-runs">
-        <p class="st-step-num"></p>
-        <div class="st-step-body">
-          <h3 id="sh-runs">When the outbreak arrives</h3>
-          <p data-text="when-stop"></p>
-          <p data-text="when-keep"></p>
-          <p data-text="when-sample"></p>
-        </div>
-      </article>
-
-      <!-- 7. three diseases -->
-      <article class="st-step" data-step="diseases" data-chapter="diseases" id="ch-diseases" aria-labelledby="sh-diseases">
-        <p class="st-step-num"></p>
-        <div class="st-step-body">
-          <h3 id="sh-diseases">Three diseases side by side</h3>
-          <p data-text="dis-text"></p>
-          <p data-text="dis-top"></p>
-          <p data-text="dis-pert"></p>
-          <p class="st-step-alt">Diphtheria and pertussis results are experimental: far fewer serosurveys measure them, and protection from their vaccines fades with time.</p>
-        </div>
-      </article>
-
-      <!-- 8. how sure -->
+      <!-- how sure -->
       <article class="st-step" data-step="spread" data-chapter="sure" id="ch-sure" aria-labelledby="sh-spread">
         <p class="st-step-num"></p>
         <div class="st-step-body">
@@ -215,9 +208,9 @@
     <div class="card st-tool-card">
       <div class="card-body">
         <p class="kicker">Into the tool</p>
-        <h2 id="tool-title">Start from the best estimate, then change what you know</h2>
+        <h2 id="tool-title">Try a choice in the tool, starting from the best estimate</h2>
         <p class="lead" data-text="tool-lead"></p>
-        <p><a class="btn btn-primary btn-lg" href="explore.html" data-explore="" id="st-tool-go">Open the scenario explorer <!--icon:cilArrowRight--></a></p>
+        <p class="st-hero-go"><a class="btn btn-primary btn-lg" href="explore.html" data-explore="" id="st-tool-go">Open the scenario explorer <!--icon:cilArrowRight--></a> <a class="btn btn-outline-primary btn-lg" href="explore.html" data-explore="camp=1:80:u5&amp;cmp=keep">Try a campaign for under-fives next month</a></p>
         <dl class="st-controls">
           <div><dt>Setting and disease</dt><dd>Any of the <span data-fact="n-settings">13</span> settings, or a region, district or camp you describe by its size.</dd></div>
           <div><dt>Population</dt><dd>The whole country, or the number of people in a smaller area.</dd></div>
@@ -227,7 +220,7 @@
           <div><dt>Reactive campaign</dt><dd>A catch-up campaign: when it starts, the ages it targets and how many it reaches.</dd></div>
           <div><dt>Introduced infections</dt><dd>How many infections arrive from outside, and when.</dd></div>
           <div><dt>R0</dt><dd>How readily the disease spreads from now on, within the range thought plausible before fitting; one click returns it to the estimate.</dd></div>
-          <div><dt>Starting immunity</dt><dd>All fitted runs, or only the most or least immune third.</dd></div>
+          <div><dt>How easily would the disease spread?</dt><dd>Our best estimate, more easily or less easily: we cannot be sure how immune people are today, so this keeps the third of model runs where the disease spreads most, or least, easily.</dd></div>
           <div><dt>Compare with</dt><dd>Routine immunisation maintained or stopped, drawn beside your scenario.</dd></div>
           <div><dt>Model runs</dt><dd>How many runs per scenario when the model runs live in your browser; more runs give steadier ranges.</dd></div>
         </dl>

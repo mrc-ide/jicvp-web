@@ -13,7 +13,7 @@ import { ageLabels, ageLower, fiveYearGroups } from "../ages.js";
 import { segmented } from "../ui.js";
 import { icon } from "../icons.js";
 import {
-  DEFAULTS, RUNS, AT, CAMP_AGES, CMP, IMMUNITY_OPTIONS, IMMUNITY_LABEL, COV_PRESETS, POP_PRESETS, CAMP_DAYS,
+  DEFAULTS, RUNS, AT, CAMP_AGES, CMP, IMMUNITY_OPTIONS, IMMUNITY_LABEL, COV_PRESETS, POP_PRESETS, CAMP_DAYS, STARTS, startKey,
   readState, urlState, seeds, scenario, comparison, precomputedKey, r0Estimate, r0Factor, describeCov, vmFromRuns, vmFromPrecomputed,
 } from "../explore/vm.js";
 
@@ -52,6 +52,12 @@ function buildControls() {
   $("#ex-cov-presets").innerHTML = COV_PRESETS.map((p) => `<button type="button" class="btn btn-sm btn-outline-primary" data-preset="${p.id}" aria-pressed="false">${p.label}</button>`).join("");
   $("#ex-imm-set").innerHTML = IMMUNITY_OPTIONS
     .map(([v, l]) => `<button type="button" class="btn btn-sm btn-outline-primary" data-imm="${v}" aria-pressed="false">${l}</button>`).join("");
+  // what each answer does, in one line: they all work through the same control, which keeps a third of the fitted runs
+  $("#ex-imm-help").textContent = "We cannot be sure how immune people are today. This keeps the third of our model runs where the disease spreads most, or least, easily.";
+  // the two one-click starting points, set through the explorer's own routine and campaign controls
+  $("#ex-start").innerHTML = Object.entries(STARTS)
+    .map(([k, v]) => `<button type="button" class="btn btn-sm btn-outline-primary" data-start="${k}" aria-pressed="false">${v.label}</button>`).join("");
+  $("#ex-start").addEventListener("click", (e) => { const b = e.target.closest("[data-start]"); if (b) set(STARTS[b.dataset.start].set(state.y)); });
 
   // a new setting or disease has its own estimate and range, so an R0 chosen for another one does not carry over
   $("#ex-country").addEventListener("change", (e) => set({ c: e.target.value, r0: null }));
@@ -154,6 +160,7 @@ function syncControls() {
   $$("#ex-pop-presets [data-pop]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.pop === state.pop)));
   $("#ex-gap").value = state.gap;
   $("#ex-gap-out").textContent = state.gap ? `${state.gap}% of vaccinated children` : "none";
+  $$("#ex-start [data-start]").forEach((b) => b.setAttribute("aria-pressed", String(startKey(state) === b.dataset.start)));
   $$("#ex-imm-set [data-imm]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.imm === "" ? state.imm == null : b.dataset.imm === state.imm)));
   $("#ex-on").checked = !!state.on;
   check("#ex-years", state.y);
@@ -225,7 +232,7 @@ function summaryItems(s = state) {
   const camp = s.camp ? `campaign for ${CAMP_AGES[s.camp.ages].label.toLowerCase()}, ${s.camp.cov}%, month ${s.camp.month}` : "no campaign";
   return [
     ["cilGlobeAlt", s.pop ? `${int(s.pop)} people in ${country(s).name}${s.gap ? `, immunity gap ${s.gap}%` : ""}` : country(s).name],
-    ["cilBug", `${disease(s).label}${s.imm ? ` · ${IMMUNITY_LABEL[s.imm].toLowerCase()} runs` : ""}${s.r0 != null ? ` · R₀ ${r0Text(s.r0)} from now on` : ""}`],
+    ["cilBug", `${disease(s).label}${s.imm ? ` · spreads ${IMMUNITY_LABEL[s.imm].toLowerCase()}` : ""}${s.r0 != null ? ` · R₀ ${r0Text(s.r0)} from now on` : ""}`],
     ["cilCalendar", `${s.y} year${s.y > 1 ? "s" : ""}`],
     ["cilMedicalCross", describeCov(s.cov).replace(" of its latest coverage", "")],
     ["cilShieldAlt", camp],
@@ -344,7 +351,7 @@ function render(s, v) {
   ex.innerHTML = EXPERIMENTAL[s.d] ?? "";
   renderHeadline();
   renderBrief(s);
-  drawOut(); drawInc(); drawReff(); drawImm(); drawAge(); drawYear(); renderSens();
+  drawOut(); renderSusceptible(); drawInc(); drawReff(); drawImm(); drawAge(); drawYear(); renderSens();
 }
 
 const range = (q, f = compact) => `${f(q.lo)} to ${f(q.hi)}`;
@@ -397,7 +404,7 @@ function renderHeadline() {
     { label: "Reproduction number today", value: nice(now.med, 2), ci: `Range ${nice(now.lo, 2)} to ${nice(now.hi, 2)}`, sub: (v.now.pReffAbove1 > 0 ? `above 1 in ${pct(v.now.pReffAbove1)} of runs: an outbreak can already grow` : "below 1 in every run: introductions fade out for now") + (v.r0Factor !== 1 ? `; at the R₀ you chose, ${nice(v.r0Factor, 2)} times the fitted value` : "") },
   ];
   $("#ex-tiles").innerHTML = tiles.map((t) => `<div class="tile${t.hero ? " kpi-hero" : ""}"><dt>${esc(t.label)}</dt><dd class="tile-value">${esc(t.value)}${t.unit ? `<span class="unit">${esc(t.unit)}</span>` : ""}</dd><dd class="tile-ci">${esc(t.ci)}</dd>${t.delta ? `<dd class="tile-delta ${t.dcls}">${esc(t.delta)}</dd>` : ""}${t.sub ? `<dd class="tile-sub">${esc(t.sub)}</dd>` : ""}</div>`).join("");
-  $("#ex-defs").innerHTML = `A <em>large outbreak</em> means more than 1 in 100 people infected within 12 months${v.population ? ` (${compact(0.01 * v.population, 2)} people here)` : ""}. Ranges hold the middle 95% of ${v.n} model runs, which differ in R<sub>0</sub>${v.r0Factor !== 1 ? " (each fitted run's own, all scaled by the R<sub>0</sub> you chose)" : ""}, in how far coverage data are trusted, in where the setting is in its epidemic cycle, and by chance. They are not forecasts.`;
+  $("#ex-defs").innerHTML = `A <em>large outbreak</em> means more than 1 in 100 people infected within 12 months${v.population ? ` (${compact(0.01 * v.population, 2)} people here)` : ""}. A <em>model run</em> is one simulated future; ranges hold the middle 95% of ${v.n} of them. Each starts from a <em>fitted run</em>: one version of this setting's past matched to blood-sample surveys. The runs differ in R<sub>0</sub>, how many people one case would infect if nobody were immune${v.r0Factor !== 1 ? " (each fitted run's own, all scaled by the R<sub>0</sub> you chose)" : ""}, in how immune people are today, in where the setting is in its epidemic cycle, and by chance. <em>R today</em>, in the last tile, is how many people one case infects given today's immunity. They are not forecasts.`;
 }
 
 const wkX = (w) => ((w + 0.5) * 7) / MONTH;
@@ -564,6 +571,26 @@ function drawYear() {
     columns: [{ key: "y", label: "Year" }, { key: "c", label: cmpLabel() }, { key: "s", label: scnLabel() }, { key: "d", label: "Difference" }],
     rows: cats.map((_, y) => ({ y: y + 1, c: `${int(C[y].med)} (${int(C[y].lo)}–${int(C[y].hi)})`, s: `${int(S[y].med)} (${int(S[y].lo)}–${int(S[y].hi)})`, d: `${signed(dy[y].med, int)} (${signed(dy[y].lo, int)} to ${signed(dy[y].hi, int)})` })),
   });
+}
+// who can be infected today: the model's starting picture for the setting and disease (the average of the fitted runs,
+// from the precomputed profile the page already loads), in broad age groups; the range is the page's own, for all ages
+const SUSC_GROUPS = [["Under 5", 0, 5], ["5 to 14", 5, 15], ["15 and over", 15, Infinity]];
+function renderSusceptible() {
+  const s = shown, D = pre?.diseases?.[s.d], P = D?.now?.profile, card = $("#ex-susc-card");
+  card.hidden = !P;
+  if (!P) return;
+  const lower = ageLower(D.ages);
+  // a custom population has the country's age structure, so its counts are the country's scaled to its size
+  const scale = s.pop ? s.pop / D.population : 1;
+  const sum = (lo, hi) => P.reduce((a, r, i) => (lower[i] >= lo && lower[i] < hi ? { n: a.n + r.population, k: a.k + r.population * r.eff_susc } : a), { n: 0, k: 0 });
+  const rows = SUSC_GROUPS.map(([label, lo, hi]) => ({ label, ...sum(lo, hi) }));
+  const all = sum(0, Infinity), q = D.now.susc;
+  const people = (k) => compact(k * scale, 2);
+  $("#ex-susc-intro").textContent = `Today, before any campaign or change to routine vaccination, about ${people(all.k)} of the ${compact(all.n * scale, 2)} people in ${s.pop ? "this population" : inPlace(s)} can be infected with ${disease(s).label.toLowerCase()}: they have no protection from vaccination or past infection, or only partial protection.`;
+  $("#ex-susc").innerHTML = `<table class="mx-table"><thead><tr><th scope="col">Age group</th><th scope="col" class="num">People</th><th scope="col" class="num">Share of group</th></tr></thead><tbody>`
+    + rows.map((r) => `<tr><th scope="row">${r.label}</th><td class="num">${people(r.k)}</td><td class="num">${pct(r.n ? r.k / r.n : 0, 1)}</td></tr>`).join("")
+    + `<tr class="is-all"><th scope="row">All ages</th><td class="num">${people(all.k)}<br><span class="small text-body-secondary">${people(q.lo * all.n)} to ${people(q.hi * all.n)}</span></td><td class="num">${pct(all.k / all.n, 1)}<br><span class="small text-body-secondary">${pct(q.lo, 1)} to ${pct(q.hi, 1)}</span></td></tr></tbody></table>`;
+  $("#ex-susc-note").textContent = `This is the average of the fitted runs for ${s.pop ? "the country" : "this setting"}, whichever answer you give about how easily the disease spreads; the range under all ages holds 95% of the fitted runs. A person only partly protected counts as the share they lack. Babies under one are counted before the protection they get from their mothers.${s.gap ? " It does not include the local immunity gap you set." : ""}`;
 }
 function renderSens() {
   const v = vm, s = shown, card = $("#ex-sens-card");

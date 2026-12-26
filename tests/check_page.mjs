@@ -27,7 +27,7 @@ async function check(label, { width, height, mobile, cpu }) {
   if ((await p.waitFor("window.__storyReady === true", 30000)) < 0) problems.push(`${label} story: never ready`);
   await shot("story-hero");
   const chapters = await p.evaluate("document.querySelectorAll('.st-rail [data-ch]').length");
-  if (chapters !== 9) problems.push(`${label} story: ${chapters} chapters in the rail, not 9`);
+  if (chapters !== 8) problems.push(`${label} story: ${chapters} chapters in the rail, not 8`);
   const nTiles = await p.evaluate("document.querySelectorAll('#st-grid [data-iso], #st-grid-bench [data-iso]').length");
   if (nTiles < 13) problems.push(`${label} story: ${nTiles} setting tiles`);
   const steps = await p.evaluate("[...document.querySelectorAll('[data-step]')].filter(s => !s.hidden).map(s => s.dataset.step)");
