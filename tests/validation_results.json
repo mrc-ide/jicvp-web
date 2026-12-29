@@ -1,8 +1,8 @@
 {
   "pass": true,
-  "summary": "64/64 checks passed: 280,320 daily infection counts identical to PREVAIL in R (dust2), 8 fitted runs (AFG_diphtheria_w162, AFG_diphtheria_w162_r0x1.4, GBR_measles_w92, GBR_measles_w92_r0x1.4, PSE_measles_w63, PSE_measles_w63_r0x0.7, SDN_pertussis_w77, SDN_pertussis_w77_r0x0.7), both the Skadi build and the served build, from the parameters R ran and the site's own",
-  "date": "2026-12-25",
-  "seconds": 255.245,
+  "summary": "64/64 checks passed: 280,320 daily infection counts identical to PREVAIL in R (dust2), 8 fitted runs (AFG_diphtheria_w162, AFG_diphtheria_w162_r0x1.4, GBR_measles_w92, GBR_measles_w92_r0x1.4, PSE_measles_w63, PSE_measles_w63_r0x0.7, SDN_pertussis_w12, SDN_pertussis_w12_r0x0.7), both the Skadi build and the served build, from the parameters R ran and the site's own",
+  "date": "2026-12-29",
+  "seconds": 233.394,
   "references": [
     "AFG_diphtheria_w162",
     "AFG_diphtheria_w162_r0x1.4",
@@ -10,8 +10,8 @@
     "GBR_measles_w92_r0x1.4",
     "PSE_measles_w63",
     "PSE_measles_w63_r0x0.7",
-    "SDN_pertussis_w77",
-    "SDN_pertussis_w77_r0x0.7"
+    "SDN_pertussis_w12",
+    "SDN_pertussis_w12_r0x0.7"
   ],
   "rows": [
     {
@@ -496,8 +496,8 @@
     },
     {
       "model": "Skadi build (model.json)",
-      "reference": "SDN_pertussis_w77",
-      "maternal_protection": 0.0974,
+      "reference": "SDN_pertussis_w12",
+      "maternal_protection": 0.0947,
       "same_params": true,
       "scenario": "RI maintained",
       "params": "R parameters",
@@ -505,19 +505,19 @@
       "days": 1095,
       "identical": true,
       "s_within_1e6": true,
-      "det_max_rel": 1.8113025336306613e-15,
+      "det_max_rel": 1.6198985852422556e-15,
       "total_infections": [
-        5308401,
-        5295730,
-        5307031,
-        5310502
+        10632215,
+        10616419,
+        10649452,
+        10645110
       ],
       "pass": true
     },
     {
       "model": "Skadi build (model.json)",
-      "reference": "SDN_pertussis_w77",
-      "maternal_protection": 0.0974,
+      "reference": "SDN_pertussis_w12",
+      "maternal_protection": 0.0947,
       "same_params": true,
       "scenario": "RI maintained",
       "params": "site scenario builder",
@@ -525,19 +525,19 @@
       "days": 1095,
       "identical": true,
       "s_within_1e6": true,
-      "det_max_rel": 1.8113025336306613e-15,
+      "det_max_rel": 1.6198985852422556e-15,
       "total_infections": [
-        5308401,
-        5295730,
-        5307031,
-        5310502
+        10632215,
+        10616419,
+        10649452,
+        10645110
       ],
       "pass": true
     },
     {
       "model": "Skadi build (model.json)",
-      "reference": "SDN_pertussis_w77",
-      "maternal_protection": 0.0974,
+      "reference": "SDN_pertussis_w12",
+      "maternal_protection": 0.0947,
       "same_params": true,
       "scenario": "RI stopped",
       "params": "R parameters",
@@ -545,19 +545,19 @@
       "days": 1095,
       "identical": true,
       "s_within_1e6": true,
-      "det_max_rel": 1.3818475538638342e-15,
+      "det_max_rel": 1.4351680594266371e-15,
       "total_infections": [
-        8029142,
-        8008890,
-        8011840,
-        8011968
+        14033322,
+        14022367,
+        14066869,
+        13999213
       ],
       "pass": true
     },
     {
       "model": "Skadi build (model.json)",
-      "reference": "SDN_pertussis_w77",
-      "maternal_protection": 0.0974,
+      "reference": "SDN_pertussis_w12",
+      "maternal_protection": 0.0947,
       "same_params": true,
       "scenario": "RI stopped",
       "params": "site scenario builder",
@@ -565,19 +565,19 @@
       "days": 1095,
       "identical": true,
       "s_within_1e6": true,
-      "det_max_rel": 1.3818475538638342e-15,
+      "det_max_rel": 1.4351680594266371e-15,
       "total_infections": [
-        8029142,
-        8008890,
-        8011840,
-        8011968
+        14033322,
+        14022367,
+        14066869,
+        13999213
       ],
       "pass": true
     },
     {
       "model": "Skadi build (model.json)",
-      "reference": "SDN_pertussis_w77_r0x0.7",
-      "maternal_protection": 0.0974,
+      "reference": "SDN_pertussis_w12_r0x0.7",
+      "maternal_protection": 0.0947,
       "same_params": true,
       "scenario": "RI maintained",
       "params": "R parameters",
@@ -585,19 +585,19 @@
       "days": 1095,
       "identical": true,
       "s_within_1e6": true,
-      "det_max_rel": 1.4742212185938084e-15,
+      "det_max_rel": 1.7602932182474554e-15,
       "total_infections": [
-        675025,
-        677639,
-        674507,
-        680084
+        1261383,
+        1272332,
+        1263788,
+        1270717
       ],
       "pass": true
     },
     {
       "model": "Skadi build (model.json)",
-      "reference": "SDN_pertussis_w77_r0x0.7",
-      "maternal_protection": 0.0974,
+      "reference": "SDN_pertussis_w12_r0x0.7",
+      "maternal_protection": 0.0947,
       "same_params": true,
       "scenario": "RI maintained",
       "params": "site scenario builder",
@@ -605,19 +605,19 @@
       "days": 1095,
       "identical": true,
       "s_within_1e6": true,
-      "det_max_rel": 1.4742212185938084e-15,
+      "det_max_rel": 1.7602932182474554e-15,
       "total_infections": [
-        675025,
-        677639,
-        674507,
-        680084
+        1261383,
+        1272332,
+        1263788,
+        1270717
       ],
       "pass": true
     },
     {
       "model": "Skadi build (model.json)",
-      "reference": "SDN_pertussis_w77_r0x0.7",
-      "maternal_protection": 0.0974,
+      "reference": "SDN_pertussis_w12_r0x0.7",
+      "maternal_protection": 0.0947,
       "same_params": true,
       "scenario": "RI stopped",
       "params": "R parameters",
@@ -625,19 +625,19 @@
       "days": 1095,
       "identical": true,
       "s_within_1e6": true,
-      "det_max_rel": 1.4360899551862884e-15,
+      "det_max_rel": 1.756122527815642e-15,
       "total_infections": [
-        707862,
-        706154,
-        698928,
-        705061
+        1343811,
+        1338995,
+        1345849,
+        1333142
       ],
       "pass": true
     },
     {
       "model": "Skadi build (model.json)",
-      "reference": "SDN_pertussis_w77_r0x0.7",
-      "maternal_protection": 0.0974,
+      "reference": "SDN_pertussis_w12_r0x0.7",
+      "maternal_protection": 0.0947,
       "same_params": true,
       "scenario": "RI stopped",
       "params": "site scenario builder",
@@ -645,12 +645,12 @@
       "days": 1095,
       "identical": true,
       "s_within_1e6": true,
-      "det_max_rel": 1.4360899551862884e-15,
+      "det_max_rel": 1.756122527815642e-15,
       "total_infections": [
-        707862,
-        706154,
-        698928,
-        705061
+        1343811,
+        1338995,
+        1345849,
+        1333142
       ],
       "pass": true
     },
@@ -1136,8 +1136,8 @@
     },
     {
       "model": "served build (hoisted)",
-      "reference": "SDN_pertussis_w77",
-      "maternal_protection": 0.0974,
+      "reference": "SDN_pertussis_w12",
+      "maternal_protection": 0.0947,
       "same_params": true,
       "scenario": "RI maintained",
       "params": "R parameters",
@@ -1145,19 +1145,19 @@
       "days": 1095,
       "identical": true,
       "s_within_1e6": true,
-      "det_max_rel": 1.8113025336306613e-15,
+      "det_max_rel": 1.6198985852422556e-15,
       "total_infections": [
-        5308401,
-        5295730,
-        5307031,
-        5310502
+        10632215,
+        10616419,
+        10649452,
+        10645110
       ],
       "pass": true
     },
     {
       "model": "served build (hoisted)",
-      "reference": "SDN_pertussis_w77",
-      "maternal_protection": 0.0974,
+      "reference": "SDN_pertussis_w12",
+      "maternal_protection": 0.0947,
       "same_params": true,
       "scenario": "RI maintained",
       "params": "site scenario builder",
@@ -1165,19 +1165,19 @@
       "days": 1095,
       "identical": true,
       "s_within_1e6": true,
-      "det_max_rel": 1.8113025336306613e-15,
+      "det_max_rel": 1.6198985852422556e-15,
       "total_infections": [
-        5308401,
-        5295730,
-        5307031,
-        5310502
+        10632215,
+        10616419,
+        10649452,
+        10645110
       ],
       "pass": true
     },
     {
       "model": "served build (hoisted)",
-      "reference": "SDN_pertussis_w77",
-      "maternal_protection": 0.0974,
+      "reference": "SDN_pertussis_w12",
+      "maternal_protection": 0.0947,
       "same_params": true,
       "scenario": "RI stopped",
       "params": "R parameters",
@@ -1185,19 +1185,19 @@
       "days": 1095,
       "identical": true,
       "s_within_1e6": true,
-      "det_max_rel": 1.3818475538638342e-15,
+      "det_max_rel": 1.4351680594266371e-15,
       "total_infections": [
-        8029142,
-        8008890,
-        8011840,
-        8011968
+        14033322,
+        14022367,
+        14066869,
+        13999213
       ],
       "pass": true
     },
     {
       "model": "served build (hoisted)",
-      "reference": "SDN_pertussis_w77",
-      "maternal_protection": 0.0974,
+      "reference": "SDN_pertussis_w12",
+      "maternal_protection": 0.0947,
       "same_params": true,
       "scenario": "RI stopped",
       "params": "site scenario builder",
@@ -1205,19 +1205,19 @@
       "days": 1095,
       "identical": true,
       "s_within_1e6": true,
-      "det_max_rel": 1.3818475538638342e-15,
+      "det_max_rel": 1.4351680594266371e-15,
       "total_infections": [
-        8029142,
-        8008890,
-        8011840,
-        8011968
+        14033322,
+        14022367,
+        14066869,
+        13999213
       ],
       "pass": true
     },
     {
       "model": "served build (hoisted)",
-      "reference": "SDN_pertussis_w77_r0x0.7",
-      "maternal_protection": 0.0974,
+      "reference": "SDN_pertussis_w12_r0x0.7",
+      "maternal_protection": 0.0947,
       "same_params": true,
       "scenario": "RI maintained",
       "params": "R parameters",
@@ -1225,19 +1225,19 @@
       "days": 1095,
       "identical": true,
       "s_within_1e6": true,
-      "det_max_rel": 1.4742212185938084e-15,
+      "det_max_rel": 1.7602932182474554e-15,
       "total_infections": [
-        675025,
-        677639,
-        674507,
-        680084
+        1261383,
+        1272332,
+        1263788,
+        1270717
       ],
       "pass": true
     },
     {
       "model": "served build (hoisted)",
-      "reference": "SDN_pertussis_w77_r0x0.7",
-      "maternal_protection": 0.0974,
+      "reference": "SDN_pertussis_w12_r0x0.7",
+      "maternal_protection": 0.0947,
       "same_params": true,
       "scenario": "RI maintained",
       "params": "site scenario builder",
@@ -1245,19 +1245,19 @@
       "days": 1095,
       "identical": true,
       "s_within_1e6": true,
-      "det_max_rel": 1.4742212185938084e-15,
+      "det_max_rel": 1.7602932182474554e-15,
       "total_infections": [
-        675025,
-        677639,
-        674507,
-        680084
+        1261383,
+        1272332,
+        1263788,
+        1270717
       ],
       "pass": true
     },
     {
       "model": "served build (hoisted)",
-      "reference": "SDN_pertussis_w77_r0x0.7",
-      "maternal_protection": 0.0974,
+      "reference": "SDN_pertussis_w12_r0x0.7",
+      "maternal_protection": 0.0947,
       "same_params": true,
       "scenario": "RI stopped",
       "params": "R parameters",
@@ -1265,19 +1265,19 @@
       "days": 1095,
       "identical": true,
       "s_within_1e6": true,
-      "det_max_rel": 1.4360899551862884e-15,
+      "det_max_rel": 1.756122527815642e-15,
       "total_infections": [
-        707862,
-        706154,
-        698928,
-        705061
+        1343811,
+        1338995,
+        1345849,
+        1333142
       ],
       "pass": true
     },
     {
       "model": "served build (hoisted)",
-      "reference": "SDN_pertussis_w77_r0x0.7",
-      "maternal_protection": 0.0974,
+      "reference": "SDN_pertussis_w12_r0x0.7",
+      "maternal_protection": 0.0947,
       "same_params": true,
       "scenario": "RI stopped",
       "params": "site scenario builder",
@@ -1285,12 +1285,12 @@
       "days": 1095,
       "identical": true,
       "s_within_1e6": true,
-      "det_max_rel": 1.4360899551862884e-15,
+      "det_max_rel": 1.756122527815642e-15,
       "total_infections": [
-        707862,
-        706154,
-        698928,
-        705061
+        1343811,
+        1338995,
+        1345849,
+        1333142
       ],
       "pass": true
     }

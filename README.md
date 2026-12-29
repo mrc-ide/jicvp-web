@@ -42,8 +42,8 @@ about how many children recorded as unvaccinated were in fact vaccinated.
 The explorer's R0 control sets how readily the disease spreads from now on. It starts at the setting's own estimate (the
 weighted median R0 of its fitted runs) and ranges over the range we considered plausible before fitting: 6 to 28
 for measles, 0.9 to 7.5 for diphtheria and 2 to 35 for pertussis (`R0_RANGE` in `src/summary.js`). Each is the central 95% of the
-prior on R0 applied in the fit (8 to 21, 1.1 to 6.3 and 3.4 to 24), rounded outward and widened so that the middle 95% of every
-setting's fitted runs lies inside. A chosen value
+prior on R0 applied in the fit (8 to 21, 1.1 to 6.3 and 3.4 to 24), rounded outward and widened. Every setting's own
+estimate lies inside; single fitted runs spread wider (for measles the middle 95% of a setting's runs spans as much as 2.8 to 32). A chosen value
 multiplies every fitted run's own R0 by chosen over estimate (`r0Factor` in a scenario), in both engines. Immunity today stays
 exactly as fitted, and R today moves in proportion to R0; the factor is 1 at the estimate, where the precomputed results are
 used. It is separate from the R0 each fitted run carries, which was estimated together with its immunity today.

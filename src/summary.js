@@ -6,9 +6,10 @@ export const MONTH = 365 / 12;
 
 /** The range of R0 (the basic reproduction number) the explorer's "how readily the disease spreads from now on" slider
  *  covers, by disease: the range we considered plausible before fitting. It is the central 95% of the prior the fit puts on
- *  R0 (measles 8 to 21, diphtheria 1.1 to 6.3, pertussis 3.4 to 24), rounded outward and then widened so that the central
- *  95% of every setting's own fitted runs lies inside (the fitted runs reach 6.8 to 27.6 for measles, 0.94 to 7.2 for
- *  diphtheria and 2.2 to 34 for pertussis across the 13 settings). */
+ *  R0 (measles 8 to 21, diphtheria 1.1 to 6.3, pertussis 3.4 to 24), rounded outward and widened. Every setting's own
+ *  estimate (the weighted median of its fitted runs) lies inside. Single fitted runs spread wider: across the 13 settings
+ *  they reach 2.0 to 49 for measles, 0.98 to 7.8 for diphtheria and 1.8 to 5.8 for pertussis, and for measles the middle
+ *  95% of a setting's runs spans as much as 2.8 to 32. */
 export const R0_RANGE = { measles: [6, 28], diphtheria: [0.9, 7.5], pertussis: [2, 35] };
 
 /** first day a four-weekly series (reff, susc) reaches 1, interpolated between points; 0 if it starts at or above 1,

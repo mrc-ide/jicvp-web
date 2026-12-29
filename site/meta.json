@@ -802,8 +802,8 @@
   ],
   "provenance": {
     "prevail_version": "0.6.7",
-    "prevail_sha": "33cb537fe8d77e3c637481baf8abad72194074f1",
+    "prevail_sha": "7a68333250334eb692109409a4128c4a8c622dd7",
     "jicvp_sha": "1b12052e87bac1107f73e812ff97dd12ac8921e1",
-    "exported": "2026-12-25"
+    "exported": "2026-12-29"
   }
 }

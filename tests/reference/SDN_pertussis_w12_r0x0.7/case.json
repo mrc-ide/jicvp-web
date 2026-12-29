@@ -1,10 +1,10 @@
 {
  "iso": "SDN",
  "disease": "pertussis",
- "world": 76,
- "R0": 2.91176,
- "reff": 0.999425,
- "maternal_protection": 0.09742784936456123,
+ "world": 11,
+ "R0": 2.80143,
+ "reff": 0.993676,
+ "maternal_protection": 0.0947477698677398,
  "years": 3,
  "seed_ages": [
   0,
@@ -28,5 +28,6 @@
   0,
   0,
   0
- ]
+ ],
+ "r0_factor": 0.7
 }
